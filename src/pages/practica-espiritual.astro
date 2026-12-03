@@ -89,7 +89,7 @@ const principios = dict.principios.map((p, i) => ({
   />
 
   <main class="max-w-7xl mx-auto px-6 md:px-12 lg:px-20">
-    <section class="pt-20 md:pt-28 pb-4 md:pb-8 grid grid-cols-1 lg:grid-cols-12 gap-y-14 gap-x-16 items-center">
+    <section id="comunidad" class="pt-20 md:pt-28 pb-4 md:pb-8 grid grid-cols-1 lg:grid-cols-12 gap-y-14 gap-x-16 items-center scroll-mt-24">
       <div class="lg:col-span-6" data-reveal-group>
         <p class="eyebrow mb-4">
           {t('practicaPage.comunidad.badge')}
@@ -109,7 +109,9 @@ const principios = dict.principios.map((p, i) => ({
       <div class="lg:col-span-6 relative pb-10 pr-[14%] max-w-lg w-full mx-auto lg:mr-0">
         <div class="arch parallax shimmer aspect-4/5" data-reveal="mask">
           <img
-            src="https://picsum.photos/seed/comunidad-1/600/800"
+            src="/api/images/practica-comunidad-encuentro-20261127.webp"
+            width="1200"
+            height="900"
             alt={t('practicaPage.comunidad.image1Alt')}
             class="w-full h-full object-cover"
             loading="lazy"
@@ -117,7 +119,9 @@ const principios = dict.principios.map((p, i) => ({
           />
         </div>
         <img
-          src="https://picsum.photos/seed/comunidad-2/600/800"
+          src="/api/images/practica-comunidad-festival-20261127.webp"
+          width="1200"
+          height="800"
           alt={t('practicaPage.comunidad.image2Alt')}
           class="absolute bottom-0 right-0 w-[42%] aspect-3/4 object-cover rounded-3xl ring-8 ring-sacred-sand"
           loading="lazy"

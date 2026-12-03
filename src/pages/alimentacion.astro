@@ -82,6 +82,8 @@ const accentStyles: Record<Accent, { iconBg: string; iconText: string; topBorder
     <PageBanner
       title={t('alimentacionPage.banner.title')}
       subtitle={t('alimentacionPage.banner.subtitle')}
+      image="/api/images/alimentacion-mesa-verduras-20261127.webp"
+      imageAlt={t('alimentacionPage.banner.imageAlt')}
       badge={t('alimentacionPage.banner.badge')}
       breadcrumb={[
         { label: t('alimentacionPage.breadcrumb.home'), url: l('/') },
@@ -136,7 +138,9 @@ const accentStyles: Record<Accent, { iconBg: string; iconText: string; topBorder
           <div class="relative pb-10 md:pb-14">
             <div class="arch parallax aspect-4/5 w-[88%] mr-auto bg-forest-night" data-reveal="mask">
               <img
-                src="https://picsum.photos/seed/huerta-veggies/600/800"
+                src="/api/images/alimentacion-huerta-cosecha-20261127.webp"
+                width="900"
+                height="1200"
                 class="w-full h-full object-cover"
                 alt={t('alimentacionPage.huerta.veggiesImageAlt')}
                 referrerpolicy="no-referrer"
@@ -144,8 +148,10 @@ const accentStyles: Record<Accent, { iconBg: string; iconText: string; topBorder
               />
             </div>
             <img
-              src="https://picsum.photos/seed/huerta-harvest/600/800"
-              class="absolute bottom-0 right-0 w-[42%] aspect-3/4 object-cover rounded-3xl ring-8 ring-sand-deep"
+              src="/api/images/alimentacion-huerta-productos-20261127.webp"
+              width="1200"
+              height="800"
+              class="absolute bottom-0 right-0 w-[42%] aspect-3/4 object-cover object-left rounded-3xl ring-8 ring-sand-deep"
               alt={t('alimentacionPage.huerta.harvestImageAlt')}
               referrerpolicy="no-referrer"
               loading="lazy"
