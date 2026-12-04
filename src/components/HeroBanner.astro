@@ -88,6 +88,7 @@ const hasMultiple = allItems.length > 1;
       aria-roledescription="slide"
       aria-label={`${i + 1} / ${allItems.length}`}
       aria-hidden={i === 0 ? 'false' : 'true'}
+      inert={i !== 0}
     >
       <img
         src={item.image}
@@ -121,15 +122,14 @@ const hasMultiple = allItems.length > 1;
       <button type="button" data-hero-prev class="hero-banner__arrow" aria-label={t('hero.prev')}>
         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
       </button>
-      <div class="hero-banner__dots" data-hero-dots role="tablist">
+      <div class="hero-banner__dots" data-hero-dots role="group">
         {allItems.map((_, i) => (
           <button
             type="button"
-            role="tab"
             data-hero-dot={i}
             class:list={['hero-banner__dot', { 'hero-banner__dot--active': i === 0 }]}
             aria-label={t('hero.goTo', { n: i + 1 })}
-            aria-selected={i === 0 ? 'true' : 'false'}
+            aria-current={i === 0 ? 'true' : 'false'}
           />
         ))}
       </div>
@@ -162,6 +162,9 @@ const hasMultiple = allItems.length > 1;
     const measure = () => {
       frame = 0;
       if (!root || !stage) return;
+      // The announcement can wrap above the sticky header. Its natural
+      // offset, not only --hh, determines the space in the first viewport.
+      root.style.setProperty('--hero-offset', `${root.getBoundingClientRect().top + window.scrollY}px`);
       const run = root.offsetHeight - stage.offsetHeight;
       const top = parseFloat(getComputedStyle(stage).top) || 0;
       const p = run > 1 ? Math.min(1, Math.max(0, (top - root.getBoundingClientRect().top) / run)) : 0;
@@ -170,20 +173,28 @@ const hasMultiple = allItems.length > 1;
     const onScroll = () => { if (!frame) frame = requestAnimationFrame(measure); };
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll, { passive: true });
+    const resizeObserver = new ResizeObserver(onScroll);
+    if (root) resizeObserver.observe(root);
+    const header = document.querySelector<HTMLElement>('[data-site-header]');
+    if (header) resizeObserver.observe(header);
+    const announcement = document.querySelector<HTMLElement>('#announcement-bar');
+    if (announcement) resizeObserver.observe(announcement);
     measure();
     const stopScroll = () => {
       cancelAnimationFrame(frame);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
+      resizeObserver.disconnect();
     };
 
     if (total < 2) return stopScroll;
 
     const interval = Number(el.dataset.interval) || 6000;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
     let current = 0;
     let timer: ReturnType<typeof setInterval> | null = null;
-    let paused = false;
+    // Independent reasons: ending a touch must not undo keyboard/hover pause.
+    const pauses = new Set<string>();
 
     function show(index: number) {
       current = (index + total) % total;
@@ -191,11 +202,12 @@ const hasMultiple = allItems.length > 1;
         const active = i === current;
         s.classList.toggle('hero-banner__slide--active', active);
         s.setAttribute('aria-hidden', active ? 'false' : 'true');
+        s.inert = !active;
       });
       dots.forEach((d, i) => {
         const active = i === current;
         d.classList.toggle('hero-banner__dot--active', active);
-        d.setAttribute('aria-selected', active ? 'true' : 'false');
+        d.setAttribute('aria-current', active ? 'true' : 'false');
       });
     }
 
@@ -204,18 +216,24 @@ const hasMultiple = allItems.length > 1;
     }
     function startTimer() {
       stopTimer();
-      if (reduced || paused || document.hidden) return;
+      if (reduced.matches || pauses.size || document.hidden) return;
       timer = setInterval(() => show(current + 1), interval);
     }
-    const pause = () => { paused = true; stopTimer(); };
-    const resume = () => { paused = false; startTimer(); };
+    const pause = (reason: string) => { pauses.add(reason); stopTimer(); };
+    const resume = (reason: string) => { pauses.delete(reason); startTimer(); };
+    const onEnter = (e: PointerEvent) => { if (e.pointerType === 'mouse') pause('hover'); };
+    const onLeave = (e: PointerEvent) => { if (e.pointerType === 'mouse') resume('hover'); };
+    const onFocusIn = () => pause('focus');
+    const onFocusOut = (e: FocusEvent) => { if (!el.contains(e.relatedTarget as Node | null)) resume('focus'); };
     const onVisibility = () => startTimer();
 
     const onPrev = () => { show(current - 1); startTimer(); };
     const onNext = () => { show(current + 1); startTimer(); };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowLeft') onPrev();
-      if (e.key === 'ArrowRight') onNext();
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        if (e.key === 'ArrowLeft') onPrev(); else onNext();
+      }
     };
     const dotHandlers = dots.map((dot, i) => {
       const fn = () => { show(i); startTimer(); };
@@ -227,27 +245,57 @@ const hasMultiple = allItems.length > 1;
     next?.addEventListener('click', onNext);
     el.addEventListener('keydown', onKey);
     // Pausa al interactuar con cualquier slide (texto/CTA) o con los controles.
-    el.addEventListener('mouseenter', pause);
-    el.addEventListener('mouseleave', resume);
-    el.addEventListener('focusin', pause);
-    el.addEventListener('focusout', resume);
+    el.addEventListener('pointerenter', onEnter);
+    el.addEventListener('pointerleave', onLeave);
+    el.addEventListener('focusin', onFocusIn);
+    el.addEventListener('focusout', onFocusOut);
     document.addEventListener('visibilitychange', onVisibility);
+    reduced.addEventListener('change', onVisibility);
 
-    // Swipe táctil
-    let touchX: number | null = null;
-    const onTouchStart = (e: TouchEvent) => { touchX = e.touches[0]?.clientX ?? null; pause(); };
+    // Leave vertical pan/pinch to the browser. Lock the first intentional
+    // axis, track one finger and discard cancellation/multitouch entirely.
+    let touch: { id: number; x: number; y: number; axis: 'x' | 'y' | null } | null = null;
+    let suppressClick = false;
+    const onTouchStart = (e: TouchEvent) => {
+      suppressClick = false;
+      const first = e.touches[0];
+      touch = e.touches.length === 1 && first
+        ? { id: first.identifier, x: first.clientX, y: first.clientY, axis: null } : null;
+      pause('touch');
+    };
+    const onTouchMove = (e: TouchEvent) => {
+      if (!touch || e.touches.length !== 1) { touch = null; return; }
+      const finger = e.touches[0];
+      if (finger.identifier !== touch.id) { touch = null; return; }
+      const dx = Math.abs(finger.clientX - touch.x);
+      const dy = Math.abs(finger.clientY - touch.y);
+      if (!touch.axis && Math.max(dx, dy) > 10) touch.axis = dx > dy * 1.25 ? 'x' : 'y';
+    };
     const onTouchEnd = (e: TouchEvent) => {
-      const endX = e.changedTouches[0]?.clientX;
-      if (touchX !== null && endX !== undefined) {
-        const dx = endX - touchX;
-        if (Math.abs(dx) > 40) show(current + (dx < 0 ? 1 : -1));
+      const finger = Array.from(e.changedTouches).find(finger => finger.identifier === touch?.id);
+      if (touch && finger && e.touches.length === 0) {
+        const dx = finger.clientX - touch.x;
+        const dy = finger.clientY - touch.y;
+        if (touch.axis !== 'y' && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+          show(current + (dx < 0 ? 1 : -1));
+          suppressClick = true;
+        }
       }
-      touchX = null;
-      resume();
+      touch = null;
+      if (e.touches.length === 0) resume('touch');
+    };
+    const onTouchCancel = () => { touch = null; suppressClick = false; resume('touch'); };
+    const onClick = (e: MouseEvent) => {
+      if (suppressClick && e.detail !== 0) { e.preventDefault(); e.stopPropagation(); }
+      suppressClick = false;
     };
     el.addEventListener('touchstart', onTouchStart, { passive: true });
+    el.addEventListener('touchmove', onTouchMove, { passive: true });
     el.addEventListener('touchend', onTouchEnd, { passive: true });
+    el.addEventListener('touchcancel', onTouchCancel, { passive: true });
+    el.addEventListener('click', onClick, true);
 
+    show(0);
     startTimer();
 
     return () => {
@@ -256,13 +304,17 @@ const hasMultiple = allItems.length > 1;
       prev?.removeEventListener('click', onPrev);
       next?.removeEventListener('click', onNext);
       el.removeEventListener('keydown', onKey);
-      el.removeEventListener('mouseenter', pause);
-      el.removeEventListener('mouseleave', resume);
-      el.removeEventListener('focusin', pause);
-      el.removeEventListener('focusout', resume);
+      el.removeEventListener('pointerenter', onEnter);
+      el.removeEventListener('pointerleave', onLeave);
+      el.removeEventListener('focusin', onFocusIn);
+      el.removeEventListener('focusout', onFocusOut);
       el.removeEventListener('touchstart', onTouchStart);
+      el.removeEventListener('touchmove', onTouchMove);
       el.removeEventListener('touchend', onTouchEnd);
+      el.removeEventListener('touchcancel', onTouchCancel);
+      el.removeEventListener('click', onClick, true);
       document.removeEventListener('visibilitychange', onVisibility);
+      reduced.removeEventListener('change', onVisibility);
       dots.forEach((dot, i) => dot.removeEventListener('click', dotHandlers[i]));
     };
   }
@@ -286,7 +338,7 @@ const hasMultiple = allItems.length > 1;
     position: relative;
     container-type: inline-size;
     background: var(--color-forest-night);
-    height: calc(100svh - var(--hh, 6.5rem));
+    height: calc(100svh - var(--hero-offset, var(--hh, 6.5rem)));
     min-height: 32rem;
     max-height: 62rem;
   }
@@ -295,7 +347,7 @@ const hasMultiple = allItems.length > 1;
      abre el arco. En cualquier otro caso queda el arco estático. */
   @media (prefers-reduced-motion: no-preference) {
     :global(html.js) .hero {
-      height: calc(100svh - var(--hh, 6.5rem) + 55svh);
+      height: calc(100svh - var(--hero-offset, var(--hh, 6.5rem)) + 55svh);
       min-height: calc(32rem + 55svh);
     }
     :global(html.js) .hero__stage {
@@ -464,6 +516,7 @@ const hasMultiple = allItems.length > 1;
       round calc(var(--rest) * 50vw) calc(var(--rest) * 50vw) 0 0
     );
     will-change: clip-path;
+    touch-action: pan-y pinch-zoom;
   }
 
   .hero-banner__slide {
@@ -639,11 +692,11 @@ const hasMultiple = allItems.length > 1;
     gap: 0.375rem;
   }
 
-  /* Zona táctil de 24px con una barra fina dentro */
+  /* Zona táctil de 24 × 44px con una barra fina dentro */
   .hero-banner__dot {
     position: relative;
-    width: 22px;
-    height: 24px;
+    width: 24px;
+    height: 44px;
     border: none;
     cursor: pointer;
     padding: 0;
@@ -654,7 +707,7 @@ const hasMultiple = allItems.length > 1;
   .hero-banner__dot::before {
     content: "";
     position: absolute;
-    inset: 11px 0;
+    inset: 21px 0;
     border-radius: 2px;
     background: rgb(255 255 255 / 0.45);
     transition: background 0.5s var(--ease-out);
@@ -666,6 +719,62 @@ const hasMultiple = allItems.length > 1;
 
   .hero-banner__dot--active::before {
     background: var(--color-saffron);
+  }
+
+  /* On touch-sized screens keep the CTA and navigation in separate rows.
+     No minimum taller than the available viewport, even in landscape. */
+  @media (max-width: 1023px), (max-height: 600px) {
+    .hero__stage {
+      min-height: 0;
+    }
+    :global(html.js) .hero {
+      min-height: 0;
+    }
+    .hero-banner__overlay {
+      padding: 2rem calc(1.25rem + var(--rest) * 4vw) 5.25rem;
+    }
+    .hero-banner__title {
+      font-size: clamp(1.875rem, 5vw, 3.5rem);
+      line-height: 1.08;
+      margin-bottom: 0.75rem;
+    }
+    .hero-banner__desc {
+      font-size: 1rem;
+      line-height: 1.45;
+      margin-bottom: 1rem;
+    }
+    .hero-banner__cta {
+      min-height: 44px;
+      padding: 0.75rem 1.25rem;
+      font-size: 0.9375rem;
+    }
+    .hero-banner__controls {
+      left: calc(1.25rem + var(--rest) * 4vw);
+      right: auto;
+      bottom: max(0.75rem, env(safe-area-inset-bottom));
+      gap: 0.5rem;
+      max-width: calc(100% - 2.5rem - var(--rest) * 8vw);
+    }
+    .hero-banner__dots {
+      min-width: 0;
+      gap: 0.25rem;
+      overflow-x: auto;
+    }
+    .hero-banner__dot, .hero-banner__arrow { flex: 0 0 auto; }
+    .hero-banner__dot--active { width: 32px; }
+  }
+
+  @media (max-height: 600px) and (orientation: landscape) {
+    .hero-banner {
+      clip-path: inset(
+        calc(var(--rest) * 0.5rem) calc(var(--rest) * 4vw) 0
+        round calc(var(--rest) * 18svh) calc(var(--rest) * 18svh) 0 0
+      );
+    }
+    .hero-banner__overlay { padding-top: 1rem; padding-bottom: 4.5rem; }
+    .hero-banner__title { font-size: clamp(1.5rem, 6svh, 2rem); margin-bottom: 0.5rem; }
+    .hero-banner__desc { font-size: 0.875rem; margin-bottom: 0.5rem; -webkit-line-clamp: 2; }
+    .hero-banner__date { margin-bottom: 0.25rem; font-size: 0.6875rem; }
   }
 
   @media (prefers-reduced-motion: reduce) {

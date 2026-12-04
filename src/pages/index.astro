@@ -57,9 +57,7 @@ const discoveryCards = [
     </div>
   </section>
 
-  <!-- Discovery: columnata de arcos -->
-  <!-- Sin aire abajo: los arcos apoyan sobre la sección oscura y la cúpula
-       de esa sección sube por detrás de ellos (ver .colonnade). -->
+  <!-- Fotos 2:3 sin tiras estrechas: 2 columnas en móvil, 3 en tablet y 5 en escritorio. -->
   <section class="bg-sand-deep pt-16 md:pt-20 overflow-hidden">
     <div class="max-w-7xl mx-auto px-6 md:px-12 lg:px-20">
       <div class="mb-12 md:mb-16" data-reveal-group>
@@ -69,19 +67,23 @@ const discoveryCards = [
         </h2>
       </div>
 
-      <div class="colonnade no-scrollbar" data-reveal-group>
+      <div class="colonnade" data-reveal-group>
         {discoveryCards.map((card) => (
-          <a href={card.href} draggable="false" class="colonnade__arch arch group">
-            <img
-              src={card.image}
-              alt={card.title}
-              draggable="false"
-              loading="lazy"
-              decoding="async"
-            />
+          <a href={card.href} draggable="false" class="colonnade__arch group">
+            <span class="colonnade__media arch">
+              <img
+                src={card.image}
+                width="400"
+                height="600"
+                alt={card.title}
+                draggable="false"
+                loading="lazy"
+                decoding="async"
+              />
+            </span>
             <span class="colonnade__label">
               <span>{card.title}</span>
-              <ArrowUpRight color="white" size={20} strokeWidth={2.25} />
+              <ArrowUpRight size={20} strokeWidth={2.25} aria-hidden="true" />
             </span>
           </a>
         ))}
@@ -131,17 +133,20 @@ const discoveryCards = [
   <!-- Cierre aprobado VC-261129-01; los logos van después, antes del footer. -->
   <section class="final-cta pt-20 md:pt-28" aria-labelledby="visitar-varsana">
     <div class="final-cta__arch">
-      <img
-        src="/images/inicio/comunidad-varsana-20261129.webp"
-        alt={t('homeRequest.finalImageAlt')}
-        width="1200"
-        height="800"
-        loading="lazy"
-        decoding="async"
-        referrerpolicy="no-referrer"
-      />
+      <div class="final-cta__photo">
+        <img
+          src="/images/inicio/comunidad-varsana-20261129.webp"
+          srcset="/images/inicio/comunidad-varsana-20261129-640.webp 640w, /images/inicio/comunidad-varsana-20261129-960.webp 960w, /images/inicio/comunidad-varsana-20261129.webp 1200w, /images/inicio/comunidad-varsana-20261129-1600.webp 1600w"
+          sizes="(min-width: 1024px) min(58.333vw - 28px, 672px), calc(100vw - 48px)"
+          alt={t('homeRequest.finalImageAlt')}
+          width="1200"
+          height="800"
+          loading="lazy"
+          decoding="async"
+        />
+      </div>
       <div class="final-cta__content" data-reveal-group>
-        <h2 id="visitar-varsana" class="display-lg font-bold font-display text-white">
+        <h2 id="visitar-varsana" class="font-bold font-display text-white">
           {t('home.ctaFinalTitle')}
         </h2>
         <p class="mt-6 text-sacred-sand/85 text-lg md:text-xl leading-relaxed max-w-xl mx-auto">
@@ -157,142 +162,127 @@ const discoveryCards = [
 </Layout>
 
 <style>
-  /* ── Columnata ───────────────────────────────────────────────
-     Móvil: carrusel con snap. Escritorio: cinco arcos que ceden
-     espacio al que recibe el cursor o el foco. */
+  /* Mantener la proporción de las fuentes evita recortar personas y edificios. */
   .colonnade {
     position: relative;
     z-index: 1;
-    display: flex;
-    gap: 0.875rem;
-    margin-inline: -1.5rem;
-    padding-inline: 1.5rem;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    scroll-padding-inline: 1.5rem;
-    overscroll-behavior-x: contain;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem 1rem;
+    /* La cúpula de la sección siguiente invade hasta 5.5rem: reservarla fuera de las etiquetas. */
+    padding-bottom: calc(2rem + clamp(1.75rem, 6vw, 5.5rem));
   }
 
   .colonnade__arch {
+    display: block;
+    min-width: 0;
+    align-self: start;
+    border-radius: var(--radius-md);
+  }
+
+  .colonnade__media {
     position: relative;
-    flex: 0 0 62vw;
-    max-width: 17rem;
-    height: clamp(22rem, 105vw, 28rem);
-    scroll-snap-align: start;
-    user-select: none;
+    display: block;
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    overflow: hidden;
     background: var(--color-forest-night);
   }
 
-  .colonnade__arch img {
+  .colonnade__media img {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition: transform 1.2s var(--ease-out);
-  }
-
-  .colonnade__arch::after {
-    content: "";
-    position: absolute;
-    inset: 45% 0 0;
-    background: linear-gradient(to top, rgb(23 35 15 / 0.85), rgb(23 35 15 / 0));
-    pointer-events: none;
+    transition: transform 0.6s var(--ease-out);
   }
 
   .colonnade__label {
-    position: absolute;
-    inset: auto 0 0;
-    z-index: 1;
     display: flex;
-    align-items: flex-end;
+    align-items: flex-start;
     justify-content: space-between;
     gap: 0.5rem;
-    padding: 1.25rem;
-    color: white;
+    padding-top: 1rem;
+    color: var(--color-near-black);
     font-family: var(--font-display);
-    font-size: 1.25rem;
+    font-size: clamp(1rem, 1.4vw, 1.1875rem);
     font-weight: 700;
-    letter-spacing: -0.01em;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
   }
 
   .colonnade__label :global(svg) {
     flex: none;
+    margin-top: 0.125rem;
+    color: var(--color-forest-deep);
     transition: transform 0.3s var(--ease-out);
   }
 
-  .colonnade__arch:hover .colonnade__label :global(svg),
   .colonnade__arch:focus-visible .colonnade__label :global(svg) {
-    transform: translate(3px, -3px);
+    transform: translate(2px, -2px);
   }
 
-  .colonnade__arch:hover img,
-  .colonnade__arch:focus-visible img {
-    transform: scale(1.06);
+  @media (hover: hover) and (pointer: fine) {
+    .colonnade__arch:hover .colonnade__media img { transform: scale(1.025); }
+    .colonnade__arch:hover .colonnade__label :global(svg) { transform: translate(2px, -2px); }
   }
 
-  @media (min-width: 768px) {
-    .colonnade {
-      gap: 1.25rem;
-      margin-inline: 0;
-      padding-inline: 0;
-      overflow: visible;
-    }
-
-    .colonnade__arch {
-      flex: 1 1 0;
-      min-width: 0;
-      max-width: none;
-      height: clamp(24rem, 40vw, 34rem);
-    }
-
-    /* El reveal (html.js [data-reveal]) pisa `transition` en estos arcos:
-       se repite acá, con más especificidad, junto al ensanche del hover. */
-    .colonnade .colonnade__arch {
-      transition:
-        flex 0.7s var(--ease-out),
-        opacity 0.9s var(--ease-out) var(--rd, 0ms),
-        transform 0.9s var(--ease-out) var(--rd, 0ms);
-    }
-
-    .colonnade__arch:hover,
-    .colonnade__arch:focus-visible {
-      flex: 1.7 1 0;
-    }
+  @media (min-width: 640px) {
+    .colonnade { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem 1.5rem; }
   }
 
-  /* ── Cierre ─────────────────────────────────────────────────── */
+  @media (min-width: 1024px) {
+    .colonnade { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  }
+
+  /* Una foto de grupo no es un fondo: tamaño acotado, proporción natural y texto aparte. */
   .final-cta {
+    padding-inline: 1.5rem;
     background: linear-gradient(to bottom, var(--color-sacred-sand) 50%, var(--color-forest-night) 50%);
   }
 
   .final-cta__arch {
-    position: relative;
-    margin-inline: clamp(0.75rem, 4vw, 4rem);
+    display: grid;
+    align-items: center;
+    max-width: 72rem;
+    margin-inline: auto;
     overflow: hidden;
-    border-radius: 50% 50% 0 0 / clamp(6rem, 20vw, 18rem) clamp(6rem, 20vw, 18rem) 0 0;
+    border-radius: var(--radius-lg);
     background: var(--color-forest-night);
   }
 
-  .final-cta__arch img {
+  .final-cta__photo {
+    min-width: 0;
+    overflow: hidden;
+    border-radius: 50% 50% 0 0 / 18% 18% 0 0;
+  }
+
+  .final-cta__photo img {
     display: block;
     width: 100%;
     height: auto;
   }
 
   .final-cta__content {
-    position: relative;
-    z-index: 1;
-    max-width: 46rem;
-    margin-inline: auto;
-    padding: 2.5rem 1.5rem 3rem;
-    text-align: center;
+    min-width: 0;
+    padding: 2rem 1.5rem 2.5rem;
+    text-align: left;
+  }
+
+  .final-cta__content h2 {
+    font-size: clamp(1.875rem, 2.6vw, 2.75rem);
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+
+  @media (min-width: 1024px) {
+    .final-cta__arch { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+    .final-cta__content { padding: 2rem; }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .colonnade .colonnade__arch,
-    .colonnade__arch img {
-      transition: none;
-    }
+    .colonnade__media img,
+    .colonnade__label :global(svg) { transition: none; transform: none; }
   }
 </style>

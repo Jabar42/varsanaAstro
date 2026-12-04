@@ -68,7 +68,9 @@ test('provenance accounts for every provided logo and verifies exact optimized b
     const bytes = readFileSync(new URL(`../${a.path}`, import.meta.url));
     assert.equal(bytes.length, a.bytes);
     assert.equal(createHash('sha256').update(bytes).digest('hex'), a.sha256);
-    assert.ok(a.bytes < 150000);
+    // La foto de grupo usa variantes responsive; no aplicar el presupuesto de un logo a una foto grande.
+    const budget = a.source_drive_id === '1ZGkED1HOvb2CEWHazgo2ZWs47YChqBuQ' ? 250000 : 150000;
+    assert.ok(a.bytes < budget);
     assert.ok(a.width <= 1200 && a.height <= 1200);
     assert.match(a.source_sha256, /^[a-f0-9]{64}$/);
   }

@@ -111,10 +111,58 @@
       "source_drive_id": "1ZGkED1HOvb2CEWHazgo2ZWs47YChqBuQ",
       "source_sha256": "d60f3c951d17b080aa5548aec950ca7f1a2932735f02645cbee47f6773275846",
       "path": "public/images/inicio/comunidad-varsana-20261129.webp",
-      "sha256": "17881e69848326db9f8263d41e90c9d3a1681bf93a2ea57b65f7c7e3a1aafa69",
-      "bytes": 130780,
+      "sha256": "a7caa90d1db8e7f49c0556501b88c44a95392d84cccdc496ac44934bf98e4d74",
+      "bytes": 212388,
       "width": 1200,
-      "height": 800
+      "height": 800,
+      "budget_bytes": 250000,
+      "quality": 84
+    }
+  ],
+  "photo_variants": [
+    {
+      "source_drive_id": "1ZGkED1HOvb2CEWHazgo2ZWs47YChqBuQ",
+      "source_sha256": "d60f3c951d17b080aa5548aec950ca7f1a2932735f02645cbee47f6773275846",
+      "path": "public/images/inicio/comunidad-varsana-20261129-640.webp",
+      "sha256": "39e83a165463c366f49201f73fb56b3f2fd03009f5f560852fc02f72b503886b",
+      "bytes": 82516,
+      "width": 640,
+      "height": 427,
+      "budget_bytes": 100000,
+      "quality": 84
+    },
+    {
+      "source_drive_id": "1ZGkED1HOvb2CEWHazgo2ZWs47YChqBuQ",
+      "source_sha256": "d60f3c951d17b080aa5548aec950ca7f1a2932735f02645cbee47f6773275846",
+      "path": "public/images/inicio/comunidad-varsana-20261129-960.webp",
+      "sha256": "891452fdfa8ae3a52f57371f1414668b2697c910dc60b5ad720857a8e3632b62",
+      "bytes": 151284,
+      "width": 960,
+      "height": 640,
+      "budget_bytes": 180000,
+      "quality": 84
+    },
+    {
+      "source_drive_id": "1ZGkED1HOvb2CEWHazgo2ZWs47YChqBuQ",
+      "source_sha256": "d60f3c951d17b080aa5548aec950ca7f1a2932735f02645cbee47f6773275846",
+      "path": "public/images/inicio/comunidad-varsana-20261129.webp",
+      "sha256": "a7caa90d1db8e7f49c0556501b88c44a95392d84cccdc496ac44934bf98e4d74",
+      "bytes": 212388,
+      "width": 1200,
+      "height": 800,
+      "budget_bytes": 250000,
+      "quality": 84
+    },
+    {
+      "source_drive_id": "1ZGkED1HOvb2CEWHazgo2ZWs47YChqBuQ",
+      "source_sha256": "d60f3c951d17b080aa5548aec950ca7f1a2932735f02645cbee47f6773275846",
+      "path": "public/images/inicio/comunidad-varsana-20261129-1600.webp",
+      "sha256": "f45eb2b8171673839731dcf2d6422d4fcf9a5437e9d8ad8a1d7fc44cf4111353",
+      "bytes": 314876,
+      "width": 1600,
+      "height": 1067,
+      "budget_bytes": 400000,
+      "quality": 84
     }
   ]
 }
