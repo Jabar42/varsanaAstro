@@ -9,7 +9,7 @@ export const es = {
     bienvenida: {
       title: 'Bienvenidos a Varsana',
       description:
-        'Donde el ingreso a las conferencias y meditaciones son gratuitas. Conoce también nuestro programa monástico y de voluntariado.',
+        'Ingreso gratuito a las conferencias y meditaciones.',
       cta: 'Nuestra historia',
     },
     hospedaje: {
@@ -41,7 +41,7 @@ export const en = {
     bienvenida: {
       title: 'Welcome to Varsana',
       description:
-        'Admission to our talks and meditations is free. Discover our monastic and volunteering programs too.',
+        'Free admission to talks and meditations.',
       cta: 'Our story',
     },
     hospedaje: {

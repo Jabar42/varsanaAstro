@@ -1,0 +1,120 @@
+{
+  "request": "VC-261129-01",
+  "branch": "redesign/el-umbral",
+  "source_pdf_sha256": "341d25061d42bc1a29bcfb7d9b1479e1d1d91e01e1b21b79454353649956dff1",
+  "source_folder": "1JTpNXI5mzlASWm4AOA_f2E9gSBwkZa-2",
+  "source_files_count": 11,
+  "skipped_alternates": [
+    {
+      "id": "1pqmgtbnoxEH-_mStCYSNeOyZ70ZrxGtF",
+      "name": "casasab..png Image",
+      "reason": "Variante de Casa de la Sabiduría; se usa original de alta resolución."
+    },
+    {
+      "id": "1xs4TnlzHB0Am_pdlQ0SoCsJ9nKbOcaaO",
+      "name": "images.jfif Image",
+      "reason": "Variante fotográfica UDSA; se usa logo limpio sin paisaje."
+    }
+  ],
+  "assets": [
+    {
+      "source_drive_id": "1qGBeBJPRhYczrxPNKkkSPDb-N_5QtFue",
+      "source_name": "Casa de la Sabiduria HIRES.png",
+      "source_sha256": "86267e5dca722459b250905ca6ab41adda7ae829a09f7080a68d54813171fd6d",
+      "path": "public/images/inicio/casa-de-la-sabiduria.webp",
+      "sha256": "bd6abda9ba6fbd0dfbebba641a83699e116aa7a79d550c831d65b6c8500ce9d3",
+      "bytes": 30884,
+      "width": 600,
+      "height": 206
+    },
+    {
+      "source_drive_id": "1lHlIANBPgIVfjf4stcxzSbzBNt4QTd1C",
+      "source_name": "ecoyoga villages.jpeg",
+      "source_sha256": "31d7bc2ffaa942ad15708fde3c66e9a4aa260dc7ad898040ef8f63af8a0c7319",
+      "path": "public/images/inicio/eco-yoga-villages.webp",
+      "sha256": "e72c6671af620cdf5ee12f20e7a831d90cb47b975f526d9e9144d1a89b6c8509",
+      "bytes": 12140,
+      "width": 329,
+      "height": 300
+    },
+    {
+      "source_drive_id": "1I1DYyeeHTyDsVIjcz9RCNDX4_s4VPS-h",
+      "source_name": "logo parivar.jfif",
+      "source_sha256": "118fa5d4e59fc62d608efd72a4442a717aa87177834fc3c8c484b2601e84dc48",
+      "path": "public/images/inicio/vrinda-parivar.webp",
+      "sha256": "e224cf220abb724d7f7b7e69d8fc9f841d9ec56560543986b9799deb1862bd17",
+      "bytes": 22872,
+      "width": 300,
+      "height": 300
+    },
+    {
+      "source_drive_id": "1ERBiCm_DX4fwCRaCLzFhV-o23A-scnHC",
+      "source_name": "logo-ikw-espac3b1ol.png",
+      "source_sha256": "13f2527896d11e0704f4627d1f1e67f51b6521a0855e4c3a3e9dfd5238731fb0",
+      "path": "public/images/inicio/pacto-mundial-consciente.webp",
+      "sha256": "f30acbaa3516aac1520860f494b781f81e608aef9a656293452e33ffd2d24c1f",
+      "bytes": 30018,
+      "width": 553,
+      "height": 300
+    },
+    {
+      "source_drive_id": "17KkeHms30uJj-9U3qE1F64gmOUO3gzTc",
+      "source_name": "logog.gif",
+      "source_sha256": "ab7416ad6e1dd0d921610bff3fbe82ec47a1ceeaba9c15a2c111a5aa43ee9533",
+      "path": "public/images/inicio/world-vaisnava-association.webp",
+      "sha256": "3c45cb0e6c06b475ea40410ef38c066f2b3142cf1e451bf57a30e634efa6a388",
+      "bytes": 17714,
+      "width": 252,
+      "height": 252
+    },
+    {
+      "source_drive_id": "1sxBNzjQt97YeM9463e6bB3wHkT-8OETy",
+      "source_name": "oida1.png",
+      "source_sha256": "321ab90e1c097ec86cd42f2d9fb1b35ad8f752fdf4601bf4ef19c2060decd81b",
+      "path": "public/images/inicio/oida-terapia.webp",
+      "sha256": "065059b1ac18bf453ded8d10e23b1bec909e7ea58f7acb5d3f44b7b4121efb58",
+      "bytes": 7738,
+      "width": 523,
+      "height": 300
+    },
+    {
+      "source_drive_id": "1HN2fQJGcgcbhEfY_Did5J6iaupDQfwDY",
+      "source_name": "SEVA PNG.png",
+      "source_sha256": "a6dc3c27a4d9ee0e78cc9781e4fe0bd66adee0b7f4ab302bd3be3a6954960e34",
+      "path": "public/images/inicio/seva.webp",
+      "sha256": "8e293fb47a6cfff819764db6914c7f19e24f1bc8409aedd241fe48c9aba889fd",
+      "bytes": 17414,
+      "width": 300,
+      "height": 300
+    },
+    {
+      "source_drive_id": "1kAwMow05EM7YbQNDmr3CKKew7KD9Rsyk",
+      "source_name": "udsa.jfif",
+      "source_sha256": "2e82b02afffea5720f3bb7530a85e8475dfac9aee9dc99855a3d686f2df94610",
+      "path": "public/images/inicio/udsa.webp",
+      "sha256": "b47fd01596f2b628109f2e96c309c9010f78322392adb478f9cd132e09e3c7d3",
+      "bytes": 8942,
+      "width": 300,
+      "height": 300
+    },
+    {
+      "source_drive_id": "1t5R9ThJG8_sz-TDL1K1X91XvTeNC9FGv",
+      "source_name": "YIA.png",
+      "source_sha256": "6366ddb3216d3f66a1faa3fc90fb2773f38a5d9702e18aae23fc9b951c3f0ea0",
+      "path": "public/images/inicio/yoga-inbound-alliance.webp",
+      "sha256": "ff22a89df8ee4a6119533693c62037e410b906c3c98ef8fc80204c296f24433d",
+      "bytes": 11464,
+      "width": 400,
+      "height": 150
+    },
+    {
+      "source_drive_id": "1ZGkED1HOvb2CEWHazgo2ZWs47YChqBuQ",
+      "source_sha256": "d60f3c951d17b080aa5548aec950ca7f1a2932735f02645cbee47f6773275846",
+      "path": "public/images/inicio/comunidad-varsana-20261129.webp",
+      "sha256": "17881e69848326db9f8263d41e90c9d3a1681bf93a2ea57b65f7c7e3a1aafa69",
+      "bytes": 130780,
+      "width": 1200,
+      "height": 800
+    }
+  ]
+}

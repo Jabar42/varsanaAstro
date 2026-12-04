@@ -11,7 +11,8 @@ import { es, en } from '../src/i18n/dictionaries/yogaPage';
 const vite = await createServer({
   root: fileURLToPath(new URL('../', import.meta.url)),
   configFile: false,
-  server: { middlewareMode: true, watch: null },
+  server: { middlewareMode: true, watch: null, hmr: false },
+  optimizeDeps: { noDiscovery: true, include: [] },
   appType: 'custom',
 });
 let utils: typeof import('../src/i18n/utils');
@@ -83,10 +84,10 @@ test('banner, metadata and shared WhatsApp label are translated and wired into i
   }
 });
 
-test('only the centered WhatsApp CTA remains above the introduction', () => {
-  const top = section('<!-- CTA row -->', '<!-- Introducción -->');
+test('redesigned introduction retains one WhatsApp CTA and no certification CTA', () => {
+  const top = section('<!-- Introducción + CTA -->', '<!-- Modalidad presencial -->');
   assert.equal((top.match(/<a\s/g) ?? []).length, 1);
-  assert.match(top, /justify-center/);
+  assert.match(top, /class="btn btn-lg"/);
   assert.match(top, /href=\{WHATSAPP_URL\}/);
   assert.match(top, /yogaPage\.ctaWhatsapp/);
   assert.doesNotMatch(top, /certification|certificacion|Certification|yoga-terapeutico|GraduationCap/);
@@ -106,7 +107,7 @@ test('introduction retains the approved four paragraphs in order', () => {
     'Classes are open to anyone who wants to explore, learn and practise. They help you listen to your body, calm your mind and notice what happens when you pause for a moment. There is nothing to achieve. There is space, time and people practising alongside you.',
     'If any of this resonates with you, come visit us and deepen your care for your mind, body and soul.',
   ]);
-  assert.match(section('<!-- Introducción -->', '<!-- Modalidad presencial -->'), /introParagraphs\.map/);
+  assert.match(section('<!-- Introducción + CTA -->', '<!-- Modalidad presencial -->'), /introParagraphs\.map/);
 });
 
 test('in-person cards preserve order, real localized destinations and keyboard focus', () => {
@@ -134,7 +135,10 @@ test('in-person cards preserve order, real localized destinations and keyboard f
   assert.ok(modality.indexOf('modalidad.cardTitle') < modality.indexOf('locations.map'));
   assert.doesNotMatch(modality.slice(0, modality.indexOf('locations.map')), /<a\s/);
   assert.match(modality, /<svg[^>]+aria-hidden="true"[^>]+focusable="false"/);
-  assert.match(modality, /<a href=\{l\(loc.href\)\}[^>]+focus-visible:outline/);
+  assert.match(modality, /<a href=\{l\(loc.href\)\}/);
+  // El foco ya no es una utility por tarjeta: lo define el sistema de diseño global.
+  const globalCss = readFileSync(new URL('../src/styles/global.css', import.meta.url), 'utf8');
+  assert.match(globalCss, /:focus-visible\s*\{\s*outline:\s*2px solid/);
   assert.match(page, /const locationIcons = \[Leaf, BookOpen\]/);
 });
 
@@ -170,7 +174,8 @@ test('only the first FAQ gains the approved visible structured answer; other que
   assert.match(faq, /i === 0 &&/);
   assert.match(faq, /<p>\{dict\.faq\.firstAnswer\.text\}<\/p>/);
   assert.match(faq, /<ul[^>]*>[\s\S]*dict\.faq\.firstAnswer\.items\.map\(\(item\) => <li>\{item\}<\/li>\)/);
-  assert.doesNotMatch(faq, /<details|hidden|display:\s*none/);
+  // aria-hidden en un adorno no oculta la respuesta. Rechazar sólo ocultación real.
+  assert.doesNotMatch(faq, /<details|\shidden(?:\s|[=>])|display:\s*none/);
 });
 
 test('readable anchors exist exactly once and keep the page section order', () => {

@@ -1,5 +1,5 @@
 ---
-import { Globe, Facebook, Instagram, Youtube } from 'lucide-react';
+import { Globe } from 'lucide-react';
 import { useTranslations, getLocale, localizePath, type Locale } from '@/src/i18n/utils';
 
 const locale = getLocale(Astro);
@@ -21,29 +21,30 @@ const switchUrl = localizePath(otherLocale, Astro.originPathname + Astro.url.sea
       <div class="space-y-4">
         <h4 class="font-sans font-semibold text-xs uppercase tracking-[0.14em] text-saffron">{t('footer.community')}</h4>
         <ul class="space-y-3 text-sm text-sacred-sand/70">
-          <li class="hover:text-white hover:underline cursor-pointer transition-colors">{t('footer.varsanaOrg')}</li>
-          <li class="hover:text-white hover:underline cursor-pointer transition-colors">{t('footer.socialProjects')}</li>
-          <li class="hover:text-white hover:underline cursor-pointer transition-colors">{t('footer.organicAgriculture')}</li>
-          <li class="hover:text-white hover:underline cursor-pointer transition-colors">{t('footer.ecoConstruction')}</li>
+          <!-- Sin destino aprobado: texto simple, nunca fingir enlaces. Ver VC-261129-01. -->
+          <li>{t('footer.varsanaOrg')}</li>
+          <li>{t('footer.socialProjects')}</li>
+          <li><a href={l('/alimentacion#huerta')} class="hover:text-white hover:underline transition-colors">{t('footer.organicAgriculture')}</a></li>
+          <li><a href={l('/nuestra-historia#origen')} class="hover:text-white hover:underline transition-colors">{t('footer.ecoConstruction')}</a></li>
           <li><a href={l('/red-eco-aldeas')} class="hover:text-white hover:underline cursor-pointer transition-colors">{t('footer.ecoVillageNetwork')}</a></li>
         </ul>
       </div>
       <div class="space-y-4">
         <h4 class="font-sans font-semibold text-xs uppercase tracking-[0.14em] text-saffron">{t('footer.about')}</h4>
         <ul class="space-y-3 text-sm text-sacred-sand/70">
-          <li class="hover:text-white hover:underline cursor-pointer transition-colors">{t('footer.ourStory')}</li>
-          <li class="hover:text-white hover:underline cursor-pointer transition-colors">{t('footer.philosophy')}</li>
-          <li class="hover:text-white hover:underline cursor-pointer transition-colors">{t('footer.gallery')}</li>
-          <li class="hover:text-white hover:underline cursor-pointer transition-colors">{t('footer.faq')}</li>
+          <li><a href={l('/nuestra-historia')} class="hover:text-white hover:underline transition-colors">{t('footer.ourStory')}</a></li>
+          <li><a href={l('/practica-espiritual')} class="hover:text-white hover:underline transition-colors">{t('footer.philosophy')}</a></li>
+          <li>{t('footer.gallery')}</li>
+          <li><a href={l('/hospedaje#faq')} class="hover:text-white hover:underline transition-colors">{t('homeRequest.lodgingFaq')}</a></li>
         </ul>
       </div>
       <div class="space-y-4">
         <h4 class="font-sans font-semibold text-xs uppercase tracking-[0.14em] text-saffron">{t('footer.contact')}</h4>
         <ul class="space-y-3 text-sm text-sacred-sand/70">
-          <li class="hover:text-white hover:underline cursor-pointer transition-colors">+57 321 4538242</li>
-          <li class="hover:text-white hover:underline cursor-pointer transition-colors">contacto@varsana.com</li>
-          <li class="hover:text-white hover:underline cursor-pointer transition-colors">{t('footer.location')}</li>
-          <li class="hover:text-white hover:underline cursor-pointer transition-colors">{t('footer.colombia')}</li>
+          <li><a href="https://wa.me/573214538242" target="_blank" rel="noopener noreferrer" class="hover:text-white hover:underline transition-colors">+57 321 4538242</a></li>
+          <li><a href="mailto:contacto@varsana.com" class="hover:text-white hover:underline transition-colors">contacto@varsana.com</a></li>
+          <li><a href={l('/contacto')} class="hover:text-white hover:underline transition-colors">{t('footer.location')}</a></li>
+          <li>{t('footer.colombia')}</li>
         </ul>
       </div>
     </div>
@@ -52,9 +53,10 @@ const switchUrl = localizePath(otherLocale, Astro.originPathname + Astro.url.sea
       <div class="flex flex-wrap justify-center gap-2 text-sacred-sand/60">
         <span>{t('footer.copyright')}</span>
         <span>·</span>
-        <span class="hover:text-white hover:underline cursor-pointer transition-colors">{t('footer.privacy')}</span>
+        <!-- No hay documentos legales aprobados; no inventar destinos ni políticas. -->
+        <span>{t('footer.privacy')}</span>
         <span>·</span>
-        <span class="hover:text-white hover:underline cursor-pointer transition-colors">{t('footer.terms')}</span>
+        <span>{t('footer.terms')}</span>
         <span>·</span>
         <a href={l('/mapa-del-sitio')} class="hover:text-white hover:underline cursor-pointer transition-colors">{t('footer.sitemap')}</a>
         <span>·</span>
@@ -67,15 +69,11 @@ const switchUrl = localizePath(otherLocale, Astro.originPathname + Astro.url.sea
           <Globe size={16} />
           <span>{t('footer.language')}</span>
         </a>
-        <div class="flex items-center gap-2 hover:text-white hover:underline cursor-pointer transition-colors">
+        <div class="flex items-center gap-2">
           <span>$</span>
           <span>COP</span>
         </div>
-        <div class="flex items-center gap-4 text-sacred-sand/70">
-          <Facebook size={18} className="hover:text-white cursor-pointer transition-colors" />
-          <Instagram size={18} className="hover:text-white cursor-pointer transition-colors" />
-          <Youtube size={18} className="hover:text-white cursor-pointer transition-colors" />
-        </div>
+        <!-- Redes ocultas hasta recibir URLs institucionales; no usar las del parador. -->
       </div>
     </div>
   </div>

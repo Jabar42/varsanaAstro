@@ -1,0 +1,75 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { test } from 'node:test';
+import { es as heroEs, en as heroEn } from '../src/i18n/dictionaries/hero';
+import { translations } from '../src/i18n/translations';
+import { es, en } from '../src/i18n/dictionaries/homeRequest';
+import { homePartners } from '../src/lib/home-partners';
+const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+const home = read('src/pages/index.astro');
+const partners = read('src/components/PartnerLogos.astro');
+const manifest = JSON.parse(read('docs/change-requests/2026-11-29-inicio-assets.json'));
+
+test('VC-261129-01: short approved welcome in both languages', () => {
+  assert.equal(heroEs.slides.bienvenida.description, 'Ingreso gratuito a las conferencias y meditaciones.');
+  assert.equal(heroEn.slides.bienvenida.description, 'Free admission to talks and meditations.');
+});
+test('video CTA changes intent and destination without removing the history hero slide', () => {
+  assert.equal(translations.es.home.aboutCta, 'Ver experiencias');
+  assert.equal(translations.en.home.aboutCta, 'See experiences');
+  assert.match(home, /ctaLabel=\{t\('home.aboutCta'\)\}\s+ctaUrl=\{l\('\/experiencias'\)\}/);
+  assert.match(read('src/components/HeroBanner.astro'), /url: l\('\/nuestra-historia'\)/);
+});
+test('only the garden discovery card remains, not the duplicate split banner', () => {
+  assert.match(home, /home.cards.huerta/);
+  assert.match(home, /l\('\/experiencias\/huerta'\)/);
+  assert.doesNotMatch(home, /home.huertaTitle|home.huertaText|home.huertaCta|1785287604008/);
+});
+test('closing uses approved exact copy, photo and direct guide contact in ES/EN', () => {
+  assert.equal(translations.es.home.ctaFinalTitle, '¿Quieres conocer Varsana?');
+  assert.equal(translations.es.home.ctaFinalText, 'Ven a pasar el día o quédate el fin de semana. Yoga, meditación, huerta, cocina y actividades con fechas programadas.');
+  assert.equal(translations.es.home.ctaContact, 'Hablar con un guía');
+  assert.equal(translations.en.home.ctaContact, 'Talk to a guide');
+  assert.match(home, /src="\/images\/inicio\/comunidad-varsana-20261129.webp"/);
+  assert.match(home, /href="https:\/\/wa.me\/573214538242"/);
+  assert.match(home, /<h2 id="visitar-varsana"/);
+  assert.deepEqual(Object.keys(es), Object.keys(en));
+});
+test('partner slider comes below closing; native scroll, controls, no autoplay and cleanup', () => {
+  assert.ok(home.indexOf('<PartnerLogos />') > home.indexOf('home.ctaContact'));
+  assert.equal(homePartners.length, 9);
+  assert.equal(new Set(homePartners.map(x => x.name)).size, 9);
+  assert.match(partners, /overflow-x: auto/);
+  assert.match(partners, /scroll-snap-type: x mandatory/);
+  assert.match(partners, /tabindex="0"/);
+  assert.match(partners, /astro:before-swap/);
+  assert.match(partners, /prefers-reduced-motion/);
+  assert.doesNotMatch(partners, /setInterval|autoplay/);
+});
+test('footer links only existing destinations and leaves unapproved legal labels non-interactive', () => {
+  const footer = read('src/components/Footer.astro');
+  for (const path of ['/alimentacion#huerta', '/nuestra-historia#origen', '/nuestra-historia', '/practica-espiritual', '/hospedaje#faq', '/contacto']) {
+    assert.ok(footer.includes(`l('${path}')`), path);
+  }
+  assert.match(footer, /href="mailto:contacto@varsana.com"/);
+  assert.match(footer, /href="https:\/\/wa.me\/573214538242"/);
+  assert.match(footer, /<span>\{t\('footer.privacy'\)\}<\/span>/);
+  assert.match(footer, /<span>\{t\('footer.terms'\)\}<\/span>/);
+  assert.doesNotMatch(footer, /<li class="[^"]*cursor-pointer|href="#"|l\('\/(privacidad|condiciones|galeria)'\)/);
+  assert.match(read('src/pages/nuestra-historia.astro'), /id="origen"/);
+});
+
+test('provenance accounts for every provided logo and verifies exact optimized bytes', () => {
+  assert.equal(manifest.source_files_count, 11);
+  assert.equal(homePartners.length + manifest.skipped_alternates.length, 11);
+  assert.equal(manifest.assets.length, 10);
+  for (const a of manifest.assets) {
+    const bytes = readFileSync(new URL(`../${a.path}`, import.meta.url));
+    assert.equal(bytes.length, a.bytes);
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), a.sha256);
+    assert.ok(a.bytes < 150000);
+    assert.ok(a.width <= 1200 && a.height <= 1200);
+    assert.match(a.source_sha256, /^[a-f0-9]{64}$/);
+  }
+});

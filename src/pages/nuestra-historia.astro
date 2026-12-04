@@ -22,7 +22,9 @@ const l = (path: string) => localizePath(locale, path);
         { label: t('historiaPage.breadcrumbHistoria'), url: l('/nuestra-historia') },
       ]}
     />
-    <TextSection text={t('historiaPage.introText')} />
+    <div id="origen" class="scroll-mt-24">
+      <TextSection text={t('historiaPage.introText')} />
+    </div>
     <Timeline />
   </main>
 

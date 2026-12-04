@@ -30,7 +30,10 @@ Astro 6 en **modo SSR** (`output: 'server'`), desplegado en **Cloudflare Workers
 
 **Ramas activas:**
 - `main` — producción (Cloudflare Workers)
+- `redesign/el-umbral` — rediseño. Por instrucción de Jaime del 2026-12-03, las nuevas solicitudes de cambio van aquí; no publicarlas en `main` sin autorización.
 - `test/hermes-widget` — integración del widget de chat con Hermes Agent vía `@tp3/chat-widget`
+
+Antes de implementar solicitudes: `git fetch origin`, contrastar `origin/main...redesign/el-umbral` e integrar contenido aprobado que falte sin reponer la maquetación antigua. Una solicitud aplicada en rediseño no está publicada: no marcar `hecho` en D1 hasta verificar producción. Evidencia y bloqueantes por código en `docs/change-requests/`.
 
 ### Workers del ecosistema varsana
 
@@ -95,7 +98,8 @@ Secretos: `wrangler secret put <NOMBRE>`. En local, `.dev.vars` (ignorado por gi
 ### Design System
 
 Tailwind v4 con tokens en `src/styles/design-tokens.css`:
-- `--color-rausch` (#52185B) — primary CTA
+- `--color-rausch` (#52185B) — logo, enlaces de texto y etiquetas; no botones
+- `--color-forest-dark` (#5A7A04) — botones `.btn`; hover `--color-forest-deep` (#435C03)
 - `--color-saffron` (#F7941E) — accent
 - `--color-forest` (#779B05) — nature
 - `--color-sacred-sand` (#FAF9F6) — background

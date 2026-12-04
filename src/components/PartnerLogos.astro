@@ -1,0 +1,100 @@
+---
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { getLocale, useTranslations } from '@/src/i18n/utils';
+import { homePartners } from '@/src/lib/home-partners';
+const t = useTranslations(getLocale(Astro));
+---
+
+<section class="partners on-dark py-16 md:py-20 -mb-20" aria-labelledby="redes-varsana" data-partners>
+  <div class="max-w-7xl mx-auto px-6 md:px-12 lg:px-20">
+    <div class="flex flex-wrap justify-between items-center gap-6 mb-8">
+      <h2 id="redes-varsana" class="text-2xl md:text-3xl font-bold font-display text-sacred-sand">{t('homeRequest.partnersTitle')}</h2>
+      <div class="flex gap-2">
+        <button type="button" class="partners__control" data-partners-prev aria-controls="logos-redes" aria-label={t('homeRequest.previousPartners')}>
+          <ChevronLeft size={22} aria-hidden="true" />
+        </button>
+        <button type="button" class="partners__control" data-partners-next aria-controls="logos-redes" aria-label={t('homeRequest.nextPartners')}>
+          <ChevronRight size={22} aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+    <p id="logos-ayuda" class="sr-only">{t('homeRequest.partnersHint')}</p>
+    <ul id="logos-redes" class="partners__track" tabindex="0" aria-describedby="logos-ayuda" aria-label={t('homeRequest.partnersTitle')}>
+      {homePartners.map((partner) => (
+        <li class="partners__logo">
+          <img src={partner.image} alt={partner.name} width={partner.width} height={partner.height} loading="lazy" decoding="async" />
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<script>
+  let cleanup = () => {};
+  document.addEventListener('astro:page-load', () => {
+    cleanup();
+    const root = document.querySelector('[data-partners]');
+    const track = root?.querySelector<HTMLElement>('.partners__track');
+    const prev = root?.querySelector<HTMLButtonElement>('[data-partners-prev]');
+    const next = root?.querySelector<HTMLButtonElement>('[data-partners-next]');
+    if (!track || !prev || !next) return;
+    const update = () => {
+      prev.disabled = track.scrollLeft <= 1;
+      next.disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 2;
+    };
+    const move = (direction: number) => track.scrollBy({
+      left: direction * track.clientWidth * 0.8,
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    });
+    const back = () => move(-1);
+    const forward = () => move(1);
+    prev.addEventListener('click', back);
+    next.addEventListener('click', forward);
+    track.addEventListener('scroll', update, { passive: true });
+    const observer = new ResizeObserver(update);
+    observer.observe(track);
+    update();
+    cleanup = () => {
+      prev.removeEventListener('click', back);
+      next.removeEventListener('click', forward);
+      track.removeEventListener('scroll', update);
+      observer.disconnect();
+    };
+  });
+  document.addEventListener('astro:before-swap', () => { cleanup(); cleanup = () => {}; });
+</script>
+
+<style>
+  .partners__track {
+    display: flex;
+    gap: 1.25rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    padding: 0 0 1.5rem;
+    scrollbar-color: var(--color-saffron) var(--color-forest-night);
+  }
+  .partners__logo {
+    flex: 0 0 12rem;
+    scroll-snap-align: start;
+    display: grid;
+    place-items: center;
+    background: var(--color-lotus-white);
+    border-radius: var(--radius-md);
+    padding: 1rem;
+    min-height: 9rem;
+  }
+  .partners__logo img { width: 100%; height: 7rem; object-fit: contain; }
+  .partners__control {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: var(--radius-full);
+    border: 1px solid currentColor;
+    color: var(--color-sacred-sand);
+    cursor: pointer;
+  }
+  .partners__control:disabled { opacity: 0.35; cursor: default; }
+  .partners__control:focus-visible, .partners__track:focus-visible { outline-color: var(--color-saffron); }
+</style>
