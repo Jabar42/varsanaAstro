@@ -69,10 +69,11 @@ test('VC-261127-03: food garden photos are in requested order, lazy and dimensio
 test('VC-261127-04: exact approved title and quotation, with the provided garden image', () => {
   assert.equal(gardenEs.title, 'Huerta Varsana');
   assert.equal(gardenEs.subtitle, '"Si alguien Me ofrece con amor y devoción una hoja, una flor, una fruta o agua, Yo lo acepto." — Bhagavad-gītā Tal Como Es 9.26');
-  assert.match(garden, /<PageBanner[\s\S]*?title=\{t\('huertaPage.title'\)\}[\s\S]*?subtitle=\{t\('huertaPage.subtitle'\)\}/);
-  assert.match(garden, /image="\/api\/images\/huerta-varsana-banner-20261127.webp"/);
-  assert.match(garden, /huertaPage.comingSoon/);
-  assert.equal(gardenEs.comingSoon, 'Próximamente');
+  assert.match(garden, /<PageBanner[\s\S]*?title=\{dict\.title\}[\s\S]*?subtitle=\{dict\.subtitle\}/);
+  assert.match(garden, /image=\{BANNER_IMAGE\}/);
+  assert.match(garden, /const BANNER_IMAGE = '\/api\/images\/huerta-varsana-banner-20261127\.webp'/);
+  // VC-261205-01 completó la página: el encabezado se conserva y ya no hay «Próximamente».
+  assert.doesNotMatch(garden, /comingSoon|stayTuned/);
   assert.doesNotMatch(garden, /BoldPaymentButton|checkout|prices|\$\d/);
 });
 
