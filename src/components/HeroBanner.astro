@@ -67,18 +67,10 @@ const allItems = [...dynamicSlides, ...staticSlides];
 const hasMultiple = allItems.length > 1;
 ---
 
-<!-- El umbral: la foto se ve a través de un arco que se abre con el scroll.
-     .hero es el recorrido, .hero__stage se fija bajo el header y --p (0→1,
-     lo escribe el script) abre el recorte de .hero-banner. -->
+<!-- Hero rectangular: la foto ocupa el escenario completo, sin arco, anillos
+     ni planetas (esa licencia creativa fue retirada por el equipo). -->
 <div class="hero" data-hero>
 <div class="hero__stage">
-<!-- Cielo: estrellas en las enjutas y planetas que recorren los anillos como
-     órbitas (los viajes de Gopa Kumar por los planetas). Decorativo. -->
-<span class="hero__rings ripple" aria-hidden="true">
-  <i class="hero__orbit hero__orbit--1"><b class="hero__planet hero__planet--ringed"></b></i>
-  <i class="hero__orbit hero__orbit--2"><b class="hero__planet hero__planet--moon"></b></i>
-  <i class="hero__orbit hero__orbit--3"><b class="hero__planet hero__planet--far"></b></i>
-</span>
 <section class="hero-banner" data-hero-banner data-interval={String(interval)} aria-roledescription="carousel">
   {allItems.map((item, i) => (
     <div
@@ -155,39 +147,31 @@ const hasMultiple = allItems.length > 1;
     const next = el.querySelector<HTMLButtonElement>('[data-hero-next]');
     const total = slides.length;
 
-    // Apertura del arco: --p va de 0 a 1 mientras .hero__stage está fijo.
+    // El alto del escenario descuenta el header y el aviso: su offset natural,
+    // no solo --hh, es lo que define el espacio del primer viewport.
     const root = el.closest<HTMLElement>('[data-hero]');
-    const stage = el.closest<HTMLElement>('.hero__stage');
     let frame = 0;
     const measure = () => {
       frame = 0;
-      if (!root || !stage) return;
-      // The announcement can wrap above the sticky header. Its natural
-      // offset, not only --hh, determines the space in the first viewport.
+      if (!root) return;
       root.style.setProperty('--hero-offset', `${root.getBoundingClientRect().top + window.scrollY}px`);
-      const run = root.offsetHeight - stage.offsetHeight;
-      const top = parseFloat(getComputedStyle(stage).top) || 0;
-      const p = run > 1 ? Math.min(1, Math.max(0, (top - root.getBoundingClientRect().top) / run)) : 0;
-      root.style.setProperty('--p', p.toFixed(4));
     };
-    const onScroll = () => { if (!frame) frame = requestAnimationFrame(measure); };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll, { passive: true });
-    const resizeObserver = new ResizeObserver(onScroll);
+    const onResize = () => { if (!frame) frame = requestAnimationFrame(measure); };
+    window.addEventListener('resize', onResize, { passive: true });
+    const resizeObserver = new ResizeObserver(onResize);
     if (root) resizeObserver.observe(root);
     const header = document.querySelector<HTMLElement>('[data-site-header]');
     if (header) resizeObserver.observe(header);
     const announcement = document.querySelector<HTMLElement>('#announcement-bar');
     if (announcement) resizeObserver.observe(announcement);
     measure();
-    const stopScroll = () => {
+    const stopLayout = () => {
       cancelAnimationFrame(frame);
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
+      window.removeEventListener('resize', onResize);
       resizeObserver.disconnect();
     };
 
-    if (total < 2) return stopScroll;
+    if (total < 2) return stopLayout;
 
     const interval = Number(el.dataset.interval) || 6000;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -300,7 +284,7 @@ const hasMultiple = allItems.length > 1;
 
     return () => {
       stopTimer();
-      stopScroll();
+      stopLayout();
       prev?.removeEventListener('click', onPrev);
       next?.removeEventListener('click', onNext);
       el.removeEventListener('keydown', onKey);
@@ -330,192 +314,23 @@ const hasMultiple = allItems.length > 1;
 
 <style>
   .hero {
-    --p: 0;
     position: relative;
   }
 
   .hero__stage {
     position: relative;
-    container-type: inline-size;
     background: var(--color-forest-night);
     height: calc(100svh - var(--hero-offset, var(--hh, 6.5rem)));
     min-height: 32rem;
     max-height: 62rem;
   }
 
-  /* Con JS y sin «reducir movimiento» el escenario se fija y el scroll
-     abre el arco. En cualquier otro caso queda el arco estático. */
-  @media (prefers-reduced-motion: no-preference) {
-    :global(html.js) .hero {
-      height: calc(100svh - var(--hero-offset, var(--hh, 6.5rem)) + 55svh);
-      min-height: calc(32rem + 55svh);
-    }
-    :global(html.js) .hero__stage {
-      position: sticky;
-      top: var(--hh, 6.5rem);
-    }
-  }
-
-  /* Enjutas: anillos concéntricos al arco en las esquinas que deja libres.
-     Se apagan a medida que el arco se abre. */
-  .hero__rings {
-    --r: calc(50cqw - 4vw);
-    --ring: color-mix(in srgb, var(--color-saffron) 55%, transparent);
-    --g1: clamp(0.9rem, 2.2cqw, 2rem);
-    --g2: clamp(2.1rem, 5cqw, 4.5rem);
-    --g3: clamp(3.6rem, 8.4cqw, 7.5rem);
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    opacity: calc(1 - var(--p) * 1.6);
-    background: radial-gradient(
-      circle at 50% calc(1rem + var(--r)),
-      transparent calc(var(--r) + var(--g1) + var(--w1)),
-      var(--ring) calc(var(--r) + var(--g1) + var(--w1) + 0.5px) calc(var(--r) + var(--g1) + var(--w1) + 1.5px),
-      transparent calc(var(--r) + var(--g1) + var(--w1) + 2px) calc(var(--r) + var(--g2) + var(--w2)),
-      var(--ring) calc(var(--r) + var(--g2) + var(--w2) + 0.5px) calc(var(--r) + var(--g2) + var(--w2) + 1.5px),
-      transparent calc(var(--r) + var(--g2) + var(--w2) + 2px) calc(var(--r) + var(--g3) + var(--w3)),
-      var(--ring) calc(var(--r) + var(--g3) + var(--w3) + 0.5px) calc(var(--r) + var(--g3) + var(--w3) + 1.5px),
-      transparent calc(var(--r) + var(--g3) + var(--w3) + 2px)
-    );
-  }
-
-  .hero__rings {
-    overflow: hidden;
-  }
-
-  /* Estrellas: dos capas de puntos; una titila despacio. */
-  .hero__rings::before,
-  .hero__rings::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-  }
-  .hero__rings::before {
-    background:
-      radial-gradient(circle at 7.1% 57.7%, color-mix(in srgb, var(--color-sacred-sand) 85%, transparent) 0 0.6px, transparent 1.3px),
-      radial-gradient(circle at 12.8% 30.9%, color-mix(in srgb, var(--color-sacred-sand) 70%, transparent) 0 0.6px, transparent 1.3px),
-      radial-gradient(circle at 2.0% 66.4%, color-mix(in srgb, var(--color-sacred-sand) 55%, transparent) 0 1.4px, transparent 2.1px),
-      radial-gradient(circle at 12.7% 39.4%, color-mix(in srgb, var(--color-sacred-sand) 85%, transparent) 0 0.8px, transparent 1.5px),
-      radial-gradient(circle at 57.1% 31.2%, color-mix(in srgb, var(--color-sacred-sand) 55%, transparent) 0 0.8px, transparent 1.5px),
-      radial-gradient(circle at 37.2% 27.3%, color-mix(in srgb, var(--color-sacred-sand) 55%, transparent) 0 1.4px, transparent 2.1px),
-      radial-gradient(circle at 88.9% 33.1%, color-mix(in srgb, var(--color-sacred-sand) 85%, transparent) 0 1.1px, transparent 1.8px),
-      radial-gradient(circle at 6.6% 6.6%, color-mix(in srgb, var(--color-sacred-sand) 100%, transparent) 0 0.8px, transparent 1.5px),
-      radial-gradient(circle at 19.3% 9.1%, color-mix(in srgb, var(--color-sacred-sand) 70%, transparent) 0 1.1px, transparent 1.8px),
-      radial-gradient(circle at 16.7% 67.4%, color-mix(in srgb, var(--color-sacred-sand) 85%, transparent) 0 0.6px, transparent 1.3px),
-      radial-gradient(circle at 85.7% 5.7%, color-mix(in srgb, var(--color-sacred-sand) 85%, transparent) 0 0.6px, transparent 1.3px),
-      radial-gradient(circle at 6.1% 22.4%, color-mix(in srgb, var(--color-sacred-sand) 100%, transparent) 0 1.4px, transparent 2.1px),
-      radial-gradient(circle at 6.3% 65.9%, color-mix(in srgb, var(--color-sacred-sand) 70%, transparent) 0 0.8px, transparent 1.5px),
-      radial-gradient(circle at 88.9% 9.9%, color-mix(in srgb, var(--color-sacred-sand) 100%, transparent) 0 0.8px, transparent 1.5px),
-      radial-gradient(circle at 97.2% 28.7%, color-mix(in srgb, var(--color-sacred-sand) 70%, transparent) 0 0.8px, transparent 1.5px),
-      radial-gradient(circle at 97.0% 69.1%, color-mix(in srgb, var(--color-sacred-sand) 70%, transparent) 0 1.1px, transparent 1.8px),
-      radial-gradient(circle at 3.3% 1.8%, color-mix(in srgb, var(--color-sacred-sand) 70%, transparent) 0 1.4px, transparent 2.1px),
-      radial-gradient(circle at 78.1% 43.1%, color-mix(in srgb, var(--color-sacred-sand) 70%, transparent) 0 0.8px, transparent 1.5px),
-      radial-gradient(circle at 61.8% 28.4%, color-mix(in srgb, var(--color-sacred-sand) 100%, transparent) 0 1.1px, transparent 1.8px),
-      radial-gradient(circle at 86.7% 5.3%, color-mix(in srgb, var(--color-sacred-sand) 70%, transparent) 0 0.6px, transparent 1.3px),
-      radial-gradient(circle at 9.7% 1.0%, color-mix(in srgb, var(--color-sacred-sand) 55%, transparent) 0 0.8px, transparent 1.5px),
-      radial-gradient(circle at 20.9% 43.4%, color-mix(in srgb, var(--color-sacred-sand) 85%, transparent) 0 0.8px, transparent 1.5px),
-      radial-gradient(circle at 21.0% 59.6%, color-mix(in srgb, var(--color-sacred-sand) 100%, transparent) 0 1.1px, transparent 1.8px),
-      radial-gradient(circle at 79.9% 52.1%, color-mix(in srgb, var(--color-sacred-sand) 70%, transparent) 0 1.1px, transparent 1.8px),
-      radial-gradient(circle at 82.5% 11.1%, color-mix(in srgb, var(--color-sacred-sand) 55%, transparent) 0 1.4px, transparent 2.1px),
-      radial-gradient(circle at 16.7% 49.0%, color-mix(in srgb, var(--color-sacred-sand) 85%, transparent) 0 0.8px, transparent 1.5px);
-  }
-  .hero__rings::after {
-    background:
-      radial-gradient(circle at 22.3% 29.8%, color-mix(in srgb, var(--color-sacred-sand) 70%, transparent) 0 0.8px, transparent 1.5px),
-      radial-gradient(circle at 13.5% 56.6%, color-mix(in srgb, var(--color-sacred-sand) 70%, transparent) 0 1.1px, transparent 1.8px),
-      radial-gradient(circle at 4.4% 55.5%, color-mix(in srgb, var(--color-sacred-sand) 85%, transparent) 0 1.1px, transparent 1.8px),
-      radial-gradient(circle at 34.4% 37.6%, color-mix(in srgb, var(--color-sacred-sand) 55%, transparent) 0 0.8px, transparent 1.5px),
-      radial-gradient(circle at 4.9% 34.3%, color-mix(in srgb, var(--color-sacred-sand) 55%, transparent) 0 1.4px, transparent 2.1px),
-      radial-gradient(circle at 10.5% 58.6%, color-mix(in srgb, var(--color-sacred-sand) 100%, transparent) 0 0.6px, transparent 1.3px),
-      radial-gradient(circle at 17.2% 30.9%, color-mix(in srgb, var(--color-sacred-sand) 55%, transparent) 0 0.8px, transparent 1.5px),
-      radial-gradient(circle at 99.4% 52.3%, color-mix(in srgb, var(--color-sacred-sand) 70%, transparent) 0 0.6px, transparent 1.3px),
-      radial-gradient(circle at 80.8% 56.6%, color-mix(in srgb, var(--color-sacred-sand) 100%, transparent) 0 0.8px, transparent 1.5px),
-      radial-gradient(circle at 14.5% 2.5%, color-mix(in srgb, var(--color-sacred-sand) 70%, transparent) 0 0.6px, transparent 1.3px),
-      radial-gradient(circle at 9.5% 2.9%, color-mix(in srgb, var(--color-sacred-sand) 85%, transparent) 0 0.8px, transparent 1.5px),
-      radial-gradient(circle at 32.6% 16.5%, color-mix(in srgb, var(--color-sacred-sand) 55%, transparent) 0 0.8px, transparent 1.5px),
-      radial-gradient(circle at 45.8% 31.2%, color-mix(in srgb, var(--color-sacred-sand) 100%, transparent) 0 1.4px, transparent 2.1px),
-      radial-gradient(circle at 18.2% 37.1%, color-mix(in srgb, var(--color-sacred-sand) 100%, transparent) 0 0.6px, transparent 1.3px),
-      radial-gradient(circle at 17.1% 12.9%, color-mix(in srgb, var(--color-sacred-sand) 55%, transparent) 0 1.1px, transparent 1.8px),
-      radial-gradient(circle at 51.8% 18.9%, color-mix(in srgb, var(--color-sacred-sand) 55%, transparent) 0 0.6px, transparent 1.3px),
-      radial-gradient(circle at 77.2% 17.7%, color-mix(in srgb, var(--color-sacred-sand) 55%, transparent) 0 0.6px, transparent 1.3px),
-      radial-gradient(circle at 50.6% 8.4%, color-mix(in srgb, var(--color-sacred-sand) 100%, transparent) 0 0.8px, transparent 1.5px),
-      radial-gradient(circle at 11.2% 49.2%, color-mix(in srgb, var(--color-sacred-sand) 70%, transparent) 0 0.8px, transparent 1.5px),
-      radial-gradient(circle at 81.0% 22.8%, color-mix(in srgb, var(--color-sacred-sand) 100%, transparent) 0 0.8px, transparent 1.5px);
-  }
-
-  /* Órbita: un brazo sin tamaño en el centro del arco; al girar lleva al
-     planeta por su anillo. Solo se ve en las enjutas: el resto del recorrido
-     queda detrás de la foto o fuera del escenario. */
-  .hero__orbit {
-    position: absolute;
-    left: 50%;
-    top: calc(1rem + var(--r));
-    width: 0;
-    height: 0;
-    rotate: var(--a0);
-  }
-  .hero__orbit--1 { --a0: -139deg; --d: calc(var(--r) + var(--g2) + var(--w2)); --t: 260s; }
-  .hero__orbit--2 { --a0: -44deg; --d: calc(var(--r) + var(--g1) + var(--w1)); --t: 190s; }
-  .hero__orbit--3 { --a0: -36deg; --d: calc(var(--r) + var(--g3) + var(--w3)); --t: 340s; }
-
-  .hero__planet {
-    position: absolute;
-    left: var(--d);
-    top: 0;
-    width: var(--s);
-    height: var(--s);
-    translate: -50% -50%;
-    border-radius: 50%;
-  }
-  .hero__planet--ringed {
-    --s: clamp(0.8rem, 1.5cqw, 1.35rem);
-    background: radial-gradient(circle at 35% 30%, var(--color-saffron-light), var(--color-saffron) 55%, var(--color-saffron-deep));
-  }
-  .hero__planet--ringed::after {
-    content: "";
-    position: absolute;
-    inset: 28% -55%;
-    border: 1.5px solid color-mix(in srgb, var(--color-sacred-sand) 75%, transparent);
-    border-radius: 50%;
-    rotate: 20deg;
-  }
-  .hero__planet--moon {
-    --s: clamp(0.5rem, 0.9cqw, 0.8rem);
-    background: radial-gradient(circle at 35% 30%, var(--color-sacred-sand), color-mix(in srgb, var(--color-sacred-sand) 55%, var(--color-forest-night)));
-  }
-  .hero__planet--far {
-    --s: clamp(0.4rem, 0.7cqw, 0.6rem);
-    background: var(--color-forest-night);
-    border: 1.5px solid var(--color-saffron-light);
-  }
-
-  @keyframes hero-orbit {
-    to { rotate: calc(var(--a0) + 360deg); }
-  }
-  @keyframes hero-twinkle {
-    50% { opacity: 0.35; }
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .hero__orbit {
-      animation: hero-orbit var(--t) linear infinite;
-    }
-    .hero__rings::after {
-      animation: hero-twinkle 5s ease-in-out infinite;
-    }
-  }
 
   .hero-banner {
-    --rest: calc(1 - var(--p));
     position: absolute;
     inset: 0;
     overflow: hidden;
     background: var(--color-forest-night);
-    clip-path: inset(
-      calc(var(--rest) * 1rem) calc(var(--rest) * 4vw) 0
-      round calc(var(--rest) * 50vw) calc(var(--rest) * 50vw) 0 0
-    );
-    will-change: clip-path;
     touch-action: pan-y pinch-zoom;
   }
 
@@ -553,19 +368,18 @@ const hasMultiple = allItems.length > 1;
       linear-gradient(to right, rgb(23 35 15 / 0.35) 0%, rgb(23 35 15 / 0) 55%);
     display: flex;
     align-items: flex-end;
-    /* El contenido se aparta de los hombros del arco mientras está cerrado */
-    padding: 3rem calc(1.5rem + var(--rest) * 4vw) 5.5rem;
+    padding: 3rem 1.5rem 5.5rem;
   }
 
   @media (min-width: 768px) {
     .hero-banner__overlay {
-      padding: 4rem calc(3rem + var(--rest) * 4vw) 4.5rem;
+      padding: 4rem 3rem 4.5rem;
     }
   }
 
   @media (min-width: 1024px) {
     .hero-banner__overlay {
-      padding-inline: calc(5rem + var(--rest) * 4vw);
+      padding-inline: 5rem;
     }
   }
 
@@ -640,7 +454,7 @@ const hasMultiple = allItems.length > 1;
   .hero-banner__controls {
     position: absolute;
     bottom: 1.25rem;
-    left: calc(1.5rem + var(--rest) * 4vw);
+    left: 1.5rem;
     display: flex;
     align-items: center;
     gap: 0.75rem;
@@ -650,14 +464,14 @@ const hasMultiple = allItems.length > 1;
   @media (min-width: 768px) {
     .hero-banner__controls {
       left: auto;
-      right: calc(3rem + var(--rest) * 4vw);
+      right: 3rem;
       bottom: 4.75rem;
     }
   }
 
   @media (min-width: 1024px) {
     .hero-banner__controls {
-      right: calc(5rem + var(--rest) * 4vw);
+      right: 5rem;
     }
   }
 
@@ -727,11 +541,8 @@ const hasMultiple = allItems.length > 1;
     .hero__stage {
       min-height: 0;
     }
-    :global(html.js) .hero {
-      min-height: 0;
-    }
     .hero-banner__overlay {
-      padding: 2rem calc(1.25rem + var(--rest) * 4vw) 5.25rem;
+      padding: 2rem 1.25rem 5.25rem;
     }
     .hero-banner__title {
       font-size: clamp(1.875rem, 5vw, 3.5rem);
@@ -749,11 +560,11 @@ const hasMultiple = allItems.length > 1;
       font-size: 0.9375rem;
     }
     .hero-banner__controls {
-      left: calc(1.25rem + var(--rest) * 4vw);
+      left: 1.25rem;
       right: auto;
       bottom: max(0.75rem, env(safe-area-inset-bottom));
       gap: 0.5rem;
-      max-width: calc(100% - 2.5rem - var(--rest) * 8vw);
+      max-width: calc(100% - 2.5rem);
     }
     .hero-banner__dots {
       min-width: 0;
@@ -765,12 +576,6 @@ const hasMultiple = allItems.length > 1;
   }
 
   @media (max-height: 600px) and (orientation: landscape) {
-    .hero-banner {
-      clip-path: inset(
-        calc(var(--rest) * 0.5rem) calc(var(--rest) * 4vw) 0
-        round calc(var(--rest) * 18svh) calc(var(--rest) * 18svh) 0 0
-      );
-    }
     .hero-banner__overlay { padding-top: 1rem; padding-bottom: 4.5rem; }
     .hero-banner__title { font-size: clamp(1.5rem, 6svh, 2rem); margin-bottom: 0.5rem; }
     .hero-banner__desc { font-size: 0.875rem; margin-bottom: 0.5rem; -webkit-line-clamp: 2; }
