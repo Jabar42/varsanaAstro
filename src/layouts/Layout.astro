@@ -71,7 +71,8 @@ const alternateEn = new URL(localizePath('en', Astro.originPathname), site).href
     <link rel="preload" as="image" href="/logo/LogoPrincipal.svg" />
     <ClientRouter />
 
-    <script defer src='https://umami-beta-livid.vercel.app/script.js' data-website-id='ed874ce2-f14c-41ab-badb-0b7bc360bee7'></script>
+    <!-- Umami: sitio «Varsana Eco Aldea» (umami-beta-livid). data-domains evita contar el preview y localhost. -->
+    <script defer src='https://umami-beta-livid.vercel.app/script.js' data-website-id='053d3a9c-261e-44c7-8137-af1cc1a0e82c' data-domains='varsana-co.iaforchange.workers.dev'></script>
     <slot name="head" />
   </head>
   <body class="bg-sacred-sand text-near-black font-sans antialiased">
