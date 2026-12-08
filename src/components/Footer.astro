@@ -22,7 +22,6 @@ const switchUrl = localizePath(otherLocale, Astro.originPathname + Astro.url.sea
         <h4 class="font-sans font-semibold text-xs uppercase tracking-[0.14em] text-saffron">{t('footer.community')}</h4>
         <ul class="space-y-3 text-sm text-sacred-sand/70">
           <!-- Sin destino aprobado: texto simple, nunca fingir enlaces. Ver VC-261129-01. -->
-          <li>{t('footer.varsanaOrg')}</li>
           <li>{t('footer.socialProjects')}</li>
           <li><a href={l('/alimentacion#huerta')} class="hover:text-white hover:underline transition-colors">{t('footer.organicAgriculture')}</a></li>
           <li><a href={l('/nuestra-historia#origen')} class="hover:text-white hover:underline transition-colors">{t('footer.ecoConstruction')}</a></li>

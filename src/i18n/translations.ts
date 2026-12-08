@@ -292,7 +292,6 @@ export interface TranslationDict {
   footer: {
     tagline: string;
     community: string;
-    varsanaOrg: string;
     socialProjects: string;
     organicAgriculture: string;
     ecoConstruction: string;
@@ -782,7 +781,6 @@ export const translations: Record<Locale, TranslationDict> = {
     footer: {
       tagline: 'Eco Yoga Aldea — bienestar, conciencia y conexión espiritual en Granada, Cundinamarca.',
       community: 'Comunidad',
-      varsanaOrg: 'Varsana.org',
       socialProjects: 'Proyectos Sociales',
       organicAgriculture: 'Agricultura Orgánica',
       ecoConstruction: 'Eco-Construcción',
@@ -1272,7 +1270,6 @@ export const translations: Record<Locale, TranslationDict> = {
     footer: {
       tagline: 'Eco Yoga Village — well-being, consciousness, and spiritual connection in Granada, Cundinamarca.',
       community: 'Community',
-      varsanaOrg: 'Varsana.org',
       socialProjects: 'Social Projects',
       organicAgriculture: 'Organic Agriculture',
       ecoConstruction: 'Eco-Construction',
