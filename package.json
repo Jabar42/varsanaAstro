@@ -15,6 +15,7 @@
     "lint": "astro check && bash scripts/lint-tailwind.sh",
     "email:dev": "email dev --dir src/emails --port 3001",
     "typecheck": "astro check",
+    "test": "tsx --test scripts/test-*.ts",
     "test:bold": "tsx --test scripts/test-bold*.ts"
   },
   "dependencies": {

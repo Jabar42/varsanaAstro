@@ -331,3 +331,43 @@ export function buildChangeRequestMessage(
   ];
   return lines.filter((l) => l !== '').join('\n');
 }
+
+/** Lo que recibe el flujo «Solicitudes de cambio del sitio» de Opsroom Varsana. */
+export interface OpsroomTask {
+  codigo: string;
+  titulo: string;
+  cuerpo: string;
+  tipo: ChangeRequestType;
+  prioridad: ChangeRequestPriority;
+}
+
+/**
+ * Tarea para Opsroom: el flujo copia `titulo` y `cuerpo` a una tarea del CRM.
+ * Texto plano (sin HTML) y dentro de los límites de la tarea: título ≤ 300,
+ * cuerpo ≤ 8000.
+ */
+export function buildOpsroomTask(
+  input: ChangeRequestInput,
+  code: string,
+  attachments: Attachment[] = [],
+): OpsroomTask {
+  const urgent = input.priority === 'alta' || input.priority === 'urgente';
+  const titulo = `${code} · ${urgent ? `[${input.priority}] ` : ''}${input.title}`.slice(0, 300);
+  const lines = [
+    `Solicitud de cambio al sitio ${code}.`,
+    '',
+    input.requester_name ? `Solicita: ${input.requester_name}` : '',
+    input.requester_contact ? `Contacto: ${input.requester_contact}` : '',
+    input.page ? `En el sitio: ${input.page}` : '',
+    `Tipo: ${input.type} · Prioridad: ${input.priority}`,
+    input.deadline ? `Para: ${input.deadline}` : '',
+    input.reference_url ? `Referencia: ${input.reference_url}` : '',
+    '',
+    input.description,
+    ...(attachments.length
+      ? ['', `Adjuntos (${attachments.length}):`, ...attachments.map((a) => `- ${a.name}: ${a.url}`)]
+      : []),
+  ];
+  const cuerpo = lines.filter((l, i) => l !== '' || lines[i - 1] !== '').join('\n').trim().slice(0, 8000);
+  return { codigo: code, titulo, cuerpo, tipo: input.type, prioridad: input.priority };
+}

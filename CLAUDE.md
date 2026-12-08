@@ -30,8 +30,8 @@ Astro 6 en **modo SSR** (`output: 'server'`), desplegado en **Cloudflare Workers
 
 **Ramas activas:**
 - `main` — producción (Cloudflare Workers)
-- `redesign/el-umbral` — rediseño. Por instrucción de Jaime del 2026-12-03, las nuevas solicitudes de cambio van aquí; no publicarlas en `main` sin autorización.
-- `test/hermes-widget` — integración del widget de chat con Hermes Agent vía `@tp3/chat-widget`
+- `redesign/el-umbral` — rediseño «El umbral». Integrado en `main` el 2026-12-08 por instrucción de Jaime. Desde el 2026-12-03 las nuevas solicitudes de cambio van aquí primero; no publicarlas en `main` sin autorización.
+- `test/hermes-widget` — histórica (widget contra Hermes); el chat ya no usa Hermes.
 
 Antes de implementar solicitudes: `git fetch origin`, contrastar `origin/main...redesign/el-umbral` e integrar contenido aprobado que falte sin reponer la maquetación antigua. Una solicitud aplicada en rediseño no está publicada: no marcar `hecho` en D1 hasta verificar producción. Evidencia y bloqueantes por código en `docs/change-requests/`.
 
@@ -40,7 +40,7 @@ Antes de implementar solicitudes: `git fetch origin`, contrastar `origin/main...
 | Worker | URL | Backend | Función |
 |--------|-----|---------|---------|
 | `varsana-co` | `varsana-co.iaforchange.workers.dev` | Este repo | Sitio Astro SSR + API + D1 + R2 |
-| `varsana-chat` | `varsana-chat.iaforchange.workers.dev` | Hermes Agent (perfil `varsana-servicio-al-cliente`) | Agente IA (Ananda) — responde consultas de clientes |
+| Opsroom Varsana | `varsana.controlresearchai.com` (VPS, pila `varsana`, puerto 4430) | Opsroom: plugins `chatweb` + `atencion` + `crm`/`flujos` | Chat web del sitio y tareas de las solicitudes de cambio |
 
 ### Content Collections
 
@@ -76,7 +76,11 @@ Bucket `varsana-images` con binding `VARSANA_IMAGES`. La API `/api/images/[...ke
 
 ### Widget de Chat
 
-El sitio usa `@tp3/chat-widget` (v0.2.0, npm) conectado al plugin `hermes-webchat` del perfil Hermes `varsana-servicio-al-cliente`. Integrado en la rama `test/hermes-widget`.
+El sitio usa `@tp3/chat-widget` (v0.2.5, npm) en `src/layouts/Layout.astro`, conectado a `PUBLIC_HERMES_WS_URL` = `wss://varsana.controlresearchai.com/e/varsana/chatweb`: el plugin `chatweb` del espacio `varsana` de Opsroom. Responde el agente de Atención de ese espacio (canal `web`); si no puede, la conversación pasa al equipo en Conversaciones. El origen `https://varsana-co.iaforchange.workers.dev` está autorizado en chatweb: un dominio nuevo del sitio hay que autorizarlo allí (máx. 10, sin ruta).
+
+### Solicitudes de cambio → Opsroom
+
+`POST /api/change-requests` guarda en D1, avisa por Telegram y crea una tarea en Opsroom Varsana por el webhook del flujo «Solicitudes de cambio del sitio» (`OPSROOM_SOLICITUDES_URL` + header `x-flujo-clave` = secret `OPSROOM_SOLICITUDES_CLAVE`). Ambos avisos van con `Promise.allSettled`: ninguno bloquea la respuesta. La tarea llega a Trabajo con título `VC-… · …` y el detalle en el cuerpo (`buildOpsroomTask`).
 
 ### Variables de entorno
 
@@ -89,9 +93,14 @@ RESEND_API_KEY          # Resend para emails transaccionales (secret)
 RESEND_FROM_EMAIL       # Email remitente
 TELEGRAM_BOT_TOKEN      # Notificaciones admin (secret)
 TELEGRAM_CHAT_ID        # Chat destino Telegram (secret)
+OPSROOM_SOLICITUDES_URL   # Webhook del flujo de solicitudes en Opsroom (var en wrangler.jsonc)
+OPSROOM_SOLICITUDES_CLAVE # Clave x-flujo-clave de ese webhook (secret)
+PUBLIC_HERMES_WS_URL      # Chat web: wss://…/e/varsana/chatweb (var en wrangler.jsonc)
 IMAGES_UPLOAD_TOKEN     # Token Bearer para POST /api/images (secret; sin él la subida queda deshabilitada)
 PUBLIC_DONATION_URL     # URL de donación (var en wrangler.jsonc)
 ```
+
+Pruebas: `npm test` (todas las suites de `scripts/test-*.ts`).
 
 Secretos: `wrangler secret put <NOMBRE>`. En local, `.dev.vars` (ignorado por git).
 
@@ -107,7 +116,7 @@ Tailwind v4 con tokens en `src/styles/design-tokens.css`:
 
 ### Tool-calling del agente
 
-El agente Ananda (perfil Hermes `varsana-servicio-al-cliente`) consulta los endpoints `/api/events` y `/api/pasadias` via tool-calling para dar datos reales a los usuarios del chat.
+Los endpoints `/api/events` y `/api/pasadias` siguen publicados (los usaba el agente Hermes retirado). El agente de Opsroom responde desde las notas del vault de su espacio.
 
 ### Agregar un evento nuevo
 

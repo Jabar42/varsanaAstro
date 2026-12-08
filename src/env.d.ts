@@ -17,8 +17,10 @@ declare namespace Cloudflare {
     /** Explicit Bold mode; absent defaults to production (not ENVIRONMENT). */
     BOLD_ENVIRONMENT?: 'production' | 'test';
     PUBLIC_DONATION_URL: string;
-    /** URL wss:// del gateway del agente de chat (túnel cloudflared). */
+    /** URL wss:// del chat web: plugin chatweb de Opsroom Varsana (…/e/varsana/chatweb). */
     PUBLIC_HERMES_WS_URL: string;
+    /** Webhook del flujo de Opsroom que convierte cada solicitud de cambio en tarea. */
+    OPSROOM_SOLICITUDES_URL?: string;
     // D1
     DB: D1Database;
     // R2
@@ -31,6 +33,8 @@ declare namespace Cloudflare {
     RESEND_FROM_EMAIL: string;
     TELEGRAM_BOT_TOKEN: string;
     TELEGRAM_CHAT_ID: string;
+    /** Clave `x-flujo-clave` del webhook de solicitudes en Opsroom. */
+    OPSROOM_SOLICITUDES_CLAVE?: string;
     /** Token requerido en `Authorization: Bearer` para POST /api/images. */
     IMAGES_UPLOAD_TOKEN: string;
   }

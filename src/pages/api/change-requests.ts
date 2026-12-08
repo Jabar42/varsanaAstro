@@ -3,8 +3,8 @@
  *
  * POST  /api/change-requests   — público (formulario /solicitud-cambios).
  *        Acepta JSON o multipart/form-data (adjuntos en el campo `files`).
- *        Valida, guarda los adjuntos en R2, registra en D1 y avisa al chat del
- *        equipo por Telegram. Rate limit: 5 solicitudes / 10 min por IP (hash).
+ *        Valida, guarda los adjuntos en R2, registra en D1, avisa al chat del
+ *        equipo por Telegram y crea la tarea en Opsroom Varsana (flujo webhook). Rate limit: 5 solicitudes / 10 min por IP (hash).
  *        Honeypot `website`.
  *
  * GET   /api/change-requests?token=…&status=…&limit=…
@@ -19,6 +19,7 @@ import {
   ATTACHMENTS,
   STATUSES,
   buildChangeRequestMessage,
+  buildOpsroomTask,
   countRecentByIp,
   hashIp,
   insertChangeRequest,
@@ -27,6 +28,7 @@ import {
   validate,
   type Attachment,
   type ChangeRequestStatus,
+  type OpsroomTask,
 } from '@/src/lib/change-requests';
 
 export const prerender = false;
@@ -86,6 +88,36 @@ async function notifyTelegram(text: string): Promise<void> {
     });
   } catch (e) {
     console.error('[change-requests] Telegram:', e instanceof Error ? e.message : e);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+/**
+ * Crea la tarea en Opsroom Varsana por el webhook del flujo «Solicitudes de
+ * cambio del sitio». OPSROOM_SOLICITUDES_URL es la dirección del webhook (var)
+ * y OPSROOM_SOLICITUDES_CLAVE su clave (secret). Nunca lanza: D1 ya guardó la
+ * solicitud, así que un fallo aquí solo se registra.
+ */
+async function notifyOpsroom(task: OpsroomTask): Promise<void> {
+  const url = (env as unknown as Record<string, string>).OPSROOM_SOLICITUDES_URL;
+  const key = (env as unknown as Record<string, string>).OPSROOM_SOLICITUDES_CLAVE;
+  if (!url || !key) {
+    console.error('[change-requests] Missing OPSROOM_SOLICITUDES_URL or OPSROOM_SOLICITUDES_CLAVE');
+    return;
+  }
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 4000);
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-flujo-clave': key },
+      body: JSON.stringify(task),
+      signal: controller.signal,
+    });
+    if (!res.ok) console.error('[change-requests] Opsroom:', res.status, task.codigo);
+  } catch (e) {
+    console.error('[change-requests] Opsroom:', e instanceof Error ? e.message : e);
   } finally {
     clearTimeout(timeout);
   }
@@ -155,7 +187,10 @@ export const POST: APIRoute = async ({ request }) => {
       attachments,
     });
 
-    await notifyTelegram(buildChangeRequestMessage(result.value, code, attachments));
+    await Promise.allSettled([
+      notifyTelegram(buildChangeRequestMessage(result.value, code, attachments)),
+      notifyOpsroom(buildOpsroomTask(result.value, code, attachments)),
+    ]);
 
     return json({
       success: true,
