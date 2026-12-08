@@ -1,0 +1,107 @@
+/**
+ * Avisos a Opsroom Varsana (varsana.controlresearchai.com, espacio `varsana`).
+ *
+ * Cada aviso entra por el webhook de un flujo de Flujos: la URL va como var en
+ * wrangler.jsonc y la clave (`x-flujo-clave`) como secret. Nunca lanza: lo que
+ * avisa ya quedó guardado en D1, así que un fallo de Opsroom solo se registra.
+ *
+ * - Solicitudes de cambio: OPSROOM_SOLICITUDES_URL + OPSROOM_SOLICITUDES_CLAVE
+ * - Ventas y revisiones de Bold: OPSROOM_VENTAS_URL + OPSROOM_VENTAS_CLAVE
+ */
+import { env } from 'cloudflare:workers';
+
+export type OpsroomFlow = 'SOLICITUDES' | 'VENTAS';
+
+export async function postToOpsroomFlow(
+  flow: OpsroomFlow,
+  payload: Record<string, unknown>,
+  timeoutMs = 5000,
+): Promise<boolean> {
+  const vars = env as unknown as Record<string, string | undefined>;
+  const url = vars[`OPSROOM_${flow}_URL`];
+  const key = vars[`OPSROOM_${flow}_CLAVE`];
+  if (!url || !key) {
+    console.error(`[opsroom] Missing OPSROOM_${flow}_URL or OPSROOM_${flow}_CLAVE`);
+    return false;
+  }
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-flujo-clave': key },
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    });
+    if (!res.ok) console.error(`[opsroom] ${flow}: HTTP ${res.status}`);
+    return res.ok;
+  } catch (e) {
+    console.error(`[opsroom] ${flow}:`, e instanceof Error ? e.name : 'error');
+    return false;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+const cop = (n: number) => '$' + n.toLocaleString('es-CO') + ' COP';
+
+export interface SaleForOpsroom {
+  bold_order_id: string;
+  customer_name: string;
+  customer_email: string;
+  customer_phone?: string | null;
+  content_title: string;
+  content_type: 'event' | 'pasadia';
+  event_date: string;
+  quantity: number;
+  amount: number;
+  ticket_details: unknown;
+}
+
+/** Venta aprobada: tarea para preparar la reserva y datos del comprador para el CRM. */
+export function buildSaleTask(o: SaleForOpsroom) {
+  const tipo = o.content_type === 'event' ? 'Evento' : 'Pasadía';
+  const tickets = Array.isArray(o.ticket_details) ? o.ticket_details as { label?: string; quantity?: number; amount?: number }[] : [];
+  const lines = [
+    `Venta aprobada por Bold (webhook autenticado).`,
+    '',
+    `${tipo}: ${o.content_title}`,
+    `Fecha: ${o.event_date}`,
+    `Cupos: ${o.quantity}`,
+    ...tickets.map((t) => `- ${t.label ?? 'Entrada'} × ${t.quantity ?? 1}${typeof t.amount === 'number' ? ` (${cop(t.amount)} c/u)` : ''}`),
+    `Total: ${cop(o.amount)}`,
+    '',
+    `Cliente: ${o.customer_name}`,
+    `Correo: ${o.customer_email}`,
+    o.customer_phone ? `Teléfono: ${o.customer_phone}` : '',
+    '',
+    `Orden: ${o.bold_order_id}`,
+    'El cliente ya recibió el correo de confirmación (si falló, hay aviso en Telegram).',
+  ];
+  return {
+    tipo: 'venta',
+    titulo: `Venta Bold · ${o.content_title} · ${o.event_date} · ${o.quantity} cupo${o.quantity === 1 ? '' : 's'}`.slice(0, 300),
+    cuerpo: lines.filter((l, i) => l !== '' || lines[i - 1] !== '').join('\n').slice(0, 8000),
+    nombre: o.customer_name.slice(0, 120),
+    correo: o.customer_email.slice(0, 160),
+    telefono: (o.customer_phone ?? '').slice(0, 40),
+  };
+}
+
+/** Pago que el webhook no aplicó solo (monto distinto, aprobado tras rechazo o tras expirar…). */
+export function buildReviewTask(boldOrderId: string, motivo: string, detalle: Record<string, unknown> = {}) {
+  const extra = Object.entries(detalle).filter(([, v]) => v !== undefined && v !== null && v !== '').map(([k, v]) => `${k}: ${v}`);
+  return {
+    tipo: 'revision',
+    titulo: `Revisar pago Bold · ${motivo}`.slice(0, 300),
+    cuerpo: [
+      `El webhook de Bold no pudo aplicar este pago automáticamente.`,
+      '',
+      `Motivo: ${motivo}`,
+      `Orden: ${boldOrderId}`,
+      ...extra,
+      '',
+      'Qué hacer: buscar la transacción en el panel de Bold y la orden en D1. Si el cliente pagó y ya no hay cupo, contactarlo y decidir reubicación o devolución.',
+    ].join('\n').slice(0, 8000),
+  };
+}

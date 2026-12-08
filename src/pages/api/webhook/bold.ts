@@ -3,7 +3,8 @@ import { env } from 'cloudflare:workers';
 import { getDB } from '@/src/lib/d1';
 import { getEntry } from 'astro:content';
 import { sendOrderConfirmationEmail } from '@/src/lib/email';
-import { sendTelegramMessage, buildSaleMessage, buildEmailErrorMessage } from '@/src/lib/telegram';
+import { sendTelegramMessage, buildSaleMessage, buildEmailErrorMessage, buildPaymentReviewMessage } from '@/src/lib/telegram';
+import { postToOpsroomFlow, buildSaleTask, buildReviewTask } from '@/src/lib/opsroom';
 import {
   boldJSON, getBoldWebhookSecret, isBoldSale, isNonEmptyString, isRecord, verifyBoldSignature,
 } from '@/src/lib/bold';
@@ -18,6 +19,7 @@ interface OrderRow {
   event_date: string;
   customer_email: string;
   customer_name: string;
+  customer_phone: string | null;
   ticket_details: string;
   amount: number;
   currency: string;
@@ -64,6 +66,35 @@ async function notifyApproval(orderId: string, order: OrderRow): Promise<void> {
       console.error('[bold-webhook] Email error notification failed');
     }
   }
+  // Opsroom Varsana: tarea «Venta Bold» y comprador en el CRM. Nunca lanza.
+  await postToOpsroomFlow('VENTAS', buildSaleTask({
+    ...orderData, customer_phone: order.customer_phone, quantity: order.quantity,
+  }));
+}
+
+/**
+ * Avisa UNA vez por orden que un pago necesita revisión manual (Telegram +
+ * tarea en Opsroom). Bold reintenta mientras respondamos 409: la marca
+ * `bold_tx_status = 'review'` en D1 evita repetir el aviso en cada reintento.
+ * No cambia `status` ni toca inventario.
+ */
+async function flagForReview(
+  db: D1Database, orderId: string, motivo: string, detalle: Record<string, unknown> = {},
+): Promise<void> {
+  try {
+    const r = await db.prepare(
+      `UPDATE orders SET bold_tx_status = 'review', updated_at = datetime('now')
+       WHERE bold_order_id = ? AND COALESCE(bold_tx_status, '') <> 'review'`,
+    ).bind(orderId).run();
+    if (r.meta.changes !== 1) return;
+  } catch {
+    console.error('[bold-webhook] Review flag failed');
+    return;
+  }
+  await Promise.allSettled([
+    sendTelegramMessage(buildPaymentReviewMessage(orderId, motivo)),
+    postToOpsroomFlow('VENTAS', buildReviewTask(orderId, motivo, detalle)),
+  ]);
 }
 
 const manualReview = () => boldJSON({ error: 'Payment requires manual review', reason: 'manual_review' }, 409);
@@ -125,19 +156,28 @@ export const POST: APIRoute = async ({ request }) => {
     const db = getDB(env);
     const order = await db.prepare(
       `SELECT status, content_type, content_id, quantity, event_date,
-              customer_email, customer_name, ticket_details, amount, currency
+              customer_email, customer_name, customer_phone, ticket_details, amount, currency
        FROM orders WHERE bold_order_id = ?`,
     ).bind(orderId).first<OrderRow>();
     if (!order) return skipped('order_not_found');
+    const detalle = { Evento: payload.type, Cliente: `${order.customer_name} <${order.customer_email}>`, Contenido: `${order.content_type}/${order.content_id} · ${order.event_date}` };
     if (!Number.isFinite(order.amount) || order.amount !== total || order.currency !== currency) {
+      if (payload.type === 'SALE_APPROVED') {
+        await flagForReview(db, orderId, 'monto o moneda distintos a la orden', { ...detalle, 'En la orden': `${order.amount} ${order.currency}`, 'En Bold': `${total} ${currency}` });
+      }
       return boldJSON({ error: 'Payment amount or currency mismatch' }, 409);
     }
     if (order.status === 'paid') return skipped('already_paid');
-    if (order.status === 'failed') {
+    if (order.status === 'failed' || order.status === 'expired') {
       // Released stock cannot be resurrected by a late approval without reserving again.
-      return payload.type === 'SALE_REJECTED' ? skipped('already_failed') : manualReview();
+      if (payload.type === 'SALE_REJECTED') return skipped(order.status === 'failed' ? 'already_failed' : 'already_expired');
+      await flagForReview(db, orderId, order.status === 'failed' ? 'aprobado después de un rechazo' : 'aprobado después de expirar la reserva (cupos devueltos)', detalle);
+      return manualReview();
     }
-    if (order.status !== 'pending') return manualReview();
+    if (order.status !== 'pending') {
+      await flagForReview(db, orderId, `estado inesperado «${order.status}»`, detalle);
+      return manualReview();
+    }
 
     if (payload.type === 'SALE_APPROVED') {
       const result = await db.prepare(
@@ -183,6 +223,8 @@ export const POST: APIRoute = async ({ request }) => {
       .bind(orderId).first<{ status: string }>();
     if (current?.status === 'paid') return skipped('already_paid');
     if (current?.status === 'failed' && payload.type === 'SALE_REJECTED') return skipped('already_failed');
+    if (current?.status === 'expired' && payload.type === 'SALE_REJECTED') return skipped('already_expired');
+    if (payload.type === 'SALE_APPROVED') await flagForReview(db, orderId, `carrera con otra entrega (estado «${current?.status ?? 'desconocido'}»)`, detalle);
     return manualReview();
   } catch {
     console.error('[bold-webhook] Payment processing failed');

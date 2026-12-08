@@ -13,7 +13,7 @@ const l = (p: string) => localizePath(locale, p);
 const boldOrderId = Astro.url.searchParams.get('bold-order-id');
 
 type OrderRow = {
-  status: 'pending' | 'paid' | 'failed' | 'refunded';
+  status: 'pending' | 'paid' | 'failed' | 'refunded' | 'expired';
   amount: number;
   customer_name: string;
   bold_order_id: string;
@@ -61,6 +61,7 @@ function getUIConfig(status: string): UIConfig {
       };
     case 'failed':
     case 'refunded':
+    case 'expired': // reserva abandonada: sus cupos ya se devolvieron
       return {
         icon: XCircle,
         title: t('payment.failedTitle'),
@@ -114,6 +115,8 @@ const isPending = orderStatus === 'pending';
       id="payment-result"
       data-locale={locale}
       data-order-id={isPending && boldOrderId ? boldOrderId : undefined}
+      data-paid-order={orderStatus === 'paid' && orderRow ? orderRow.bold_order_id : undefined}
+      data-paid-amount={orderStatus === 'paid' && orderRow ? orderRow.amount : undefined}
       class={`w-full max-w-md rounded-[24px] border ${config.borderColor} ${config.bgColor} p-8 shadow-airbnb text-center space-y-6`}
     >
 
@@ -223,6 +226,18 @@ const isPending = orderStatus === 'pending';
     }, 5000);
   }
 
+  /** Umami: un evento «pago-aprobado» por orden, solo cuando D1 ya la tiene pagada. */
+  function trackPaid() {
+    const root = document.getElementById('payment-result') as HTMLElement | null;
+    const id = root?.dataset.paidOrder;
+    if (!id) return;
+    const key = 'umami-pago-' + id;
+    try { if (localStorage.getItem(key)) return; localStorage.setItem(key, '1'); } catch { /* sin almacenamiento: se registra igual */ }
+    const send = () => (window as any).umami?.track('pago-aprobado', { monto: Number(root?.dataset.paidAmount ?? 0) });
+    if ((window as any).umami) send(); else window.addEventListener('load', send, { once: true });
+  }
+
+  document.addEventListener('astro:page-load', trackPaid);
   document.addEventListener('astro:page-load', startPolling);
   document.addEventListener('astro:before-swap', stopPolling);
 </script>

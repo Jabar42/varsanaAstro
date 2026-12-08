@@ -17,7 +17,22 @@ export interface PendingOrderReservation {
   amount: number;
   customerEmail: string;
   customerName: string;
+  customerPhone?: string;
   ticketDetails: string;
+}
+
+/**
+ * Una orden `pending` más vieja que esto se da por abandonada: quien abrió el
+ * checkout de Bold y no pagó no genera webhook, y sus cupos quedarían
+ * retenidos para siempre. Bold entrega el webhook en minutos (la página de
+ * éxito consulta 10 min); un aprobado que llegue después de expirar va a
+ * revisión manual, igual que uno posterior a un rechazo.
+ */
+export const PENDING_ORDER_TTL_MINUTES = 120;
+
+/** `datetime('now')` de SQLite (UTC, 'YYYY-MM-DD HH:MM:SS') de hace `minutes`. */
+export function sqliteCutoff(minutes: number, now = Date.now()): string {
+  return new Date(now - minutes * 60_000).toISOString().slice(0, 19).replace('T', ' ');
 }
 
 /**
@@ -31,7 +46,31 @@ export async function createOrderAndReserve(
   order: PendingOrderReservation,
 ): Promise<{ success: boolean; available?: number; requested?: number }> {
   const { contentType, contentId, eventDate, stockMax, quantity } = order;
+  // Un mismo corte para las dos sentencias de expiración: lo que se libera del
+  // inventario es exactamente lo que pasa a `expired`.
+  const cutoff = sqliteCutoff(PENDING_ORDER_TTL_MINUTES);
   const results = await db.batch([
+    // 0-1. Expirar las órdenes abandonadas de esta misma fecha y devolver sus cupos.
+    db.prepare(
+      `UPDATE inventory
+       SET stock_reserved = stock_reserved - (
+             SELECT COALESCE(SUM(quantity), 0) FROM orders
+             WHERE content_type = ? AND content_id = ? AND event_date = ?
+               AND status = 'pending' AND created_at < ?),
+           updated_at = datetime('now')
+       WHERE content_type = ? AND content_id = ? AND event_date = ?
+         AND EXISTS (SELECT 1 FROM orders
+             WHERE content_type = ? AND content_id = ? AND event_date = ?
+               AND status = 'pending' AND created_at < ?)`
+    ).bind(contentType, contentId, eventDate, cutoff, contentType, contentId, eventDate,
+      contentType, contentId, eventDate, cutoff),
+    db.prepare(
+      `UPDATE orders
+       SET status = 'expired', bold_tx_status = 'expired', updated_at = datetime('now')
+       WHERE content_type = ? AND content_id = ? AND event_date = ?
+         AND status = 'pending' AND created_at < ?`
+    ).bind(contentType, contentId, eventDate, cutoff),
+    // 2-5. Inicializar, reservar, crear la orden (solo si la reserva cambió una fila) y leer disponibilidad.
     db.prepare(
       `INSERT INTO inventory (content_type, content_id, event_date, stock_max, stock_reserved)
        SELECT ?, ?, ?, ?, 0 WHERE ? >= ?
@@ -45,17 +84,17 @@ export async function createOrderAndReserve(
     ).bind(quantity, contentType, contentId, eventDate, quantity),
     db.prepare(
       `INSERT INTO orders (bold_order_id, content_type, content_id, event_date,
-         customer_email, customer_name, amount, currency, status, quantity, ticket_details)
-       SELECT ?, ?, ?, ?, ?, ?, ?, 'COP', 'pending', ?, ? WHERE changes() = 1`
+         customer_email, customer_name, customer_phone, amount, currency, status, quantity, ticket_details)
+       SELECT ?, ?, ?, ?, ?, ?, ?, ?, 'COP', 'pending', ?, ? WHERE changes() = 1`
     ).bind(order.orderId, contentType, contentId, eventDate, order.customerEmail,
-      order.customerName, order.amount, quantity, order.ticketDetails),
+      order.customerName, order.customerPhone ?? null, order.amount, quantity, order.ticketDetails),
     db.prepare(
       `SELECT stock_max - stock_reserved AS available FROM inventory
        WHERE content_type = ? AND content_id = ? AND event_date = ?`
     ).bind(contentType, contentId, eventDate),
   ]);
-  if (results[2].meta.changes === 1) return { success: true };
-  const stock = results[3].results[0] as { available: number } | undefined;
+  if (results[4].meta.changes === 1) return { success: true };
+  const stock = results[5].results[0] as { available: number } | undefined;
   return { success: false, available: stock?.available ?? stockMax, requested: quantity };
 }
 

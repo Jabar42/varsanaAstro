@@ -412,6 +412,11 @@ export default function BoldPaymentButton({
       const payload = (await response.json()) as CheckoutPayload;
 
       openBoldCheckout(payload, customerData, tx.boldUnavailable);
+      // Umami: embudo de conversión (checkout → pago-aprobado en /pago/exito). Nunca bloquea el pago.
+      try {
+        (window as unknown as { umami?: { track(e: string, d?: Record<string, unknown>): void } })
+          .umami?.track("checkout", { tipo: contentType, contenido: contentId, monto: payload.amount });
+      } catch { /* analítica opcional */ }
 
       setPhase("idle");
     } catch (err) {

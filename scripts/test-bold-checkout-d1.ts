@@ -197,5 +197,45 @@ test('checkout regression: actual handler and atomic D1 SQL', async t => {
       assert.equal(snapshot.inventory[0].stock_reserved, 4);
       assert.equal(snapshot.orders.reduce((sum, order) => sum + Number(order.quantity), 0), snapshot.inventory[0].stock_reserved);
     });
+    await t.test('abandoned pending orders expire and return their seats in the same transaction', async () => {
+      await reset({ ...base, stock_max: 4 } as any);
+      assert.equal((await send([{ label: 'Adulto', quantity: 3 }])).status, 200);
+      // Sin expirar: solo queda 1 cupo.
+      assert.equal((await send([{ label: 'Adulto', quantity: 2 }])).status, 409);
+      // La orden se abandonó hace más de PENDING_ORDER_TTL_MINUTES (120): sus 3 cupos vuelven.
+      await db.prepare("UPDATE orders SET created_at = datetime('now', '-121 minutes')").run();
+      const fresh = await send([{ label: 'Adulto', quantity: 2 }]);
+      assert.equal(fresh.status, 200);
+      const snapshot = await state();
+      const byStatus = Object.fromEntries(snapshot.orders.map((o: any) => [o.status, o]));
+      assert.equal(byStatus.expired.quantity, 3);
+      assert.equal(byStatus.expired.bold_tx_status, 'expired');
+      assert.equal(byStatus.pending.bold_order_id, fresh.payload.orderId);
+      assert.equal(snapshot.inventory[0].stock_reserved, 2);
+    });
+    await t.test('recent pending, paid and other-date orders are never expired', async () => {
+      await reset({ ...base, stock_max: 10 } as any);
+      assert.equal((await send([{ label: 'Adulto', quantity: 2 }])).status, 200);
+      await db.prepare("UPDATE orders SET status = 'paid', created_at = datetime('now', '-3 days')").run();
+      assert.equal((await send([{ label: 'Adulto', quantity: 1 }])).status, 200);
+      await db.prepare("UPDATE orders SET event_date = '2027-01-11', created_at = datetime('now', '-3 days') WHERE status = 'pending'").run();
+      await db.prepare("INSERT INTO inventory (content_type, content_id, event_date, stock_max, stock_reserved) VALUES ('pasadia', 'fixture', '2027-01-11', 10, 1)").run();
+      assert.equal((await send([{ label: 'Adulto', quantity: 1 }])).status, 200);
+      const snapshot = await state();
+      assert.deepEqual(snapshot.orders.map((o: any) => o.status).sort(), ['paid', 'pending', 'pending']);
+      const reserved = Object.fromEntries(snapshot.inventory.map((i: any) => [i.event_date, i.stock_reserved]));
+      // 01-10: 2 pagados + 1 cuya fecha se movió a mano (su reserva sigue aquí) + 1 nuevo. Nada se liberó.
+      assert.deepEqual(reserved, { '2027-01-10': 4, '2027-01-11': 1 });
+    });
+    await t.test('customer phone is stored with its dial code and sanitized', async () => {
+      await reset();
+      const response: Response = await post({ request: new Request('https://fixture.invalid/api/checkout', {
+        method: 'POST', body: JSON.stringify({ contentType: 'pasadia', contentId: 'fixture', eventDate: '2027-01-10',
+          tickets: [{ label: 'Adulto', quantity: 1 }],
+          customerData: { email: 'fixture@example.invalid', fullName: 'Fixture', phone: '300 123-4567<script>', dialCode: '+57' } }),
+      }) });
+      assert.equal(response.status, 200);
+      assert.equal((await state()).orders[0].customer_phone, '+57 3001234567');
+    });
   } finally { await mf.dispose(); }
 });

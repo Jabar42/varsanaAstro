@@ -21,6 +21,8 @@ declare namespace Cloudflare {
     PUBLIC_HERMES_WS_URL: string;
     /** Webhook del flujo de Opsroom que convierte cada solicitud de cambio en tarea. */
     OPSROOM_SOLICITUDES_URL?: string;
+    /** Webhook del flujo «Ventas del sitio (Bold)»: tarea por venta/revisión y comprador al CRM. */
+    OPSROOM_VENTAS_URL?: string;
     // D1
     DB: D1Database;
     // R2
@@ -35,6 +37,8 @@ declare namespace Cloudflare {
     TELEGRAM_CHAT_ID: string;
     /** Clave `x-flujo-clave` del webhook de solicitudes en Opsroom. */
     OPSROOM_SOLICITUDES_CLAVE?: string;
+    /** Clave `x-flujo-clave` del webhook de ventas en Opsroom. */
+    OPSROOM_VENTAS_CLAVE?: string;
     /** Token requerido en `Authorization: Bearer` para POST /api/images. */
     IMAGES_UPLOAD_TOKEN: string;
   }

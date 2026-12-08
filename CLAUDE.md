@@ -78,6 +78,10 @@ Bucket `varsana-images` con binding `VARSANA_IMAGES`. La API `/api/images/[...ke
 
 El sitio usa `@tp3/chat-widget` 0.5.1 (tarball del release de GitHub `Jabar42/chat-widget`: npm sigue en 0.2.5 hasta configurar el trusted publisher; 0.5.0 reanuda la sesión de Opsroom con `history` y muestra `awayMessage`) en `src/layouts/Layout.astro`, conectado a `PUBLIC_HERMES_WS_URL` = `wss://varsana.controlresearchai.com/e/varsana/chatweb`: el plugin `chatweb` del espacio `varsana` de Opsroom. Responde el agente de Atención de ese espacio (canal `web`); si no puede, la conversación pasa al equipo en Conversaciones. Orígenes autorizados en chatweb: `https://varsana.com`, `https://www.varsana.com` y `https://varsana-co.iaforchange.workers.dev`. Un dominio nuevo del sitio hay que autorizarlo allí (máx. 10, sin ruta); si no, el chat muestra error. `varsana.com` sirve este mismo Worker.
 
+### Pagos Bold → Opsroom, Telegram, correo y Umami
+
+Contrato completo en `docs/bold-payments.md`. Venta aprobada: Telegram + correo + tarea y comprador en Opsroom (flujo «Ventas del sitio (Bold)», `OPSROOM_VENTAS_URL` + secret `OPSROOM_VENTAS_CLAVE`). Revisión manual: Telegram + tarea, una vez por orden. Órdenes `pending` de más de 2 h expiran y devuelven cupos en el siguiente checkout de esa fecha. Umami: eventos `checkout` y `pago-aprobado`.
+
 ### Solicitudes de cambio → Opsroom
 
 `POST /api/change-requests` guarda en D1, avisa por Telegram y crea una tarea en Opsroom Varsana por el webhook del flujo «Solicitudes de cambio del sitio» (`OPSROOM_SOLICITUDES_URL` + header `x-flujo-clave` = secret `OPSROOM_SOLICITUDES_CLAVE`). Ambos avisos van con `Promise.allSettled`: ninguno bloquea la respuesta. La tarea llega a Trabajo con título `VC-… · …` y el detalle en el cuerpo (`buildOpsroomTask`).
@@ -95,6 +99,8 @@ TELEGRAM_BOT_TOKEN      # Notificaciones admin (secret)
 TELEGRAM_CHAT_ID        # Chat destino Telegram (secret)
 OPSROOM_SOLICITUDES_URL   # Webhook del flujo de solicitudes en Opsroom (var en wrangler.jsonc)
 OPSROOM_SOLICITUDES_CLAVE # Clave x-flujo-clave de ese webhook (secret)
+OPSROOM_VENTAS_URL        # Webhook del flujo de ventas Bold en Opsroom (var en wrangler.jsonc)
+OPSROOM_VENTAS_CLAVE      # Clave x-flujo-clave de ese webhook (secret)
 PUBLIC_HERMES_WS_URL      # Chat web: wss://…/e/varsana/chatweb (var en wrangler.jsonc)
 IMAGES_UPLOAD_TOKEN     # Token Bearer para POST /api/images (secret; sin él la subida queda deshabilitada)
 PUBLIC_DONATION_URL     # URL de donación (var en wrangler.jsonc)

@@ -9,6 +9,14 @@ import { getBoldEnvironment } from "@/src/lib/bold";
 /** Ensure this route runs on the server (not pre-rendered). */
 export const prerender = false;
 
+/** Teléfono para el equipo (CRM, WhatsApp): indicativo + número, solo dígitos, espacios y «+». */
+export function phoneOf(c: { phone?: string; dialCode?: string }): string | undefined {
+  const phone = String(c.phone ?? '').replace(/[^\d]/g, '').slice(0, 20);
+  if (phone.length < 6) return undefined;
+  const dial = String(c.dialCode ?? '').replace(/[^\d]/g, '').slice(0, 4);
+  return dial ? `+${dial} ${phone}` : phone;
+}
+
 export const POST: APIRoute = async ({ request }) => {
 
   // Credenciales obligatorias antes de reservar cupos. El modo de pruebas de
@@ -220,6 +228,7 @@ export const POST: APIRoute = async ({ request }) => {
       orderId, contentType, contentId, eventDate, stockMax,
       quantity: totalQuantity, amount: totalAmount,
       customerEmail: customerData.email, customerName: customerData.fullName,
+      customerPhone: phoneOf(customerData),
       ticketDetails: JSON.stringify(resolvedTickets),
     });
     if (!result.success) {

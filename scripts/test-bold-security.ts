@@ -98,6 +98,11 @@ function harness(config: Record<string, unknown> = {}, status = 'pending') {
       if (id === '@/src/lib/telegram') return {
         sendTelegramMessage: async (text: string) => { deliveries.push(text); },
         buildSaleMessage: () => 'sale', buildEmailErrorMessage: () => 'email-error',
+        buildPaymentReviewMessage: () => 'review',
+      };
+      if (id === '@/src/lib/opsroom') return {
+        postToOpsroomFlow: async (flow: string, p: {tipo: string}) => { deliveries.push(`opsroom:${flow}:${p.tipo}`); return true; },
+        buildSaleTask: () => ({tipo: 'venta'}), buildReviewTask: () => ({tipo: 'revision'}),
       };
       if (id.startsWith('@/')) return load(join(root, id.slice(2)) + '.ts');
       if (id.startsWith('.')) return load(resolve(dirname(file), id) + (id.endsWith('.ts') ? '' : '.ts'));
@@ -133,6 +138,15 @@ function sign(raw: string, secret: string) { return createHmac('sha256', secret)
 async function json(response: Response): Promise<Record<string, unknown>> { return await response.json() as Record<string, unknown>; }
 function event(type = 'SALE_APPROVED') { return {id: 'event-1', type, subject: 'payment-1', source: '/payments', spec_version: '1.0', time: 123, data: {payment_id: 'payment-1', metadata: {reference: 'order-1'}, amount: {total: 20000, currency: 'COP'}}}; }
 function unchanged(h: ReturnType<typeof harness>, before: unknown) { assert.deepEqual(h.db.state(), before); assert.equal(h.db.writes, 0); assert.deepEqual(h.deliveries, []); }
+const SALE = ['sale', 'email', 'opsroom:VENTAS:venta'];
+const REVIEW = ['review', 'opsroom:VENTAS:revision'];
+/** Revisión manual: ni estado ni inventario cambian; solo la marca `review` y UN aviso al equipo, aunque Bold reintente. */
+async function reviewedOnce(h: ReturnType<typeof harness>, before: any[], again: () => Promise<Response>) {
+  const after = h.db.state();
+  assert.equal(after[0][0].status, before[0][0].status); assert.deepEqual(after[1], before[1]);
+  assert.equal(after[0][0].bold_tx_status, 'review'); assert.deepEqual(h.deliveries, REVIEW);
+  assert.equal((await again()).status, 409); assert.deepEqual(h.deliveries, REVIEW); assert.deepEqual(h.db.state(), after);
+}
 
 for (const forged of ['approved', 'declined', 'failed', {malformed: true}]) {
   test(`verify-payment ignores forged redirect status ${JSON.stringify(forged)}`, async () => {
@@ -164,7 +178,7 @@ test('read endpoints validate input and never cache even errors/not_found', asyn
 test('valid production HMAC approves and sends existing sale/email once', async () => {
   const h = harness(); const r = await h.post();
   assert.equal(r.status, 200); assert.equal(r.headers.get('cache-control'), 'no-store');
-  assert.equal(h.db.state()[0][0].status, 'paid'); assert.deepEqual(h.deliveries, ['sale','email']);
+  assert.equal(h.db.state()[0][0].status, 'paid'); assert.deepEqual(h.deliveries, SALE);
 });
 for (const sig of ['', 'z'.repeat(64), '0'.repeat(64), 'abc', 'a'.repeat(66)]) {
   test(`rejects missing/malformed/incorrect production signature ${sig.slice(0, 8)}`, async () => {
@@ -202,7 +216,8 @@ for (const field of ['amount', 'currency']) {
     test(`${type} refuses ${field} mismatch without mutation/delivery`, async () => {
       const h = harness(); const before = h.db.state(); const p = event(type);
       if (field === 'amount') p.data.amount.total = 19999; else p.data.amount.currency = 'USD';
-      assert.equal((await h.post(p)).status, 409); unchanged(h, before);
+      assert.equal((await h.post(p)).status, 409);
+      if (type === 'SALE_REJECTED') unchanged(h, before); else await reviewedOnce(h, before, () => h.post(p));
     });
   }
 }
@@ -235,7 +250,7 @@ for (const type of ['VOID_APPROVED','VOID_REJECTED','FUTURE_EVENT']) {
 test('duplicate and concurrent approvals send only one sale/email', async () => {
   const h = harness(); const responses = await Promise.all([h.post(), h.post(), h.post()]);
   assert.ok(responses.every(r => r.status === 200)); assert.equal((await h.post()).status, 200);
-  assert.deepEqual(h.deliveries, ['sale','email']); assert.equal(h.db.state()[0][0].status, 'paid');
+  assert.deepEqual(h.deliveries, SALE); assert.equal(h.db.state()[0][0].status, 'paid');
   assert.equal(h.db.state()[1][0].stock_reserved, 7);
 });
 test('duplicate and concurrent rejections release inventory exactly once', async () => {
@@ -251,7 +266,14 @@ test('rejection cannot downgrade paid or release stock', async () => {
 });
 test('late approval after failure requires manual review, never resurrects released stock', async () => {
   const h = harness({}, 'failed'); const before = h.db.state();
-  const r = await h.post(); assert.equal(r.status, 409); assert.equal((await json(r)).reason, 'manual_review'); unchanged(h, before);
+  const r = await h.post(); assert.equal(r.status, 409); assert.equal((await json(r)).reason, 'manual_review');
+  await reviewedOnce(h, before, () => h.post());
+});
+test('approval after the reservation expired requires manual review; rejection is acknowledged', async () => {
+  const h = harness({}, 'expired'); const before = h.db.state();
+  assert.equal((await h.post(event('SALE_REJECTED'))).status, 200); unchanged(h, before);
+  const r = await h.post(); assert.equal(r.status, 409); assert.equal((await json(r)).reason, 'manual_review');
+  await reviewedOnce(h, before, () => h.post());
 });
 test('mixed approval/rejection races preserve stock and prevent resurrection', async () => {
   for (const rejectionFirst of [false,true]) {
@@ -259,9 +281,10 @@ test('mixed approval/rejection races preserve stock and prevent resurrection', a
     const responses = await Promise.all(rejectionFirst ? [reject(), h.post()] : [h.post(), reject()]);
     const final = h.db.state();
     if (final[0][0].status === 'paid') {
-      assert.equal(final[1][0].stock_reserved, 7); assert.deepEqual(h.deliveries, ['sale','email']);
+      assert.equal(final[1][0].stock_reserved, 7); assert.deepEqual(h.deliveries, SALE);
     } else {
-      assert.equal(final[0][0].status, 'failed'); assert.equal(final[1][0].stock_reserved, 5); assert.deepEqual(h.deliveries, []);
+      assert.equal(final[0][0].status, 'failed'); assert.equal(final[1][0].stock_reserved, 5);
+      assert.deepEqual(h.deliveries, REVIEW); assert.equal(final[0][0].bold_tx_status, 'review');
       assert.ok(responses.some(r => r.status === 409));
     }
   }
@@ -273,8 +296,8 @@ test('rejection batch rolls inventory back when order update fails', async () =>
 });
 test('email failure reports via existing Telegram alert, does not duplicate payment', async () => {
   const h = harness(); h.setEmailFailure(); assert.equal((await h.post()).status, 200);
-  assert.deepEqual(h.deliveries, ['sale','email','email-error']);
-  assert.equal((await h.post()).status, 200); assert.deepEqual(h.deliveries, ['sale','email','email-error']);
+  assert.deepEqual(h.deliveries, ['sale','email','email-error','opsroom:VENTAS:venta']);
+  assert.equal((await h.post()).status, 200); assert.deepEqual(h.deliveries, ['sale','email','email-error','opsroom:VENTAS:venta']);
 });
 
 test('exported environment helper has exact production/test contract', () => {
@@ -306,7 +329,7 @@ test('sale subject/payment_id disagreement is malformed, never an order fallback
 });
 test('even duplicate paid notifications must match the original amount/currency', async () => {
   const h = harness({}, 'paid'); const before = h.db.state(); const p = event(); p.data.amount.total = 1;
-  assert.equal((await h.post(p)).status, 409); unchanged(h, before);
+  assert.equal((await h.post(p)).status, 409); await reviewedOnce(h, before, () => h.post(p));
 });
 for (const setup of [
   'DELETE FROM inventory',
@@ -324,7 +347,7 @@ for (const setup of [
 }
 test('unknown local order state is not a payment transition', async () => {
   const h = harness({}, 'cancelled'); const before = h.db.state();
-  assert.equal((await h.post()).status, 409); unchanged(h, before);
+  assert.equal((await h.post()).status, 409); await reviewedOnce(h, before, () => h.post());
 });
 test('status database failure fails closed with no-store and no internal details', async () => {
   const h = harness({DB: undefined}); const before = h.db.state();

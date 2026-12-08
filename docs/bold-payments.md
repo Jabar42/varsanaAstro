@@ -2,7 +2,7 @@
 
 ## Contrato vigente
 
-Varsana usa **Botón de pagos personalizado (Embedded Checkout)**, no API Datáfono ni API Pagos en Línea. Runtime: Astro SSR en Cloudflare Workers; órdenes e inventario en D1 (`varsana-db`). URL canónica: `https://varsana-co.iaforchange.workers.dev`.
+Varsana usa **Botón de pagos personalizado (Embedded Checkout)**, no API Datáfono ni API Pagos en Línea. Runtime: Astro SSR en Cloudflare Workers; órdenes e inventario en D1 (`varsana-db`). Dominio público: `https://varsana.com` (el mismo Worker responde también en `https://varsana-co.iaforchange.workers.dev`). El retorno de Bold (`redirectionUrl`) es `https://varsana.com/pago/exito`.
 
 1. `POST /api/checkout` calcula el importe desde contenido, exige ambas llaves antes de reservar cupos, crea una referencia opaca (`event-<UUID>` / `pasadia-<UUID>`, menos de 60 caracteres), y crea reserva + orden `pending` en un único batch transaccional D1. Sin cupos no crea orden; un fallo de INSERT revierte también la reserva.
 2. El servidor firma `SHA256(orderId + amount + currency + BOLD_SECRET_KEY)`; el navegador recibe la firma y la llave de identidad pública, nunca la secreta.
@@ -10,6 +10,20 @@ Varsana usa **Botón de pagos personalizado (Embedded Checkout)**, no API Datáf
 4. **Sólo el webhook autenticado confirma o rechaza el pago.** Valida firma, referencia, importe y moneda contra D1 antes de efectuar una transición. Un parámetro de URL o un JSON enviado desde el navegador no es evidencia de pago.
 5. `POST /api/verify-payment` se conserva por compatibilidad como consulta de sólo lectura (`{boldOrderId}`); ignora `boldTxStatus`, no modifica órdenes/cupos ni envía notificaciones. `GET /api/order-status?bold-order-id=...` también es sólo lectura. Ambas respuestas evitan caché.
 6. `/pago/exito` muestra el estado almacenado en D1 y consulta hasta diez minutos si sigue pendiente. El componente de pago también consulta D1 antes de mostrar éxito o ejecutar `onSuccess`.
+7. **Órdenes abandonadas.** Quien abre el checkout y no paga no genera webhook. Una orden `pending` con más de `PENDING_ORDER_TTL_MINUTES` (120, `src/lib/db-d1.ts`) pasa a `expired` y devuelve sus cupos **dentro del mismo batch** del siguiente checkout de esa fecha (contenido + día), con un único corte de tiempo para las dos sentencias. Un `SALE_APPROVED` posterior a la expiración va a revisión manual; un `SALE_REJECTED` se acepta sin tocar nada.
+8. **Teléfono** del comprador: el checkout lo guarda en `orders.customer_phone` (indicativo + número, solo dígitos; migración `0003`).
+
+## Avisos a los demás sistemas
+
+| Momento | Telegram | Correo al cliente | Opsroom Varsana | Umami |
+|---|---|---|---|---|
+| Checkout abierto | — | — | — | evento `checkout` (tipo, contenido, monto) |
+| `SALE_APPROVED` aplicado | «Nueva reserva» | confirmación ES/EN | tarea «Venta Bold · …» + comprador como lead `CLIENTE` (`WEB`) si su correo no existe | evento `pago-aprobado` en `/pago/exito` (una vez por orden) |
+| Revisión manual (monto/moneda distintos, aprobado tras rechazo o tras expirar, estado inesperado, carrera) | «Pago Bold para revisar a mano» | — | tarea «Revisar pago Bold · motivo» | — |
+
+- Opsroom entra por el webhook del flujo «Ventas del sitio (Bold)» (`OPSROOM_VENTAS_URL`, secret `OPSROOM_VENTAS_CLAVE`, header `x-flujo-clave`), con `src/lib/opsroom.ts`. Nunca lanza ni bloquea la respuesta a Bold más de 5 s.
+- La revisión manual se avisa **una sola vez por orden**: Bold reintenta mientras respondemos 409 y la marca `bold_tx_status = 'review'` evita repetir. No cambia `status` ni inventario.
+- `/pago/exito` muestra `expired` como pago no completado.
 
 ## Variables
 
@@ -33,7 +47,7 @@ La firma de pruebas no autentica pagos reales: ejecutar este modo sólo en un Wo
 
 1. En la cuenta del comercio correcto: Integraciones → Llaves de integración → **Botón de pagos**. Confirmar ambiente y habilitación de las llaves. Resolver cualquier activación/certificación que indique el panel; no confundir requisitos de API Pagos en Línea con este botón.
 2. Cambiar **el par de llaves junto**, de forma segura en Cloudflare; nunca pegarlas en Telegram, comandos con valores, logs o git. Usar el panel o carga en lote desde archivo privado fuera del repo. La actualización de secretos no sustituye el pipeline del código.
-3. En esa misma cuenta: Integraciones → Webhooks → registrar `https://varsana-co.iaforchange.workers.dev/api/webhook/bold`.
+3. En esa misma cuenta: Integraciones → Webhooks → registrar `https://varsana.com/api/webhook/bold` (la URL del Worker `https://varsana-co.iaforchange.workers.dev/api/webhook/bold` también funciona: es el mismo código y la misma D1).
 4. Validar en un ambiente separado: aprobado, rechazado, duplicados, monto/moneda incorrectos, firma incorrecta y retorno a la tienda sin confirmación falsa. En producción, verificar el flujo real con autorización del titular; una prueba local o un HTTP 200 no certifica la cuenta.
 5. Consultar la orden y el webhook real antes de afirmar que la nueva cuenta cobra correctamente. No invalidar las llaves anteriores hasta prever las notificaciones de pagos en curso: una rotación puede hacer que sus firmas dejen de validarse.
 

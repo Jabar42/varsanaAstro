@@ -83,3 +83,13 @@ export function buildEmailErrorMessage(boldOrderId: string, error: string): stri
     `<b>Error:</b> ${escapeHTML(error)}`
   );
 }
+
+/** Un pago que el webhook no puede aplicar solo: alguien tiene que mirarlo en Bold y en D1. */
+export function buildPaymentReviewMessage(boldOrderId: string, motivo: string): string {
+  return (
+    `🔎 <b>Pago Bold para revisar a mano</b>\n` +
+    `<b>Orden:</b> <code>${escapeHTML(boldOrderId)}</code>\n` +
+    `<b>Motivo:</b> ${escapeHTML(motivo)}\n` +
+    `Revisa el comprobante en Bold antes de confirmar o devolver el dinero.`
+  );
+}

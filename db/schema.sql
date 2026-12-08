@@ -20,9 +20,10 @@ CREATE TABLE IF NOT EXISTS orders (
   event_date TEXT NOT NULL,
   customer_email TEXT NOT NULL,
   customer_name TEXT NOT NULL,
+  customer_phone TEXT,       -- con indicativo, p. ej. +57 3001234567 (migración 0003)
   amount INTEGER NOT NULL,
   currency TEXT NOT NULL DEFAULT 'COP',
-  status TEXT NOT NULL DEFAULT 'pending',
+  status TEXT NOT NULL DEFAULT 'pending', -- pending | paid | failed | expired (abandonada, cupos devueltos)
   quantity INTEGER NOT NULL DEFAULT 1,
   ticket_details TEXT,       -- JSON string con [{label, amount, quantity}]
   bold_tx_status TEXT,
