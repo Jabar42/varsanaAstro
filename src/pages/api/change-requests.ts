@@ -30,6 +30,9 @@ import {
   type ChangeRequestStatus,
 } from '@/src/lib/change-requests';
 import { postToOpsroomFlow } from '@/src/lib/opsroom';
+import { sendTelegramMessage } from '@/src/lib/telegram';
+import { errorJSON, isAllowedOrigin, withinRateLimit } from '@/src/lib/form-guard';
+import { timingSafeEqual } from 'node:crypto';
 
 export const prerender = false;
 
@@ -65,49 +68,30 @@ async function readBody(request: Request): Promise<ParsedBody> {
   return { fields, files };
 }
 
-async function notifyTelegram(text: string): Promise<void> {
-  const token = (env as unknown as Record<string, string>).TELEGRAM_BOT_TOKEN;
-  const chatId = (env as unknown as Record<string, string>).TELEGRAM_CHAT_ID;
-  if (!token || !chatId) {
-    console.error('[change-requests] Missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID');
-    return;
-  }
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 3000);
-  try {
-    await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        chat_id: chatId,
-        text,
-        parse_mode: 'HTML',
-        disable_web_page_preview: true,
-      }),
-      signal: controller.signal,
-    });
-  } catch (e) {
-    console.error('[change-requests] Telegram:', e instanceof Error ? e.message : e);
-  } finally {
-    clearTimeout(timeout);
-  }
-}
-
-function requireToken(url: URL, body?: Record<string, unknown>): boolean {
+/**
+ * Token del listado (GET/PATCH). Preferir `Authorization: Bearer <token>`: en la
+ * URL queda en logs. `?token=` y `token` en el cuerpo se aceptan por compatibilidad.
+ * Comparación en tiempo constante.
+ */
+function requireToken(request: Request, url: URL, body?: Record<string, unknown>): boolean {
   const expected = (env as unknown as Record<string, string>).CHANGE_REQUESTS_TOKEN;
   if (!expected) return false;
-  const provided =
-    url.searchParams.get('token') ||
-    (body ? String(body.token ?? '') : '');
-  return provided === expected;
+  const bearer = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+  const provided = bearer || url.searchParams.get('token') || (body ? String(body.token ?? '') : '');
+  const a = Buffer.from(provided), b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
 }
 
 export const POST: APIRoute = async ({ request }) => {
+  if (!isAllowedOrigin(request)) return errorJSON('forbidden_origin', 'Origen no permitido', 403);
+  if (!(await withinRateLimit('CHANGE_REQUEST_LIMITER', request))) {
+    return errorJSON('rate_limited', 'Demasiadas solicitudes seguidas. Intenta en unos minutos.', 429);
+  }
   try {
     // Cortafuegos barato antes de leer el cuerpo: 3 × 8 MB + margen de campos.
     const declared = Number(request.headers.get('content-length') || 0);
     if (declared > ATTACHMENTS.maxTotalBytes + 2 * 1024 * 1024) {
-      return json({ success: false, message: 'Los archivos suman más de 20 MB' }, 413);
+      return errorJSON('files_too_heavy', 'Los archivos suman más de 20 MB', 413);
     }
 
     const { fields, files } = await readBody(request);
@@ -118,23 +102,20 @@ export const POST: APIRoute = async ({ request }) => {
     }
 
     const result = validate(fields);
-    if (!result.ok) return json({ success: false, message: result.message }, 400);
+    if (!result.ok) return errorJSON(result.code, result.message, 400);
 
     const db = (env as unknown as Record<string, D1Database>).DB;
-    if (!db) return json({ success: false, message: 'Base de datos no disponible' }, 500);
+    if (!db) return errorJSON('server_error', 'Base de datos no disponible', 500);
 
     const ip = request.headers.get('cf-connecting-ip') || request.headers.get('x-forwarded-for') || '';
     const ipHash = await hashIp(ip);
 
     const recent = await countRecentByIp(db, ipHash, RATE_LIMIT.minutes);
     if (recent >= RATE_LIMIT.max) {
-      return json(
-        { success: false, message: 'Demasiadas solicitudes seguidas. Intenta en unos minutos.' },
-        429,
-      );
+      return errorJSON('rate_limited', 'Demasiadas solicitudes seguidas. Intenta en unos minutos.', 429);
     }
 
-    const code = await nextCode(db);
+    let code = await nextCode(db);
 
     // Los adjuntos se validan y suben ANTES de insertar: si un archivo es
     // inválido, no queda una solicitud a medias.
@@ -142,23 +123,34 @@ export const POST: APIRoute = async ({ request }) => {
     if (files.length) {
       const bucket = (env as unknown as Record<string, R2Bucket>).VARSANA_IMAGES;
       if (!bucket) {
-        return json({ success: false, message: 'Almacenamiento no disponible' }, 500);
+        return errorJSON('server_error', 'Almacenamiento no disponible', 500);
       }
       const origin = new URL(request.url).origin;
       const stored = await storeAttachments(bucket, files, code, origin);
-      if (!stored.ok) return json({ success: false, message: stored.message }, 400);
+      if (!stored.ok) return errorJSON(stored.code, stored.message, 400, stored.file ? { file: stored.file } : {});
       attachments = stored.attachments;
     }
 
-    await insertChangeRequest(db, result.value, {
-      code,
-      ipHash,
-      userAgent: request.headers.get('user-agent') || '',
-      attachments,
-    });
+    // nextCode lee y después inserta: dos solicitudes simultáneas pueden pedir el
+    // mismo código y la segunda choca con el UNIQUE. Se reintenta con el siguiente.
+    // (Los adjuntos conservan en su clave el código con que se subieron; sus URLs siguen válidas.)
+    for (let intento = 0; ; intento++) {
+      try {
+        await insertChangeRequest(db, result.value, {
+          code,
+          ipHash,
+          userAgent: request.headers.get('user-agent') || '',
+          attachments,
+        });
+        break;
+      } catch (e) {
+        if (intento >= 3 || !/UNIQUE/i.test(e instanceof Error ? e.message : String(e))) throw e;
+        code = await nextCode(db);
+      }
+    }
 
     await Promise.allSettled([
-      notifyTelegram(buildChangeRequestMessage(result.value, code, attachments)),
+      sendTelegramMessage(buildChangeRequestMessage(result.value, code, attachments)),
       postToOpsroomFlow('SOLICITUDES', { ...buildOpsroomTask(result.value, code, attachments) }, 4000),
     ]);
 
@@ -169,13 +161,13 @@ export const POST: APIRoute = async ({ request }) => {
       attachments: attachments.length,
     });
   } catch (error) {
-    console.error('[change-requests] POST error:', error);
-    return json({ success: false, message: 'No pudimos registrar la solicitud' }, 500);
+    console.error('[change-requests] POST error:', error instanceof Error ? error.name : 'error');
+    return errorJSON('server_error', 'No pudimos registrar la solicitud', 500);
   }
 };
 
-export const GET: APIRoute = async ({ url }) => {
-  if (!requireToken(url)) return json({ success: false, message: 'No encontrado' }, 404);
+export const GET: APIRoute = async ({ request, url }) => {
+  if (!requireToken(request, url)) return json({ success: false, message: 'No encontrado' }, 404);
 
   const db = (env as unknown as Record<string, D1Database>).DB;
   if (!db) return json({ success: false, message: 'Base de datos no disponible' }, 500);
@@ -215,8 +207,13 @@ export const GET: APIRoute = async ({ url }) => {
 };
 
 export const PATCH: APIRoute = async ({ request, url }) => {
-  const { fields } = await readBody(request);
-  if (!requireToken(url, fields)) return json({ success: false, message: 'No encontrado' }, 404);
+  let fields: Record<string, unknown>;
+  try {
+    ({ fields } = await readBody(request));
+  } catch {
+    return json({ success: false, message: 'Cuerpo inválido' }, 400);
+  }
+  if (!requireToken(request, url, fields)) return json({ success: false, message: 'No encontrado' }, 404);
 
   const db = (env as unknown as Record<string, D1Database>).DB;
   if (!db) return json({ success: false, message: 'Base de datos no disponible' }, 500);
@@ -227,10 +224,14 @@ export const PATCH: APIRoute = async ({ request, url }) => {
     return json({ success: false, message: 'id o status inválido' }, 400);
   }
 
-  await db
-    .prepare("UPDATE change_requests SET status = ?, updated_at = datetime('now') WHERE id = ?")
-    .bind(status, id)
-    .run();
+  try {
+    await db
+      .prepare("UPDATE change_requests SET status = ?, updated_at = datetime('now') WHERE id = ?")
+      .bind(status, id)
+      .run();
+  } catch {
+    return json({ success: false, message: 'No pudimos actualizar la solicitud' }, 500);
+  }
 
   return json({ success: true, id, status });
 };

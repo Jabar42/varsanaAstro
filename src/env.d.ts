@@ -23,6 +23,12 @@ declare namespace Cloudflare {
     OPSROOM_SOLICITUDES_URL?: string;
     /** Webhook del flujo «Ventas del sitio (Bold)»: tarea por venta/revisión y comprador al CRM. */
     OPSROOM_VENTAS_URL?: string;
+    /** Webhook del flujo «Contactos del sitio»: lead en el CRM y tarea por cada mensaje. */
+    OPSROOM_CONTACTOS_URL?: string;
+    // Workers Rate Limiting (wrangler.jsonc → ratelimits)
+    CONTACT_LIMITER?: RateLimit;
+    CHECKOUT_LIMITER?: RateLimit;
+    CHANGE_REQUEST_LIMITER?: RateLimit;
     // D1
     DB: D1Database;
     // R2
@@ -39,6 +45,8 @@ declare namespace Cloudflare {
     OPSROOM_SOLICITUDES_CLAVE?: string;
     /** Clave `x-flujo-clave` del webhook de ventas en Opsroom. */
     OPSROOM_VENTAS_CLAVE?: string;
+    /** Clave `x-flujo-clave` del webhook de contactos en Opsroom. */
+    OPSROOM_CONTACTOS_CLAVE?: string;
     /** Token requerido en `Authorization: Bearer` para POST /api/images. */
     IMAGES_UPLOAD_TOKEN: string;
   }

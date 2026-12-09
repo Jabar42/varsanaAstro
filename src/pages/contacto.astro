@@ -123,37 +123,50 @@ const l = (p: string) => localizePath(locale, p);
         data-msg-generic-error={t('contactoPage.genericError')}
         data-msg-connection-error={t('contactoPage.connectionError')}
         data-msg-submit={t('contacto.formSubmit')}
+        data-errors={JSON.stringify(Object.fromEntries(['forbidden_origin', 'rate_limited', 'missing_fields', 'invalid_email', 'too_long', 'server_error'].map((c) => [c, t(`contactoPage.errors.${c}`)])))}
+        novalidate
       >
+        <input type="hidden" name="locale" value={locale} />
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div class="space-y-2">
-            <label for="nombre" class="block text-sm font-semibold text-near-black">{t('contacto.formName')}</label>
+            <label for="nombre" class="block text-sm font-semibold text-near-black">{t('contacto.formName')} <span class="text-rausch" aria-hidden="true">*</span></label>
             <input
               type="text"
               id="nombre"
               name="nombre"
               required
+              maxlength={120}
+              autocomplete="name"
+              aria-describedby="form-msg"
               placeholder={t('contacto.formNamePlaceholder')}
               class="w-full rounded-2xl border border-near-black/15 px-4 py-3.5 bg-sacred-sand/60 text-near-black placeholder:text-secondary-gray focus:outline-none focus:border-forest-dark focus:ring-2 focus:ring-forest/30 transition-colors duration-300"
             />
           </div>
           <div class="space-y-2">
-            <label for="email" class="block text-sm font-semibold text-near-black">{t('contacto.formEmail')}</label>
+            <label for="email" class="block text-sm font-semibold text-near-black">{t('contacto.formEmail')} <span class="text-rausch" aria-hidden="true">*</span></label>
             <input
               type="email"
               id="email"
               name="email"
               required
+              maxlength={254}
+              autocomplete="email"
+              inputmode="email"
+              aria-describedby="form-msg"
               placeholder={t('contacto.formEmailPlaceholder')}
               class="w-full rounded-2xl border border-near-black/15 px-4 py-3.5 bg-sacred-sand/60 text-near-black placeholder:text-secondary-gray focus:outline-none focus:border-forest-dark focus:ring-2 focus:ring-forest/30 transition-colors duration-300"
             />
           </div>
         </div>
         <div class="space-y-2">
-          <label for="mensaje" class="block text-sm font-semibold text-near-black">{t('contacto.formMessage')}</label>
+          <label for="mensaje" class="block text-sm font-semibold text-near-black">{t('contacto.formMessage')} <span class="text-rausch" aria-hidden="true">*</span></label>
           <textarea
             id="mensaje"
             name="mensaje"
             rows={5}
+            required
+            maxlength={2000}
+            aria-describedby="form-msg"
             placeholder={t('contacto.formMessagePlaceholder')}
             class="w-full rounded-2xl border border-near-black/15 px-4 py-3.5 bg-sacred-sand/60 text-near-black placeholder:text-secondary-gray focus:outline-none focus:border-forest-dark focus:ring-2 focus:ring-forest/30 transition-colors duration-300 resize-y"
           ></textarea>
@@ -165,7 +178,7 @@ const l = (p: string) => localizePath(locale, p);
           <input type="text" id="website" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
         </div>
 
-        <p id="form-msg" class="hidden text-sm font-bold text-center" role="status" aria-live="polite"></p>
+        <p id="form-msg" class="min-h-0 text-sm font-bold text-center" role="status" aria-live="polite" tabindex="-1"></p>
         <button
           type="submit"
           id="submit-btn"
@@ -273,34 +286,56 @@ const l = (p: string) => localizePath(locale, p);
       else btn.textContent = text;
     };
 
+    const errors: Record<string, string> = (() => { try { return JSON.parse(form.dataset.errors || '{}'); } catch { return {}; } })();
+    const fields = ['nombre', 'email', 'mensaje'].map((n) => form.elements.namedItem(n) as HTMLInputElement | HTMLTextAreaElement | null);
+    const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    const show = (text: string, kind: 'ok' | 'error' | 'info') => {
+      msg.textContent = text;
+      msg.className = `text-sm font-bold text-center ${kind === 'ok' ? 'text-forest-dark' : kind === 'error' ? 'text-red-700' : 'text-secondary-gray'}`;
+    };
+    const markInvalid = (bad: (HTMLInputElement | HTMLTextAreaElement | null)[]) => {
+      for (const f of fields) f?.removeAttribute('aria-invalid');
+      for (const f of bad) f?.setAttribute('aria-invalid', 'true');
+      bad[0]?.focus();
+    };
+
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
+      const email = fields[1];
+      // Validación en el navegador, con los mismos criterios y textos que el servidor.
+      const empty = fields.filter((f) => !f?.value.trim());
+      if (empty.length) { show(errors.missing_fields ?? texts.genericError, 'error'); markInvalid(empty); return; }
+      if (!EMAIL_RE.test(email!.value.trim())) { show(errors.invalid_email ?? texts.genericError, 'error'); markInvalid([email]); return; }
+      markInvalid([]);
+
       btn.disabled = true;
       setLabel(texts.sending);
-      msg.className = 'hidden';
+      show('', 'info');
 
       try {
         const formData = new FormData(form);
+        formData.set('pagina', location.pathname);
         // El honeypot `website` viaja en el cuerpo; el servidor descarta el envío si viene lleno.
         if (!formData.has('website')) formData.set('website', '');
 
         const res = await fetch('/api/contact', { method: 'POST', body: formData });
-        const data = (await res.json()) as { success: boolean; message?: string };
+        const data = (await res.json().catch(() => ({}))) as { success?: boolean; code?: string };
 
         if (data.success) {
-          msg.textContent = texts.success;
-          msg.className = 'text-sm font-bold text-center text-forest';
+          show(texts.success, 'ok');
           form.reset();
         } else {
-          msg.textContent = texts.errorPrefix + (data.message || texts.genericError);
-          msg.className = 'text-sm font-bold text-center text-red-500';
+          show(errors[data.code ?? ''] ?? errors.server_error ?? texts.genericError, 'error');
+          if (data.code === 'invalid_email') markInvalid([email]);
+          if (data.code === 'missing_fields') markInvalid(fields.filter((f) => !f?.value.trim()));
         }
       } catch {
-        msg.textContent = texts.connectionError;
-        msg.className = 'text-sm font-bold text-center text-red-500';
+        show(texts.connectionError, 'error');
       } finally {
         btn.disabled = false;
         setLabel(texts.submit);
+        msg.focus({ preventScroll: false });
       }
     });
   }

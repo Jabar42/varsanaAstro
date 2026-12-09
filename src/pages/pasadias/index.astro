@@ -14,7 +14,7 @@ const allPasadias = await getAllPasadias(locale);
 ---
 
 <Layout title={t('pasadiasPage.metaTitle')} description={t('pasadiasPage.metaDescription')}>
-  <main class="max-w-7xl mx-auto px-6 md:px-12 lg:px-20 pt-6 md:pt-8 pb-16">
+  <div class="max-w-7xl mx-auto px-6 md:px-12 lg:px-20 pt-6 md:pt-8 pb-16">
     <PageBanner
       title={t('pasadias.heading')}
       subtitle={t('pasadias.subtitle')}
@@ -36,5 +36,5 @@ const allPasadias = await getAllPasadias(locale);
         <a href={l('/')} class="btn btn-light btn-arrow mt-8">{t('pasadias.backHome')}</a>
       </div>
     )}
-  </main>
+  </div>
 </Layout>

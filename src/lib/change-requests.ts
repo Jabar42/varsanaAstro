@@ -56,7 +56,7 @@ export interface ChangeRequestInput {
 
 export type ValidationResult =
   | { ok: true; value: ChangeRequestInput }
-  | { ok: false; message: string };
+  | { ok: false; message: string; code: string };
 
 /**
  * Adjuntos de una solicitud.
@@ -125,7 +125,7 @@ function randomHex(bytes = 8): string {
 
 export type StoreResult =
   | { ok: true; attachments: Attachment[] }
-  | { ok: false; message: string };
+  | { ok: false; message: string; code: string; file?: string };
 
 /**
  * Guarda los adjuntos en R2 bajo `change-requests/AAAA/MM/DD/…`.
@@ -139,11 +139,11 @@ export async function storeAttachments(
 ): Promise<StoreResult> {
   const candidates = files.filter((f) => f && f.size > 0);
   if (candidates.length > ATTACHMENTS.maxFiles) {
-    return { ok: false, message: `Máximo ${ATTACHMENTS.maxFiles} archivos por solicitud` };
+    return { ok: false, code: 'too_many_files', message: `Máximo ${ATTACHMENTS.maxFiles} archivos por solicitud` };
   }
   const total = candidates.reduce((sum, f) => sum + f.size, 0);
   if (total > ATTACHMENTS.maxTotalBytes) {
-    return { ok: false, message: 'Los archivos suman más de 20 MB' };
+    return { ok: false, code: 'files_too_heavy', message: 'Los archivos suman más de 20 MB' };
   }
 
   const now = new Date();
@@ -156,14 +156,16 @@ export async function storeAttachments(
   for (const [i, file] of candidates.entries()) {
     const name = sanitizeFileName(file.name);
     if (file.size > ATTACHMENTS.maxFileBytes) {
-      return { ok: false, message: `"${name}" pesa ${(file.size / 1024 / 1024).toFixed(1)} MB (máximo 8 MB)` };
+      return { ok: false, code: 'file_too_big', file: name, message: `"${name}" pesa ${(file.size / 1024 / 1024).toFixed(1)} MB (máximo 8 MB)` };
     }
     const buffer = new Uint8Array(await file.arrayBuffer());
     const kind = sniffType(buffer);
     if (!kind) {
       return {
         ok: false,
-        message: `"${name}" no es una foto (JPG, PNG, WebP, GIF, AVIF) ni un PDF`,
+        code: 'bad_file_type',
+        file: name,
+        message: `"${name}" no es una foto (JPG, PNG, WebP, GIF, AVIF, HEIC) ni un PDF`,
       };
     }
     const key = `${folder}${code}-${String(i + 1).padStart(2, '0')}-${randomHex(4)}.${kind.ext}`;
@@ -206,13 +208,13 @@ export function validate(raw: Record<string, unknown>): ValidationResult {
   const deadline = clamp(str(raw.deadline), LIMITS.deadline);
   const referenceUrl = clamp(str(raw.reference_url), LIMITS.reference_url);
 
-  if (contact && !isValidContact(contact)) return { ok: false, message: 'El contacto no es un email ni un teléfono válido' };
-  if (!TYPES.includes(type)) return { ok: false, message: 'Tipo de cambio inválido' };
-  if (!description) return { ok: false, message: 'Escribe qué necesitas cambiar' };
-  if (!PRIORITIES.includes(priority)) return { ok: false, message: 'Prioridad inválida' };
-  if (deadline && !/^\d{4}-\d{2}-\d{2}$/.test(deadline)) return { ok: false, message: 'Fecha límite inválida' };
+  if (contact && !isValidContact(contact)) return { ok: false, code: 'invalid_contact', message: 'El contacto no es un email ni un teléfono válido' };
+  if (!TYPES.includes(type)) return { ok: false, code: 'invalid_type', message: 'Tipo de cambio inválido' };
+  if (!description) return { ok: false, code: 'missing_description', message: 'Escribe qué necesitas cambiar' };
+  if (!PRIORITIES.includes(priority)) return { ok: false, code: 'invalid_priority', message: 'Prioridad inválida' };
+  if (deadline && !/^\d{4}-\d{2}-\d{2}$/.test(deadline)) return { ok: false, code: 'invalid_deadline', message: 'Fecha límite inválida' };
   if (referenceUrl && !/^https?:\/\//i.test(referenceUrl)) {
-    return { ok: false, message: 'La referencia debe ser un enlace http(s)' };
+    return { ok: false, code: 'invalid_reference', message: 'La referencia debe ser un enlace http(s)' };
   }
 
   return {

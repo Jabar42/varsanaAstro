@@ -1,99 +1,87 @@
+/**
+ * POST /api/contact — formulario de /contacto (ES/EN).
+ *
+ * Guarda en D1 (`contacts`), avisa por Telegram y crea en Opsroom Varsana una
+ * tarea y el lead (flujo «Contactos del sitio»). Solo desde el propio sitio
+ * (Origin), con límite de envíos por IP y honeypot `website`.
+ *
+ * Los errores llevan un `code` estable que la página traduce:
+ * forbidden_origin · rate_limited · missing_fields · invalid_email · too_long · server_error
+ *
+ * Un mensaje no se pierde si D1 falla: se intenta igual Telegram y Opsroom y,
+ * si alguno lo recibió, se responde éxito.
+ */
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
+import { EMAIL_RE, LIMITS, errorJSON, isAllowedOrigin, withinRateLimit } from '@/src/lib/form-guard';
+import { escapeHTML, sendTelegramMessage } from '@/src/lib/telegram';
+import { buildContactTask, postToOpsroomFlow } from '@/src/lib/opsroom';
 
 export const prerender = false;
 
-const LIMITS = { nombre: 120, email: 254, mensaje: 2000 };
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-/** Escapa texto para `parse_mode: HTML` de Telegram. */
-function escapeHtml(s: string): string {
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
-
-function json(payload: unknown, status: number): Response {
-  return new Response(JSON.stringify(payload), {
-    status,
-    headers: { 'Content-Type': 'application/json' },
-  });
-}
+const ok = () => new Response(JSON.stringify({ success: true, message: 'Mensaje recibido' }), {
+  status: 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+});
 
 export const POST: APIRoute = async ({ request }) => {
-  try {
-    let nombre = '', email = '', mensaje = '', honeypot = '';
-
-    const contentType = request.headers.get('content-type') || '';
-    if (contentType.includes('application/json')) {
-      const body = await request.json() as Record<string, unknown>;
-      nombre = String(body.nombre ?? '');
-      email = String(body.email ?? '');
-      mensaje = String(body.mensaje ?? '');
-      honeypot = String(body.website ?? '');
-    } else {
-      const formData = await request.formData();
-      nombre = formData.get('nombre')?.toString() || '';
-      email = formData.get('email')?.toString() || '';
-      mensaje = formData.get('mensaje')?.toString() || '';
-      honeypot = formData.get('website')?.toString() || '';
-    }
-
-    // Honeypot: el campo `website` está oculto en el formulario; si llega lleno
-    // es un bot. Respondemos éxito para no darle pistas.
-    if (honeypot) return json({ success: true, message: 'Mensaje recibido' }, 200);
-
-    nombre = nombre.trim().slice(0, LIMITS.nombre);
-    email = email.trim().slice(0, LIMITS.email);
-    mensaje = mensaje.trim().slice(0, LIMITS.mensaje);
-
-    if (!nombre || !email) return json({ success: false, message: 'Nombre y email requeridos' }, 400);
-    if (!EMAIL_RE.test(email)) return json({ success: false, message: 'Email inválido' }, 400);
-
-    const contact = { nombre, email, mensaje, timestamp: new Date().toISOString() };
-
-    // Store in D1
-    await env.DB.prepare(
-      'INSERT INTO contacts (nombre, email, mensaje, created_at) VALUES (?, ?, ?, ?)'
-    ).bind(contact.nombre, contact.email, contact.mensaje, contact.timestamp).run();
-
-    // Telegram notification (blocking with 3s timeout)
-    const token = env.TELEGRAM_BOT_TOKEN as string;
-    const chatId = env.TELEGRAM_CHAT_ID as string;
-    if (token && chatId) {
-      const text = [
-        '\u{1F4EC} <b>Nuevo contacto \u2014 Varsana</b>',
-        '',
-        `<b>Nombre:</b> ${escapeHtml(contact.nombre)}`,
-        `<b>Email:</b> ${escapeHtml(contact.email)}`,
-        contact.mensaje ? `\n<i>${escapeHtml(contact.mensaje.slice(0, 300))}</i>` : '',
-      ].filter(Boolean).join('\n');
-
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 3000);
-      try {
-        await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ chat_id: chatId, text, parse_mode: 'HTML' }),
-          signal: controller.signal,
-        });
-      } catch (e) {
-        console.error('[CONTACT] Telegram:', e);
-      } finally {
-        clearTimeout(timeout);
-      }
-    } else {
-      console.error('[CONTACT] Missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID');
-    }
-
-    return new Response(
-      JSON.stringify({ success: true, message: 'Mensaje recibido' }),
-      { status: 200, headers: { 'Content-Type': 'application/json' } },
-    );
-  } catch (error) {
-    console.error('[CONTACT] Error:', error);
-    return new Response(
-      JSON.stringify({ success: false, message: 'Error al enviar' }),
-      { status: 500, headers: { 'Content-Type': 'application/json' } },
-    );
+  if (!isAllowedOrigin(request)) return errorJSON('forbidden_origin', 'Origen no permitido', 403);
+  if (!(await withinRateLimit('CONTACT_LIMITER', request))) {
+    return errorJSON('rate_limited', 'Demasiados mensajes seguidos', 429);
   }
+
+  let fields: Record<string, string> = {};
+  try {
+    if ((request.headers.get('content-type') || '').includes('application/json')) {
+      const body = await request.json() as Record<string, unknown>;
+      fields = Object.fromEntries(Object.entries(body ?? {}).map(([k, v]) => [k, String(v ?? '')]));
+    } else {
+      const fd = await request.formData();
+      for (const [k, v] of fd.entries()) if (typeof v === 'string') fields[k] = v;
+    }
+  } catch {
+    return errorJSON('missing_fields', 'Formulario inválido', 400);
+  }
+
+  // Honeypot: oculto para personas; si llega lleno es un bot. Éxito falso para no dar pistas.
+  if ((fields.website ?? '').trim()) return ok();
+
+  const nombre = (fields.nombre ?? '').trim();
+  const email = (fields.email ?? '').trim();
+  const mensaje = (fields.mensaje ?? '').trim();
+  const locale = fields.locale === 'en' ? 'en' : 'es';
+  const pagina = (fields.pagina ?? '').slice(0, 200);
+
+  if (!nombre || !email || !mensaje) return errorJSON('missing_fields', 'Nombre, correo y mensaje son obligatorios', 400);
+  if (!EMAIL_RE.test(email) || email.length > LIMITS.email) return errorJSON('invalid_email', 'Correo inválido', 400);
+  if (nombre.length > LIMITS.name || mensaje.length > LIMITS.message) return errorJSON('too_long', 'Texto demasiado largo', 400);
+
+  const creado = new Date().toISOString();
+  let guardado = false;
+  try {
+    await env.DB.prepare('INSERT INTO contacts (nombre, email, mensaje, created_at) VALUES (?, ?, ?, ?)')
+      .bind(nombre, email, mensaje, creado).run();
+    guardado = true;
+  } catch {
+    console.error('[contact] D1 insert failed');
+  }
+
+  const aviso = [
+    `📬 <b>Nuevo contacto — Varsana</b>${locale === 'en' ? ' (EN)' : ''}`,
+    '',
+    `<b>Nombre:</b> ${escapeHTML(nombre)}`,
+    `<b>Correo:</b> ${escapeHTML(email)}`,
+    '',
+    `<i>${escapeHTML(mensaje.slice(0, 600))}</i>`,
+    guardado ? '' : '\n⚠️ No se guardó en la base de datos: este aviso es la única copia.',
+  ].filter((l, i, a) => l !== '' || a[i - 1] !== '').join('\n');
+
+  const [, opsroom] = await Promise.allSettled([
+    sendTelegramMessage(aviso),
+    postToOpsroomFlow('CONTACTOS', buildContactTask({ nombre, email, mensaje, locale, pagina })),
+  ]);
+  const enOpsroom = opsroom.status === 'fulfilled' && opsroom.value === true;
+
+  // sendTelegramMessage no informa éxito: si D1 falló, solo Opsroom confirma que el mensaje no se perdió.
+  if (!guardado && !enOpsroom) return errorJSON('server_error', 'No pudimos enviar tu mensaje', 500);
+  return ok();
 };

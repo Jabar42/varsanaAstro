@@ -25,7 +25,7 @@ const principios = dict.principios.map((p, i) => ({
 ---
 
 <Layout title={t('practicaPage.metaTitle')} description={t('practicaPage.metaDescription')}>
-  <main>
+  <div>
     <div class="max-w-7xl mx-auto px-6 md:px-12 lg:px-20 pt-6 md:pt-8">
       <PageBanner
         title={t('practicaPage.bannerTitle')}
@@ -70,7 +70,7 @@ const principios = dict.principios.map((p, i) => ({
         ))}
       </div>
     </section>
-  </main>
+  </div>
 
   <SplitSection
     title={t('practicaPage.split.title')}
@@ -88,7 +88,7 @@ const principios = dict.principios.map((p, i) => ({
     background="bg-sand-deep"
   />
 
-  <main class="max-w-7xl mx-auto px-6 md:px-12 lg:px-20">
+  <div class="max-w-7xl mx-auto px-6 md:px-12 lg:px-20">
     <section id="comunidad" class="pt-20 md:pt-28 pb-4 md:pb-8 grid grid-cols-1 lg:grid-cols-12 gap-y-14 gap-x-16 items-center scroll-mt-24">
       <div class="lg:col-span-6" data-reveal-group>
         <p class="eyebrow mb-4">
@@ -130,5 +130,5 @@ const principios = dict.principios.map((p, i) => ({
         />
       </div>
     </section>
-  </main>
+  </div>
 </Layout>

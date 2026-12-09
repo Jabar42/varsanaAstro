@@ -110,7 +110,7 @@ const isPending = orderStatus === 'pending';
 ---
 
 <Layout title={t('paymentPage.metaTitle')} description={t('paymentPage.metaDescription')}>
-  <main class="min-h-[70vh] flex items-center justify-center px-4 py-16">
+  <div class="min-h-[70vh] flex items-center justify-center px-4 py-16">
     <div
       id="payment-result"
       data-locale={locale}
@@ -178,7 +178,7 @@ const isPending = orderStatus === 'pending';
         </a>
       </div>
     </div>
-  </main>
+  </div>
 </Layout>
 
 <!-- Polling: only when the order exists but is still pending (webhook not arrived yet).

@@ -30,7 +30,19 @@ export const es = {
   filesErrorCount: 'Máximo 3 archivos por solicitud.',
   filesErrorSize: 'Cada archivo debe pesar máximo 8 MB.',
   filesErrorTotal: 'Los archivos suman más de 20 MB.',
-  filesErrorType: 'Solo fotos (JPG, PNG, WebP, GIF) o PDF.',
+  filesErrorType: 'Solo fotos (JPG, PNG, WebP, GIF, AVIF, HEIC) o PDF.',
+  attachmentsCount: '{n} adjunto(s)',
+  errors: {
+    forbidden_origin: 'No pudimos enviar el formulario desde esta página. Recárgala e inténtalo de nuevo.',
+    rate_limited: 'Enviaste varias solicitudes seguidas. Espera unos minutos e inténtalo de nuevo.',
+    missing_description: 'Escribe qué hay que cambiar.',
+    invalid_contact: 'El contacto no parece un correo ni un teléfono.',
+    too_many_files: 'Máximo 3 archivos por solicitud.',
+    file_too_big: 'Un archivo pesa más de 8 MB.',
+    files_too_heavy: 'Los archivos suman más de 20 MB.',
+    bad_file_type: 'Un archivo no es una foto ni un PDF.',
+    server_error: 'No pudimos registrar la solicitud. Intenta de nuevo en unos minutos.',
+  },
 
 };
 
@@ -65,6 +77,18 @@ export const en = {
   filesErrorCount: 'Up to 3 files per request.',
   filesErrorSize: 'Each file must be 8 MB or less.',
   filesErrorTotal: 'The files add up to more than 20 MB.',
-  filesErrorType: 'Photos only (JPG, PNG, WebP, GIF) or PDF.',
+  filesErrorType: 'Photos only (JPG, PNG, WebP, GIF, AVIF, HEIC) or PDF.',
+  attachmentsCount: '{n} attachment(s)',
+  errors: {
+    forbidden_origin: 'We could not send the form from this page. Please reload it and try again.',
+    rate_limited: 'You sent several requests in a row. Please wait a few minutes and try again.',
+    missing_description: 'Please describe what needs to change.',
+    invalid_contact: 'The contact does not look like an email or a phone number.',
+    too_many_files: 'Up to 3 files per request.',
+    file_too_big: 'A file is larger than 8 MB.',
+    files_too_heavy: 'The files add up to more than 20 MB.',
+    bad_file_type: 'A file is not a photo or a PDF.',
+    server_error: 'We could not log the request. Please try again in a few minutes.',
+  },
 
 } satisfies typeof es;

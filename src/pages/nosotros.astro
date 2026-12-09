@@ -20,7 +20,7 @@ const sortedMembers = activeMembers.sort((a, b) => a.data.orden - b.data.orden);
 
 <Layout title={t('nosotros.heading') + ' | Varsana Eco Yoga Aldea'} description={t('nosotros.subtitle')}>
 
-  <main class="max-w-7xl mx-auto px-6 md:px-12 lg:px-20 pt-6 md:pt-8">
+  <div class="max-w-7xl mx-auto px-6 md:px-12 lg:px-20 pt-6 md:pt-8">
     <PageBanner
       title={t('nosotros.heading')}
       subtitle={t('nosotros.subtitle')}
@@ -40,7 +40,7 @@ const sortedMembers = activeMembers.sort((a, b) => a.data.orden - b.data.orden);
       imageAlt={t('nosotros.storyImageAlt')}
     />
 
-  </main>
+  </div>
 
   <SplitSection
     title={t('nosotros.practiceTitle')}
@@ -53,7 +53,7 @@ const sortedMembers = activeMembers.sort((a, b) => a.data.orden - b.data.orden);
     background="bg-sand-deep"
   />
 
-  <main class="max-w-7xl mx-auto px-6 md:px-12 lg:px-20">
+  <div class="max-w-7xl mx-auto px-6 md:px-12 lg:px-20">
     <section class="py-16 md:py-20">
       {sortedMembers.length > 0 ? (
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
@@ -68,7 +68,7 @@ const sortedMembers = activeMembers.sort((a, b) => a.data.orden - b.data.orden);
         </div>
       )}
     </section>
-  </main>
+  </div>
 
   <!-- Cierre oscuro pegado al footer (-mb-20 anula su margen superior) -->
   <div class="-mb-20">

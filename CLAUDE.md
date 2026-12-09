@@ -76,11 +76,15 @@ Bucket `varsana-images` con binding `VARSANA_IMAGES`. La API `/api/images/[...ke
 
 ### Widget de Chat
 
-El sitio usa `@tp3/chat-widget` 0.6.1 (tarball del release de GitHub `Jabar42/chat-widget`: npm sigue en 0.2.5 hasta configurar el trusted publisher; 0.5.0 reanuda la sesión de Opsroom con `history` y muestra `awayMessage`) en `src/layouts/Layout.astro`, conectado a `PUBLIC_HERMES_WS_URL` = `wss://varsana.controlresearchai.com/e/varsana/chatweb`: el plugin `chatweb` del espacio `varsana` de Opsroom. Responde el agente de Atención de ese espacio (canal `web`); si no puede, la conversación pasa al equipo en Conversaciones. Orígenes autorizados en chatweb: `https://varsana.com`, `https://www.varsana.com` y `https://varsana-co.iaforchange.workers.dev`. Un dominio nuevo del sitio hay que autorizarlo allí (máx. 10, sin ruta); si no, el chat muestra error. `varsana.com` sirve este mismo Worker.
+El sitio usa `@tp3/chat-widget` 0.6.2 (tarball del release de GitHub `Jabar42/chat-widget`: npm sigue en 0.2.5 hasta configurar el trusted publisher; 0.5.0 reanuda la sesión de Opsroom con `history` y muestra `awayMessage`) en `src/layouts/Layout.astro`, conectado a `PUBLIC_HERMES_WS_URL` = `wss://varsana.controlresearchai.com/e/varsana/chatweb`: el plugin `chatweb` del espacio `varsana` de Opsroom. Responde el agente de Atención de ese espacio (canal `web`); si no puede, la conversación pasa al equipo en Conversaciones. Orígenes autorizados en chatweb: `https://varsana.com`, `https://www.varsana.com` y `https://varsana-co.iaforchange.workers.dev`. Un dominio nuevo del sitio hay que autorizarlo allí (máx. 10, sin ruta); si no, el chat muestra error. `varsana.com` sirve este mismo Worker.
 
 ### Pagos Bold → Opsroom, Telegram, correo y Umami
 
 Contrato completo en `docs/bold-payments.md`. Venta aprobada: Telegram + correo + tarea y comprador en Opsroom (flujo «Ventas del sitio (Bold)», `OPSROOM_VENTAS_URL` + secret `OPSROOM_VENTAS_CLAVE`). Revisión manual: Telegram + tarea, una vez por orden. Órdenes `pending` de más de 2 h expiran y devuelven cupos en el siguiente checkout de esa fecha. Umami: eventos `checkout` y `pago-aprobado`.
+
+### Formularios públicos (contacto, solicitudes, reserva)
+
+`src/lib/form-guard.ts` es común a los tres: solo se aceptan envíos con `Origin` del sitio (varsana.com, www, el `*.workers.dev`, localhost), límite por IP con Workers Rate Limiting (`CONTACT_LIMITER` 5/min, `CHECKOUT_LIMITER` 10/min, `CHANGE_REQUEST_LIMITER` 10/min en `wrangler.jsonc`), y errores con `code` estable que cada página traduce (ES/EN). Contacto → D1 + Telegram + Opsroom (flujo «Contactos del sitio»: tarea y lead NUEVO; `OPSROOM_CONTACTOS_URL` + secret `OPSROOM_CONTACTOS_CLAVE`); si D1 falla, el mensaje no se pierde si Opsroom lo recibió. Checkout: `Content-Type: application/json`, máximo 10 cupos por orden, pasadías desde mañana (hora de Colombia) hasta un año, eventos no pasados y preventas vigentes (`getAvailablePrices`), retorno `/en/pago/exito` para quien compra en inglés.
 
 ### Solicitudes de cambio → Opsroom
 

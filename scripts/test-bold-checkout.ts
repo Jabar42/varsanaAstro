@@ -14,6 +14,16 @@ const boldExports: Record<string, unknown> = {};
 runInNewContext(ts.transpileModule(readFileSync(new URL('../src/lib/bold.ts', import.meta.url), 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText, { exports: boldExports, require: () => crypto, Buffer, Response });
+/** Carga un módulo del repo transpilado, con sus imports resueltos por `deps`. */
+function load(path: string, deps: Record<string, unknown>) {
+  const exports: Record<string, unknown> = {};
+  runInNewContext(ts.transpileModule(readFileSync(new URL(path, import.meta.url), 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText, { exports, require: (n: string) => deps[n], Response, URL, TextEncoder, crypto: crypto.webcrypto });
+  return exports;
+}
+const eventsExports = load('../src/lib/events.ts', { 'astro:content': {} });
+
 async function checkout(overrides: Record<string, unknown> = {}) {
   const bindings: Record<string, unknown> = { BOLD_API_KEY: 'fixture-public', BOLD_SECRET_KEY: 'fixture-secret', ...overrides };
   const writes: unknown[][] = [];
@@ -23,6 +33,8 @@ async function checkout(overrides: Record<string, unknown> = {}) {
   const dependencies: Record<string, unknown> = {
     'cloudflare:workers': { env: bindings },
     '@/src/lib/bold': boldExports,
+    '@/src/lib/events': eventsExports,
+    '@/src/lib/form-guard': load('../src/lib/form-guard.ts', { 'cloudflare:workers': { env: bindings } }),
     'node:crypto': crypto,
     'astro:content': { getEntry: async () => ({ data: { title: 'Fixture visit', stock_max: 10, prices: [{ label: 'Adulto', amount: 50000 }] } }) },
     '@/src/lib/d1': { getDB: () => db },
@@ -34,7 +46,7 @@ async function checkout(overrides: Record<string, unknown> = {}) {
     assert.ok(name in dependencies, `Unexpected import ${name}`); return dependencies[name];
   }, Request, Response, URL, crypto: crypto.webcrypto, console: { error() {} } });
   const request = new Request('https://varsana-co.iaforchange.workers.dev/api/checkout', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+    method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://varsana.com' }, body: JSON.stringify({
       contentType: 'pasadia', contentId: 'a-very-long-content-slug-that-must-not-appear-in-bold-reference-because-of-the-sixty-character-limit',
       eventDate: '2027-01-10', tickets: [{ label: 'Adulto', quantity: 2 }],
       customerData: { email: 'fixture@example.invalid', fullName: 'Fixture' },

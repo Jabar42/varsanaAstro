@@ -21,7 +21,7 @@ const label = 'text-sm font-bold text-near-black';
 
 <Layout title={t('solicitudCambios.pageTitle')} description={t('solicitudCambios.pageDescription')} noindex>
 
-  <main class="max-w-3xl mx-auto px-6 md:px-12 pt-6 md:pt-8 pb-12">
+  <div class="max-w-3xl mx-auto px-6 md:px-12 pt-6 md:pt-8 pb-12">
     <PageBanner
       title={t('solicitudCambios.heading')}
       subtitle={t('solicitudCambios.subtitle')}
@@ -43,6 +43,8 @@ const label = 'text-sm font-bold text-near-black';
         data-msg-generic-error={t('solicitudCambios.genericError')}
         data-msg-connection-error={t('solicitudCambios.connectionError')}
         data-msg-submit={t('solicitudCambios.submit')}
+        data-msg-attachments={t('solicitudCambios.attachmentsCount')}
+        data-errors={JSON.stringify(Object.fromEntries(['forbidden_origin', 'rate_limited', 'missing_description', 'invalid_contact', 'too_many_files', 'file_too_big', 'files_too_heavy', 'bad_file_type', 'server_error'].map((c) => [c, t(`solicitudCambios.errors.${c}`)])))}
       >
         <div class="space-y-2">
           <label for="requester_name" class={label}>{t('solicitudCambios.requesterName')}</label>
@@ -90,7 +92,7 @@ const label = 'text-sm font-bold text-near-black';
           <label
             for="files"
             id="files-drop"
-            class="flex items-center justify-center gap-3 w-full rounded-xl border-2 border-dashed border-sacred-sand bg-sacred-sand/30 px-4 py-6 cursor-pointer hover:border-rausch hover:bg-rausch/5 transition-all text-secondary-gray"
+            class="flex items-center justify-center gap-3 w-full rounded-xl border-2 border-dashed border-sacred-sand bg-sacred-sand/30 px-4 py-6 cursor-pointer hover:border-rausch hover:bg-rausch/5 focus-within:ring-2 focus-within:ring-rausch focus-within:border-rausch transition-all text-secondary-gray"
           >
             <Paperclip size={20} />
             <span class="font-bold text-near-black">{t('solicitudCambios.filesCta')}</span>
@@ -99,7 +101,7 @@ const label = 'text-sm font-bold text-near-black';
               id="files"
               name="files"
               multiple
-              accept="image/jpeg,image/png,image/webp,image/gif,image/avif,application/pdf"
+              accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/heic,image/heif,.heic,.heif,application/pdf"
               class="sr-only"
               data-msg-too-many={t('solicitudCambios.filesErrorCount')}
               data-msg-too-big={t('solicitudCambios.filesErrorSize')}
@@ -110,7 +112,7 @@ const label = 'text-sm font-bold text-near-black';
           </label>
           <p class="text-xs text-secondary-gray">{t('solicitudCambios.filesHint')}</p>
           <ul id="files-list" class="hidden space-y-1 text-sm"></ul>
-          <p id="files-error" class="hidden text-sm font-bold text-red-500" role="alert"></p>
+          <p id="files-error" class="hidden text-sm font-bold text-red-700" role="alert"></p>
         </div>
 
 
@@ -120,7 +122,7 @@ const label = 'text-sm font-bold text-near-black';
           <input type="text" id="website" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
         </div>
 
-        <p id="form-msg" class="hidden text-sm font-bold text-center" role="status" aria-live="polite"></p>
+        <p id="form-msg" class="text-sm font-bold text-center" role="status" aria-live="polite" tabindex="-1"></p>
 
         <button
           type="submit"
@@ -133,7 +135,7 @@ const label = 'text-sm font-bold text-near-black';
         </button>
       </form>
     </section>
-  </main>
+  </div>
 
 </Layout>
 
@@ -149,6 +151,8 @@ const label = 'text-sm font-bold text-near-black';
     'image/webp',
     'image/gif',
     'image/avif',
+    'image/heic',
+    'image/heif',
     'application/pdf',
   ]);
 
@@ -167,7 +171,10 @@ const label = 'text-sm font-bold text-near-black';
       genericError: form.dataset.msgGenericError ?? '',
       connectionError: form.dataset.msgConnectionError ?? '',
       submit: form.dataset.msgSubmit ?? '',
+      attachments: form.dataset.msgAttachments ?? '{n}',
     };
+    const errors: Record<string, string> = (() => { try { return JSON.parse(form.dataset.errors || '{}'); } catch { return {}; } })();
+    const description = document.getElementById('description') as HTMLTextAreaElement | null;
     const setLabel = (text: string) => {
       if (labelEl) labelEl.textContent = text;
       else btn.textContent = text;
@@ -202,14 +209,14 @@ const label = 'text-sm font-bold text-near-black';
     const showFileError = (text: string) => {
       if (!fileError) return;
       fileError.textContent = text;
-      fileError.className = text ? 'text-sm font-bold text-red-500' : 'hidden';
+      fileError.className = text ? 'text-sm font-bold text-red-700' : 'hidden';
     };
 
     const validateFiles = (): boolean => {
       const total = selected.reduce((sum, f) => sum + f.size, 0);
       let error = '';
       if (selected.length > MAX_FILES) error = fileTexts.tooMany;
-      else if (selected.some((f) => !ALLOWED_TYPES.has(f.type))) error = fileTexts.badType;
+      else if (selected.some((f) => !(ALLOWED_TYPES.has(f.type) || (!f.type && /\.(heic|heif)$/i.test(f.name))))) error = fileTexts.badType;
       else if (selected.some((f) => f.size > MAX_FILE_BYTES)) error = fileTexts.tooBig;
       else if (total > MAX_TOTAL_BYTES) error = fileTexts.tooHeavy;
       showFileError(error);
@@ -260,17 +267,26 @@ const label = 'text-sm font-bold text-near-black';
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!validateFiles()) return;
+      // La descripción es lo único obligatorio: se avisa antes de enviar, en el idioma de la página.
+      if (!description?.value.trim()) {
+        msg.textContent = texts.errorPrefix + (errors.missing_description ?? texts.genericError);
+        msg.className = 'text-sm font-bold text-center text-red-700';
+        description?.setAttribute('aria-invalid', 'true');
+        description?.focus();
+        return;
+      }
+      description.removeAttribute('aria-invalid');
 
       // multipart: los archivos viajan en el mismo POST (sin subidas huérfanas).
       const data = new FormData(form);
 
       btn.disabled = true;
       setLabel(texts.sending);
-      msg.className = 'hidden';
+      msg.textContent = '';
 
       try {
         const res = await fetch('/api/change-requests', { method: 'POST', body: data });
-        const json = (await res.json()) as {
+        const json = (await res.json().catch(() => ({ success: false }))) as {
           success: boolean;
           message?: string;
           code?: string;
@@ -278,23 +294,24 @@ const label = 'text-sm font-bold text-near-black';
         };
 
         if (json.success) {
-          const extra = json.attachments ? ` · ${json.attachments} adjunto(s)` : '';
+          const extra = json.attachments ? ` · ${texts.attachments.replace('{n}', String(json.attachments))}` : '';
           msg.textContent = json.code ? `${texts.success} (${json.code}${extra})` : texts.success;
-          msg.className = 'text-sm font-bold text-center text-forest';
+          msg.className = 'text-sm font-bold text-center text-forest-dark';
           form.reset();
           selected = [];
           syncInput();
           render();
         } else {
-          msg.textContent = texts.errorPrefix + (json.message || texts.genericError);
-          msg.className = 'text-sm font-bold text-center text-red-500';
+          msg.textContent = texts.errorPrefix + (errors[json.code ?? ''] ?? errors.server_error ?? texts.genericError);
+          msg.className = 'text-sm font-bold text-center text-red-700';
         }
       } catch {
         msg.textContent = texts.connectionError;
-        msg.className = 'text-sm font-bold text-center text-red-500';
+        msg.className = 'text-sm font-bold text-center text-red-700';
       } finally {
         btn.disabled = false;
         setLabel(texts.submit);
+        msg.focus({ preventScroll: false });
       }
     });
   }

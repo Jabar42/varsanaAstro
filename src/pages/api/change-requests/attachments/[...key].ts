@@ -41,7 +41,10 @@ export const GET: APIRoute = async ({ request, params }) => {
   headers.set('ETag', object.httpEtag);
   // Imágenes y PDF se abren en el navegador; cualquier otra cosa se descarga.
   const name = object.customMetadata?.original ?? key.split('/').pop() ?? 'archivo';
-  headers.set('Content-Disposition', `${INLINE.has(type) ? 'inline' : 'attachment'}; filename="${name.replace(/["\\]/g, '')}"`);
+  // filename= solo admite ASCII (un emoji o un nombre en otro alfabeto hacía
+  // lanzar Headers.set → 500); filename* (RFC 5987) lleva el nombre real.
+  const ascii = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '') || 'archivo';
+  headers.set('Content-Disposition', `${INLINE.has(type) ? 'inline' : 'attachment'}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name)}`);
 
   if (request.method === 'HEAD') {
     headers.set('Content-Length', String(object.size));

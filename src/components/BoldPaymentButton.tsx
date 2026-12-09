@@ -89,6 +89,38 @@ const TEXTS = {
     pickDate: "Elige una fecha",
     selectOnePerson: "Selecciona al menos una persona",
     reserveNow: "Reservar ahora",
+    emailLabel: "Correo electrónico",
+    nameLabel: "Nombre completo",
+    phoneLabel: "Teléfono (opcional)",
+    dialCodeLabel: "Indicativo",
+    required: "obligatorio",
+    invalidEmailInline: "Revisa el correo: debe verse como nombre@correo.com.",
+    missingIntro: "Para reservar falta:",
+    missingDate: "elegir la fecha",
+    missingPeople: "elegir al menos una persona",
+    missingEmail: "un correo válido",
+    missingName: "tu nombre",
+    maxPerOrder: "Máximo {n} personas por reserva. Para grupos más grandes escríbenos por WhatsApp.",
+    notForSale: "Ya no hay entradas a la venta para esta fecha.",
+    category: "{label}",
+    err_forbidden_origin: "No pudimos iniciar el pago desde esta página. Recárgala e inténtalo de nuevo.",
+    err_rate_limited: "Hiciste varios intentos seguidos. Espera un minuto e inténtalo de nuevo.",
+    err_invalid_request: "No pudimos procesar la reserva. Recarga la página e inténtalo de nuevo.",
+    err_payment_unavailable: "El pago en línea no está disponible ahora. Escríbenos por WhatsApp al +57 321 4538242.",
+    err_missing_customer: "Escribe tu nombre y tu correo.",
+    err_invalid_email: "Revisa el correo: debe verse como nombre@correo.com.",
+    err_invalid_date: "La fecha no es válida. Elige otra.",
+    err_past_date: "Esa fecha ya no se puede reservar. Elige una a partir de mañana.",
+    err_date_too_far: "Solo se puede reservar hasta un año adelante.",
+    err_event_past: "Este evento ya pasó.",
+    err_presale_ended: "La preventa terminó. Recarga la página para ver el precio actual.",
+    err_no_tickets: "Elige al menos una persona.",
+    err_invalid_ticket: "El tipo de entrada ya no está disponible. Recarga la página.",
+    err_too_many: "Máximo {n} personas por reserva. Para grupos más grandes escríbenos por WhatsApp.",
+    err_not_for_sale: "Ya no hay entradas a la venta para esta fecha.",
+    err_insufficient_stock: "Solo quedan {n} cupos para esa fecha.",
+    err_insufficient_stock_none: "No quedan cupos para esa fecha. Prueba con otra.",
+    err_server_error: "No pudimos crear la reserva. Inténtalo de nuevo en unos minutos.",
   },
   en: {
     loadFailed: "We couldn't load the payment gateway. Please try reloading the page.",
@@ -123,6 +155,38 @@ const TEXTS = {
     pickDate: "Choose a date",
     selectOnePerson: "Select at least one guest",
     reserveNow: "Book now",
+    emailLabel: "Email address",
+    nameLabel: "Full name",
+    phoneLabel: "Phone (optional)",
+    dialCodeLabel: "Country code",
+    required: "required",
+    invalidEmailInline: "Please check the email: it should look like name@mail.com.",
+    missingIntro: "To book you still need:",
+    missingDate: "a date",
+    missingPeople: "at least one guest",
+    missingEmail: "a valid email",
+    missingName: "your name",
+    maxPerOrder: "Up to {n} guests per booking. For larger groups, write to us on WhatsApp.",
+    notForSale: "Tickets are no longer on sale for this date.",
+    category: "{label}",
+    err_forbidden_origin: "We couldn't start the payment from this page. Please reload it and try again.",
+    err_rate_limited: "You tried several times in a row. Please wait a minute and try again.",
+    err_invalid_request: "We couldn't process the booking. Please reload the page and try again.",
+    err_payment_unavailable: "Online payment isn't available right now. Write to us on WhatsApp at +57 321 4538242.",
+    err_missing_customer: "Please enter your name and email.",
+    err_invalid_email: "Please check the email: it should look like name@mail.com.",
+    err_invalid_date: "That date isn't valid. Please choose another one.",
+    err_past_date: "That date can no longer be booked. Choose one from tomorrow on.",
+    err_date_too_far: "Bookings are open up to one year ahead.",
+    err_event_past: "This event has already taken place.",
+    err_presale_ended: "The presale has ended. Reload the page to see the current price.",
+    err_no_tickets: "Please choose at least one guest.",
+    err_invalid_ticket: "That ticket type is no longer available. Please reload the page.",
+    err_too_many: "Up to {n} guests per booking. For larger groups, write to us on WhatsApp.",
+    err_not_for_sale: "Tickets are no longer on sale for this date.",
+    err_insufficient_stock: "Only {n} spots left for that date.",
+    err_insufficient_stock_none: "There are no spots left for that date. Try another one.",
+    err_server_error: "We couldn't create the booking. Please try again in a few minutes.",
   },
 } as const satisfies Record<Locale, Record<string, string>>;
 
@@ -235,6 +299,34 @@ function openBoldCheckout(
   checkout.open();
 }
 
+/** Indicativos más comunes para quien reserva; +57 por defecto. */
+const DIAL_CODES = ["57", "1", "34", "52", "54", "56", "51", "593", "58", "55", "44", "49", "33", "39"];
+/** Igual que MAX_PER_ORDER en src/pages/api/checkout.ts. */
+const MAX_PER_ORDER = 10;
+
+/** Fecha de hoy en Colombia (UTC-5) como YYYY-MM-DD, más `days`. */
+function bogotaDate(days = 0): string {
+  return new Date(Date.now() - 5 * 3_600_000 + days * 86_400_000).toISOString().slice(0, 10);
+}
+
+/**
+ * Categorías que se pueden comprar. Con una sola etiqueta base, las demás son
+ * escalas de volumen de esa misma entrada (General/Pareja): una categoría.
+ * Con varias (Preventa/General/Pareja, Adulto/Niño), una por etiqueta base y
+ * cada una con sus propias escalas. Es el mismo contrato que el servidor.
+ */
+function categoriesOf(prices: PriceTier[]): { label: string; tiers: PriceTier[] }[] {
+  const base = [...new Set(prices.filter((p) => (p.min_quantity ?? 1) === 1).map((p) => p.label))];
+  if (base.length <= 1) return prices.length ? [{ label: base[0] ?? prices[0].label, tiers: prices }] : [];
+  return base.map((label) => ({ label, tiers: prices.filter((p) => p.label === label) }));
+}
+
+function priceFor(tiers: PriceTier[], quantity: number): number {
+  const sorted = [...tiers].sort((a, b) => (b.min_quantity ?? 1) - (a.min_quantity ?? 1));
+  const tier = sorted.find((p) => quantity >= (p.min_quantity ?? 1));
+  return tier ? tier.amount : tiers[tiers.length - 1]?.amount ?? 0;
+}
+
 // ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
@@ -249,60 +341,39 @@ export default function BoldPaymentButton({
   onError,
 }: BoldPaymentButtonProps) {
   const tx: Texts = TEXTS[locale] ?? TEXTS.es;
-  const [phase, setPhase] = useState<"idle" | "loading" | "success" | "error">(
-    "idle",
-  );
+  // verifying: volviendo de Bold con ?bold-order-id (consulta D1). submitting: creando la orden.
+  const [phase, setPhase] = useState<"idle" | "verifying" | "submitting" | "success" | "error">("idle");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [customerData, setCustomerData] = useState<CustomerData>({
-    email: "",
-    fullName: "",
-  });
+  const [customerData, setCustomerData] = useState<CustomerData>({ email: "", fullName: "", dialCode: "57" });
+  const [emailTouched, setEmailTouched] = useState(false);
   const [boldReady, setBoldReady] = useState(false);
   const [selectedDate, setSelectedDate] = useState(fixedDate || "");
   const needsDatePicker = contentType === "pasadia" && !fixedDate;
+  const errorRef = useRef<HTMLDivElement>(null);
 
-  // FIX Bug 3: refs estabilizados para los callbacks del padre. Evitan que el
-  // useEffect de redirección se re-ejecute si el padre no memoriza los callbacks,
-  // lo que podría disparar onSuccess más de una vez.
   const onSuccessRef = useRef(onSuccess);
-  useEffect(() => {
-    onSuccessRef.current = onSuccess;
-  }, [onSuccess]);
-
+  useEffect(() => { onSuccessRef.current = onSuccess; }, [onSuccess]);
   const onErrorRef = useRef(onError);
-  useEffect(() => {
-    onErrorRef.current = onError;
-  }, [onError]);
+  useEffect(() => { onErrorRef.current = onError; }, [onError]);
 
-  // Contador único de personas
-  const [quantity, setQuantity] = useState(prices.length === 1 ? 1 : 0);
+  const categories = useMemo(() => categoriesOf(prices), [prices]);
+  const [quantities, setQuantities] = useState<Record<string, number>>(() =>
+    Object.fromEntries(categories.map((c) => [c.label, categories.length === 1 ? 1 : 0])),
+  );
+  const lines = categories.map((c) => {
+    const quantity = quantities[c.label] ?? 0;
+    const unit = priceFor(c.tiers, Math.max(1, quantity));
+    const baseAmount = c.tiers.find((p) => (p.min_quantity ?? 1) === 1)?.amount ?? unit;
+    const discountTier = c.tiers.find((p) => (p.min_quantity ?? 1) > 1 && p.amount < baseAmount);
+    return { ...c, quantity, unit, baseAmount, discountTier, subtotal: unit * quantity };
+  });
+  const totalQuantity = lines.reduce((n, l) => n + l.quantity, 0);
+  const totalAmount = lines.reduce((n, l) => n + l.subtotal, 0);
 
-  // Precio por persona según cantidad seleccionada (descuento por volumen)
-  const effectivePrice = useMemo(() => {
-    if (prices.length === 0) return 0;
-    // Ordenar por min_quantity descendente, elegir el primer precio donde quantity >= min_quantity
-    const sorted = [...prices].sort(
-      (a, b) => (b.min_quantity ?? 1) - (a.min_quantity ?? 1),
-    );
-    const tier = sorted.find((p) => quantity >= (p.min_quantity ?? 1));
-    return tier ? tier.amount : prices[prices.length - 1].amount;
-  }, [prices, quantity]);
-
-  const baseAmount = prices.length > 0 ? Math.min(...prices.map(p => p.min_quantity ?? 1)) : 1;
-  const basePrice = prices.find(p => (p.min_quantity ?? 1) === baseAmount)?.amount ?? effectivePrice;
-  const discountTier = prices.find(p => (p.min_quantity ?? 1) > 1 && p.amount < basePrice);
-  const hasVolumeDiscount = !!discountTier;
-  const discountApplied = hasVolumeDiscount && effectivePrice < basePrice;
-  const totalAmount = effectivePrice * quantity;
-  const priceLabel = prices[0]?.label ?? "";
-
-  // FIX Bug 5: minDate memoizado — new Date() en el cuerpo del componente
-  // producía una instancia diferente en cada render
-  const minDate = useMemo(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 1);
-    return d.toISOString().slice(0, 10);
-  }, []);
+  // Mínimo: mañana en hora de Colombia (antes se calculaba en UTC y después
+  // de las 7 p. m. saltaba un día). Máximo: un año, como el servidor.
+  const minDate = useMemo(() => bogotaDate(1), []);
+  const maxDate = useMemo(() => bogotaDate(365), []);
 
   // ------------------------------------------------------------------
   // 1. Load Bold script on mount
@@ -328,7 +399,7 @@ export default function BoldPaymentButton({
 
     const controller = new AbortController();
     let active = true;
-    setPhase("loading");
+    setPhase("verifying");
     void fetch(`/api/order-status?bold-order-id=${encodeURIComponent(boldOrderId)}`, {
       cache: "no-store",
       signal: controller.signal,
@@ -340,11 +411,10 @@ export default function BoldPaymentButton({
         if (result.status === "paid") {
           setPhase("success");
           onSuccessRef.current?.(boldOrderId);
-        } else if (result.status === "failed" || result.status === "refunded") {
+        } else if (result.status === "failed" || result.status === "refunded" || result.status === "expired") {
           setPhase("error");
           setErrorMsg(tx.paymentFailed);
         } else {
-          // Mantener la referencia y el polling en la página de resultados.
           const prefix = locale === "en" ? "/en" : "";
           window.location.assign(`${prefix}/pago/exito?bold-order-id=${encodeURIComponent(boldOrderId)}`);
         }
@@ -362,29 +432,38 @@ export default function BoldPaymentButton({
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // El error se anuncia y recibe el foco; el formulario queda como estaba.
+  useEffect(() => {
+    if (errorMsg && phase === "idle") errorRef.current?.focus();
+  }, [errorMsg, phase]);
+
+  /** Texto del error del servidor en el idioma de la página. */
+  const messageFor = (body: { code?: string; available?: number; max?: number }): string => {
+    if (body.code === "insufficient_stock") {
+      return (body.available ?? 0) > 0
+        ? tx.err_insufficient_stock.replace("{n}", String(body.available))
+        : tx.err_insufficient_stock_none;
+    }
+    if (body.code === "too_many") return tx.err_too_many.replace("{n}", String(body.max ?? MAX_PER_ORDER));
+    const key = `err_${body.code ?? "server_error"}` as keyof Texts;
+    return (tx[key] as string | undefined) ?? tx.err_server_error;
+  };
+
   // ------------------------------------------------------------------
-  // 3. Handle "Reservar ahora" click → API → BoldCheckout.open()
+  // 3. «Reservar ahora» → API → BoldCheckout.open()
   // ------------------------------------------------------------------
-  // FIX Bug 1: setPhase('idle') se mueve después de openBoldCheckout(); si
-  //            open() lanza, el catch captura el error sin resetear el estado
-  //            prematuramente.
-  // FIX Leg 2: la apertura del SDK fue delegada a openBoldCheckout().
   const handleReserve = useCallback(async () => {
-    if (phase === "loading") return;
+    if (phase === "submitting") return;
     if (!boldReady) {
       setErrorMsg(tx.notReady);
       return;
     }
-
-    if (needsDatePicker && selectedDate) {
-      const chosen = new Date(selectedDate);
-      if (isNaN(chosen.getTime())) {
-        setErrorMsg(tx.invalidDate);
-        return;
-      }
+    if (needsDatePicker && selectedDate && isNaN(new Date(selectedDate).getTime())) {
+      setErrorMsg(tx.invalidDate);
+      return;
     }
 
-    setPhase("loading");
+    setPhase("submitting");
     setErrorMsg(null);
 
     try {
@@ -395,63 +474,65 @@ export default function BoldPaymentButton({
           contentType,
           contentId,
           eventDate: selectedDate || undefined,
-          tickets: [{ label: priceLabel, quantity, amount: effectivePrice }],
+          tickets: lines.filter((l) => l.quantity > 0).map((l) => ({ label: l.label, quantity: l.quantity, amount: l.unit })),
           customerData,
+          locale,
         }),
       });
 
       if (!response.ok) {
-        const errBody = (await response
-          .json()
-          .catch(() => ({ error: tx.serverError }))) as {
-          error?: string;
-        };
-        throw new Error(errBody.error || `HTTP ${response.status}`);
+        const body = (await response.json().catch(() => ({}))) as { code?: string; available?: number; max?: number };
+        // Volver al formulario con lo escrito y el motivo, en el idioma de la página.
+        setPhase("idle");
+        setErrorMsg(messageFor(body));
+        return;
       }
 
       const payload = (await response.json()) as CheckoutPayload;
-
       openBoldCheckout(payload, customerData, tx.boldUnavailable);
       // Umami: embudo de conversión (checkout → pago-aprobado en /pago/exito). Nunca bloquea el pago.
       try {
         (window as unknown as { umami?: { track(e: string, d?: Record<string, unknown>): void } })
           .umami?.track("checkout", { tipo: contentType, contenido: contentId, monto: payload.amount });
       } catch { /* analítica opcional */ }
-
       setPhase("idle");
     } catch (err) {
-      const message = err instanceof Error ? err.message : tx.unexpectedError;
-      setPhase("error");
-      setErrorMsg(message);
-      onErrorRef.current?.(err instanceof Error ? err : new Error(message));
+      setPhase("idle");
+      setErrorMsg(err instanceof Error && err.message === tx.boldUnavailable ? tx.boldUnavailable : tx.err_server_error);
+      onErrorRef.current?.(err instanceof Error ? err : new Error(tx.unexpectedError));
     }
-  }, [
-    contentType,
-    contentId,
-    priceLabel,
-    quantity,
-    effectivePrice,
-    customerData,
-    selectedDate,
-    phase,
-    boldReady,
-    needsDatePicker,
-    tx,
-  ]);
+  }, [contentType, contentId, lines, customerData, selectedDate, phase, boldReady, needsDatePicker, tx, locale]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const canSubmit =
-    isValidEmail(customerData.email) &&
-    customerData.fullName.trim().length > 0 &&
-    quantity > 0 &&
-    (!needsDatePicker || !!selectedDate);
+  const emailOk = isValidEmail(customerData.email);
+  const missing = [
+    needsDatePicker && !selectedDate ? tx.missingDate : null,
+    totalQuantity === 0 ? tx.missingPeople : null,
+    !emailOk ? tx.missingEmail : null,
+    !customerData.fullName.trim() ? tx.missingName : null,
+  ].filter(Boolean) as string[];
+  const canSubmit = boldReady && missing.length === 0 && phase !== "submitting";
+
+  const setQuantity = (label: string, next: number) =>
+    setQuantities((q) => {
+      const others = totalQuantity - (q[label] ?? 0);
+      return { ...q, [label]: Math.max(0, Math.min(next, MAX_PER_ORDER - others)) };
+    });
 
   // ==================================================================
   // Render
   // ==================================================================
 
+  if (categories.length === 0) {
+    return (
+      <div className="rounded-xl bg-sacred-sand/60 border border-near-black/10 p-4 text-center" role="status">
+        <p className="text-near-black font-semibold">{tx.notForSale}</p>
+      </div>
+    );
+  }
+
   if (phase === "success") {
     return (
-      <div className="rounded-xl bg-forest/10 border border-forest/20 p-4 text-center">
+      <div className="rounded-xl bg-forest/10 border border-forest/20 p-4 text-center" role="status">
         <p className="text-forest-deep font-semibold">{tx.successTitle}</p>
         <p className="text-forest-deep text-sm mt-1">{tx.successMessage}</p>
       </div>
@@ -459,192 +540,206 @@ export default function BoldPaymentButton({
   }
 
   if (phase === "error") {
+    // Solo al volver de Bold con un pago fallido: no hay formulario que conservar.
     return (
       <div className="space-y-3">
-        <div className="rounded-xl bg-rausch/10 border border-rausch/20 p-4 text-center">
+        <div className="rounded-xl bg-rausch/10 border border-rausch/20 p-4 text-center" role="alert">
           <p className="text-rausch font-semibold">{tx.errorTitle}</p>
-          <p className="text-rausch/80 text-sm mt-1">
-            {errorMsg || tx.errorFallback}
-          </p>
+          <p className="text-near-black text-sm mt-1">{errorMsg || tx.errorFallback}</p>
         </div>
-        <button
-          onClick={() => {
-            setPhase("idle");
-            setErrorMsg(null);
-          }}
-          className="btn btn-outline btn-block"
-        >
+        <button onClick={() => { setPhase("idle"); setErrorMsg(null); }} className="btn btn-outline btn-block">
           {tx.retry}
         </button>
       </div>
     );
   }
 
-  if (phase === "loading") {
+  if (phase === "verifying") {
     return (
-      <div className="flex items-center justify-center gap-3 rounded-lg bg-sacred-sand/50 px-4 py-3">
-        <svg
-          className="h-5 w-5 animate-spin text-near-black"
-          xmlns="http://www.w3.org/2000/svg"
-          fill="none"
-          viewBox="0 0 24 24"
-        >
-          <circle
-            className="opacity-25"
-            cx="12"
-            cy="12"
-            r="10"
-            stroke="currentColor"
-            strokeWidth="4"
-          />
-          <path
-            className="opacity-75"
-            fill="currentColor"
-            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-          />
-        </svg>
-        <span className="text-sm font-medium text-near-black">
-          {tx.checking}
-        </span>
+      <div className="flex items-center justify-center gap-3 rounded-lg bg-sacred-sand/50 px-4 py-3" role="status">
+        <Spinner />
+        <span className="text-sm font-medium text-near-black">{tx.checking}</span>
       </div>
     );
   }
 
-  // ------------------------------------------------------------------
-  // Idle state: ticket selector + customer form + "Reservar ahora"
-  // FIX Perf 1: JSX unificado — un solo bloque de tickets para ambos casos
-  // (prices.length === 1 y prices.length > 1). Elimina ~30 líneas duplicadas.
-  // ------------------------------------------------------------------
+  const busy = phase === "submitting";
+  const field =
+    "w-full rounded-lg border border-near-black/15 bg-white px-3 py-2.5 text-base text-near-black placeholder:text-secondary-gray focus:border-forest-dark focus:outline-none focus:ring-2 focus:ring-forest-dark/20 disabled:opacity-60";
+  const labelCls = "block text-sm font-semibold text-near-black";
+  const req = <span className="text-rausch" aria-hidden="true"> *</span>;
+
   return (
     <div className="space-y-4">
-      {/* Date Picker — pasadias only */}
       {needsDatePicker && (
-        <div className="space-y-1">
-          <label
-            htmlFor="bold-selected-date"
-            className="text-sm font-semibold text-near-black font-display tracking-tightest"
-          >
-            {tx.chooseDate}
+        <div className="space-y-1.5">
+          <label htmlFor="bold-selected-date" className={labelCls}>
+            {tx.chooseDate}{req}
           </label>
           <input
             id="bold-selected-date"
             type="date"
             min={minDate}
+            max={maxDate}
+            required
+            disabled={busy}
             value={selectedDate}
             onChange={(e) => setSelectedDate(e.target.value)}
-            className="w-full rounded-md border border-sacred-sand px-3 py-2 text-sm focus:border-forest-dark focus:outline-none focus:ring-2 focus:ring-forest-dark/20"
+            className={field}
           />
         </div>
       )}
 
-      {/* Person Counter */}
-      <div className="space-y-2">
-        <h4 className="text-sm font-semibold text-near-black font-display tracking-tightest">
-          {tx.people}
-        </h4>
-        <div className="flex items-center justify-between rounded-xl border border-sacred-sand bg-lotus-white px-3 py-3">
-          <div className="flex-1">
-            <p className="text-sm font-medium text-near-black">
-              {quantity > 0
-                ? tx.perPerson.replace("{price}", formatCOP(effectivePrice, locale))
-                : tx.selectQuantity}
-            </p>
-            {hasVolumeDiscount && quantity > 0 && (
-              <p className="text-xs text-forest-deep mt-0.5">
-                {discountApplied
-                  ? tx.discountApplied
-                  : tx.buyForDiscount.replace(
-                      "{n}",
-                      String(discountTier?.min_quantity ?? 2),
-                    )}
-              </p>
-            )}
-          </div>
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              aria-label={tx.decrease}
-              onClick={() => setQuantity((q) => Math.max(0, q - 1))}
-              disabled={quantity === 0}
-              className="flex h-7 w-7 items-center justify-center rounded-full border border-sacred-sand text-sm font-medium text-near-black transition-colors hover:bg-sacred-sand/50 disabled:cursor-not-allowed disabled:opacity-30"
-            >
-              −
-            </button>
-            <span className="w-8 text-center text-base font-bold tabular-nums">
-              {quantity}
-            </span>
-            <button
-              type="button"
-              aria-label={tx.increase}
-              onClick={() => setQuantity((q) => q + 1)}
-              className="flex h-7 w-7 items-center justify-center rounded-full border border-sacred-sand text-sm font-medium text-near-black transition-colors hover:bg-sacred-sand/50"
-            >
-              +
-            </button>
-          </div>
-        </div>
-      </div>
+      {/* Personas: una fila por categoría (General con descuento por volumen, o Preventa/General/Pareja) */}
+      <fieldset className="space-y-2" disabled={busy}>
+        <legend className={`${labelCls} mb-2`}>{tx.people}</legend>
+        {lines.map((l) => {
+          const id = `bold-qty-${l.label.replace(/\W+/g, "-")}`;
+          return (
+            <div key={l.label} className="flex items-center justify-between gap-3 rounded-xl border border-near-black/10 bg-lotus-white px-3 py-2.5">
+              <div className="flex-1 min-w-0">
+                {categories.length > 1 && <p className="text-sm font-semibold text-near-black">{l.label}</p>}
+                <p className="text-sm text-near-black">{tx.perPerson.replace("{price}", formatCOP(l.unit, locale))}</p>
+                {l.discountTier && l.quantity > 0 && (
+                  <p className="text-xs text-forest-deep mt-0.5">
+                    {l.unit < l.baseAmount
+                      ? tx.discountApplied
+                      : tx.buyForDiscount.replace("{n}", String(l.discountTier.min_quantity ?? 2))}
+                  </p>
+                )}
+              </div>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  aria-label={`${tx.decrease}${categories.length > 1 ? ` (${l.label})` : ""}`}
+                  aria-controls={id}
+                  onClick={() => setQuantity(l.label, l.quantity - 1)}
+                  disabled={l.quantity === 0}
+                  className="flex h-11 w-11 items-center justify-center rounded-full border border-near-black/15 text-lg font-medium text-near-black transition-colors hover:bg-sacred-sand/50 disabled:cursor-not-allowed disabled:opacity-30"
+                >
+                  −
+                </button>
+                <output id={id} aria-live="polite" className="w-8 text-center text-base font-bold tabular-nums">
+                  {l.quantity}
+                </output>
+                <button
+                  type="button"
+                  aria-label={`${tx.increase}${categories.length > 1 ? ` (${l.label})` : ""}`}
+                  aria-controls={id}
+                  onClick={() => setQuantity(l.label, l.quantity + 1)}
+                  disabled={totalQuantity >= MAX_PER_ORDER}
+                  className="flex h-11 w-11 items-center justify-center rounded-full border border-near-black/15 text-lg font-medium text-near-black transition-colors hover:bg-sacred-sand/50 disabled:cursor-not-allowed disabled:opacity-30"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+          );
+        })}
+        {totalQuantity >= MAX_PER_ORDER && (
+          <p className="text-xs text-secondary-gray">{tx.maxPerOrder.replace("{n}", String(MAX_PER_ORDER))}</p>
+        )}
+      </fieldset>
 
-      {/* Running Total */}
       {totalAmount > 0 && (
-        <div className="flex items-center justify-between border-t border-sacred-sand pt-2">
+        <div className="flex items-center justify-between border-t border-near-black/10 pt-2">
           <span className="text-sm font-medium text-near-black">{tx.total}</span>
-          <span className="text-lg font-bold text-near-black">
-            {formatCOP(totalAmount, locale)}
-          </span>
+          <span className="text-lg font-bold text-near-black">{formatCOP(totalAmount, locale)}</span>
         </div>
       )}
 
-      {/* Customer Form */}
-      <div className="space-y-3 rounded-lg border border-sacred-sand bg-lotus-white p-4">
-        <h4 className="text-sm font-semibold text-near-black font-display tracking-tightest">{tx.yourDetails}</h4>
-        <input
-          type="email"
-          placeholder={tx.emailPlaceholder}
-          aria-label={tx.emailPlaceholder}
-          required
-          value={customerData.email}
-          onChange={(e) =>
-            setCustomerData((prev) => ({ ...prev, email: e.target.value }))
-          }
-          className="w-full rounded-md border border-sacred-sand px-3 py-2 text-sm focus:border-forest-dark focus:outline-none focus:ring-2 focus:ring-forest-dark/20"
-        />
-        <input
-          type="text"
-          placeholder={tx.namePlaceholder}
-          aria-label={tx.namePlaceholder}
-          required
-          value={customerData.fullName}
-          onChange={(e) =>
-            setCustomerData((prev) => ({ ...prev, fullName: e.target.value }))
-          }
-          className="w-full rounded-md border border-sacred-sand px-3 py-2 text-sm focus:border-forest-dark focus:outline-none focus:ring-2 focus:ring-forest-dark/20"
-        />
-        <input
-          type="tel"
-          placeholder={tx.phonePlaceholder}
-          aria-label={tx.phonePlaceholder}
-          value={customerData.phone || ""}
-          onChange={(e) =>
-            setCustomerData((prev) => ({ ...prev, phone: e.target.value }))
-          }
-          className="w-full rounded-md border border-sacred-sand px-3 py-2 text-sm focus:border-forest-dark focus:outline-none focus:ring-2 focus:ring-forest-dark/20"
-        />
-        {errorMsg && <p className="text-xs text-rausch">{errorMsg}</p>}
+      {/* Datos de quien reserva */}
+      <fieldset className="space-y-3 rounded-lg border border-near-black/10 bg-lotus-white p-4" disabled={busy}>
+        <legend className="px-1 text-sm font-semibold text-near-black">{tx.yourDetails}</legend>
+        <div className="space-y-1.5">
+          <label htmlFor="bold-email" className={labelCls}>{tx.emailLabel}{req}</label>
+          <input
+            id="bold-email"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            required
+            maxLength={254}
+            value={customerData.email}
+            aria-invalid={emailTouched && !!customerData.email && !emailOk}
+            aria-describedby={emailTouched && customerData.email && !emailOk ? "bold-email-error" : undefined}
+            onBlur={() => setEmailTouched(true)}
+            onChange={(e) => setCustomerData((prev) => ({ ...prev, email: e.target.value }))}
+            className={field}
+          />
+          {emailTouched && customerData.email && !emailOk && (
+            <p id="bold-email-error" className="text-sm text-red-700">{tx.invalidEmailInline}</p>
+          )}
+        </div>
+        <div className="space-y-1.5">
+          <label htmlFor="bold-name" className={labelCls}>{tx.nameLabel}{req}</label>
+          <input
+            id="bold-name"
+            type="text"
+            autoComplete="name"
+            required
+            maxLength={120}
+            value={customerData.fullName}
+            onChange={(e) => setCustomerData((prev) => ({ ...prev, fullName: e.target.value }))}
+            className={field}
+          />
+        </div>
+        <div className="space-y-1.5">
+          <label htmlFor="bold-phone" className={labelCls}>{tx.phoneLabel}</label>
+          <div className="flex gap-2">
+            <select
+              aria-label={tx.dialCodeLabel}
+              autoComplete="tel-country-code"
+              value={customerData.dialCode}
+              onChange={(e) => setCustomerData((prev) => ({ ...prev, dialCode: e.target.value }))}
+              className="rounded-lg border border-near-black/15 bg-white px-2 py-2.5 text-base text-near-black focus:border-forest-dark focus:outline-none focus:ring-2 focus:ring-forest-dark/20"
+            >
+              {DIAL_CODES.map((c) => <option key={c} value={c}>+{c}</option>)}
+            </select>
+            <input
+              id="bold-phone"
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel-national"
+              maxLength={20}
+              value={customerData.phone || ""}
+              onChange={(e) => setCustomerData((prev) => ({ ...prev, phone: e.target.value }))}
+              className={field}
+            />
+          </div>
+        </div>
+
+        {errorMsg && (
+          <div ref={errorRef} tabIndex={-1} role="alert" className="rounded-lg border border-rausch/25 bg-rausch/10 px-3 py-2.5 text-sm text-near-black">
+            {errorMsg}
+          </div>
+        )}
+
         <button
           onClick={handleReserve}
           disabled={!canSubmit}
+          aria-describedby={missing.length ? "bold-missing" : undefined}
           className="btn btn-block"
         >
-          {!boldReady
-            ? tx.loadingGateway
-            : needsDatePicker && !selectedDate
-              ? tx.pickDate
-              : quantity === 0
-                ? tx.selectOnePerson
-                : tx.reserveNow}
+          {busy ? (
+            <span className="inline-flex items-center gap-2"><Spinner /> {tx.checking}</span>
+          ) : !boldReady ? tx.loadingGateway : tx.reserveNow}
         </button>
-      </div>
+        {boldReady && !busy && missing.length > 0 && (
+          <p id="bold-missing" className="text-sm text-secondary-gray" aria-live="polite">
+            {tx.missingIntro} {missing.join(", ")}.
+          </p>
+        )}
+      </fieldset>
     </div>
+  );
+}
+
+function Spinner() {
+  return (
+    <svg className="h-5 w-5 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+    </svg>
   );
 }

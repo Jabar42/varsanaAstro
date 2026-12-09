@@ -15,7 +15,9 @@ const schema = readFileSync(new URL('../db/schema.sql', import.meta.url), 'utf8'
 const realContent = (path: string) => {
   const text = readFileSync(new URL(`../src/content/${path}.mdoc`, import.meta.url), 'utf8');
   const data = parse(text.split('---')[1]);
-  if (data.event_start) data.event_start = new Date(data.event_start);
+  // Los eventos reales ya pasaron: el checkout ahora rechaza eventos pasados, así que la prueba los mueve a 2027.
+  if (data.event_start) data.event_start = new Date('2027-03-01T15:00:00Z');
+  for (const price of data.prices ?? []) if (price.deadline) price.deadline = '2027-02-01';
   return data;
 };
 const base = { title: 'Fixture', stock_max: 10, prices: [{ label: 'Adulto', amount: 50000 }] };
@@ -54,7 +56,7 @@ test('checkout regression: actual handler and atomic D1 SQL', async t => {
     };
     const send = async (tickets: unknown = [{ label: 'Adulto', quantity: 2 }], contentType = 'pasadia') => {
       const response: Response = await post({ request: new Request('https://fixture.invalid/api/checkout', {
-        method: 'POST', body: JSON.stringify({ contentType, contentId: 'fixture', eventDate: '2027-01-10',
+        method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://varsana.com' }, body: JSON.stringify({ contentType, contentId: 'fixture', eventDate: '2027-01-10',
           tickets, customerData: { email: 'fixture@example.invalid', fullName: 'Fixture' } }),
       }) });
       return { status: response.status, payload: await response.json() as any };
@@ -230,12 +232,57 @@ test('checkout regression: actual handler and atomic D1 SQL', async t => {
     await t.test('customer phone is stored with its dial code and sanitized', async () => {
       await reset();
       const response: Response = await post({ request: new Request('https://fixture.invalid/api/checkout', {
-        method: 'POST', body: JSON.stringify({ contentType: 'pasadia', contentId: 'fixture', eventDate: '2027-01-10',
+        method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://varsana.com' }, body: JSON.stringify({ contentType: 'pasadia', contentId: 'fixture', eventDate: '2027-01-10',
           tickets: [{ label: 'Adulto', quantity: 1 }],
           customerData: { email: 'fixture@example.invalid', fullName: 'Fixture', phone: '300 123-4567<script>', dialCode: '+57' } }),
       }) });
       assert.equal(response.status, 200);
       assert.equal((await state()).orders[0].customer_phone, '+57 3001234567');
+    });
+    await t.test('expired presale, past events and past pasadía dates are refused without touching D1', async () => {
+      const retiro = realContent('events/retiro-yoga-fin-de-semana');
+      await reset({ ...retiro, prices: retiro.prices.map((p: any) => (p.label === 'Preventa' ? { ...p, deadline: '2026-01-01' } : p)) });
+      let r = await send([{ label: 'Preventa', quantity: 1 }], 'event');
+      assert.equal(r.status, 409); assert.equal(r.payload.code, 'presale_ended');
+      assert.equal((await send([{ label: 'General', quantity: 1 }], 'event')).status, 200);
+      await reset({ ...retiro, event_start: new Date('2026-01-10T15:00:00Z') });
+      r = await send([{ label: 'General', quantity: 1 }], 'event');
+      assert.equal(r.status, 400); assert.equal(r.payload.code, 'event_past');
+      await reset();
+      for (const [date, code] of [['2020-01-01', 'past_date'], ['2099-01-01', 'date_too_far']]) {
+        const res: Response = await post({ request: new Request('https://fixture.invalid/api/checkout', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://varsana.com' },
+          body: JSON.stringify({ contentType: 'pasadia', contentId: 'fixture', eventDate: date, tickets: [{ label: 'Adulto', quantity: 1 }],
+            customerData: { email: 'fixture@example.invalid', fullName: 'Fixture' } }) }) });
+        assert.equal(res.status, 400); assert.equal(((await res.json()) as any).code, code);
+      }
+      assert.deepEqual((await state()).orders, []);
+    });
+    await t.test('one request cannot hold more than MAX_PER_ORDER seats; invalid email refused', async () => {
+      await reset({ ...base, stock_max: 50 } as any);
+      const r = await send([{ label: 'Adulto', quantity: 11 }]);
+      assert.equal(r.status, 400); assert.equal(r.payload.code, 'too_many');
+      const res: Response = await post({ request: new Request('https://fixture.invalid/api/checkout', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://varsana.com' },
+        body: JSON.stringify({ contentType: 'pasadia', contentId: 'fixture', eventDate: '2027-01-10', tickets: [{ label: 'Adulto', quantity: 1 }],
+          customerData: { email: 'no-es-correo', fullName: 'Fixture' } }) }) });
+      assert.equal(((await res.json()) as any).code, 'invalid_email');
+      assert.deepEqual((await state()).orders, []);
+    });
+    await t.test('requests from other sites or without JSON are refused before any work', async () => {
+      await reset();
+      for (const headers of [{ 'Content-Type': 'application/json', Origin: 'https://evil.example' }, { 'Content-Type': 'application/json' }, { 'Content-Type': 'text/plain', Origin: 'https://varsana.com' }] as Record<string, string>[]) {
+        const res: Response = await post({ request: new Request('https://fixture.invalid/api/checkout', {
+          method: 'POST', headers, body: JSON.stringify({ contentType: 'pasadia', contentId: 'fixture', eventDate: '2027-01-10',
+            tickets: [{ label: 'Adulto', quantity: 1 }], customerData: { email: 'fixture@example.invalid', fullName: 'Fixture' } }) }) });
+        assert.ok([403, 415].includes(res.status), JSON.stringify(headers));
+      }
+      assert.deepEqual(await state(), { orders: [], inventory: [] });
+    });
+    await t.test('insufficient stock answers with a code and the seats left', async () => {
+      await reset({ ...base, stock_max: 3 } as any);
+      const r = await send([{ label: 'Adulto', quantity: 4 }]);
+      assert.equal(r.status, 409); assert.equal(r.payload.code, 'insufficient_stock'); assert.equal(r.payload.available, 3);
     });
   } finally { await mf.dispose(); }
 });

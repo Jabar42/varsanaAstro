@@ -38,7 +38,7 @@ test('respeta los límites de la tarea del CRM', () => {
 
 test('el POST avisa a Telegram y a Opsroom sin que un fallo bloquee al otro', () => {
   const api = read('src/pages/api/change-requests.ts');
-  assert.match(api, /Promise\.allSettled\(\[\s*notifyTelegram\([\s\S]*postToOpsroomFlow\('SOLICITUDES', \{ \.\.\.buildOpsroomTask/);
+  assert.match(api, /Promise\.allSettled\(\[\s*sendTelegramMessage\([\s\S]*postToOpsroomFlow\('SOLICITUDES', \{ \.\.\.buildOpsroomTask/);
   assert.match(read('src/lib/opsroom.ts'), /'x-flujo-clave': key/);
 });
 

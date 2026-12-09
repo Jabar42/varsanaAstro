@@ -7,10 +7,11 @@
  *
  * - Solicitudes de cambio: OPSROOM_SOLICITUDES_URL + OPSROOM_SOLICITUDES_CLAVE
  * - Ventas y revisiones de Bold: OPSROOM_VENTAS_URL + OPSROOM_VENTAS_CLAVE
+ * - Mensajes del formulario de contacto: OPSROOM_CONTACTOS_URL + OPSROOM_CONTACTOS_CLAVE
  */
 import { env } from 'cloudflare:workers';
 
-export type OpsroomFlow = 'SOLICITUDES' | 'VENTAS';
+export type OpsroomFlow = 'SOLICITUDES' | 'VENTAS' | 'CONTACTOS';
 
 export async function postToOpsroomFlow(
   flow: OpsroomFlow,
@@ -103,5 +104,28 @@ export function buildReviewTask(boldOrderId: string, motivo: string, detalle: Re
       '',
       'Qué hacer: buscar la transacción en el panel de Bold y la orden en D1. Si el cliente pagó y ya no hay cupo, contactarlo y decidir reubicación o devolución.',
     ].join('\n').slice(0, 8000),
+  };
+}
+
+/** Mensaje del formulario de contacto: tarea para responder y lead NUEVO (WEB) si el correo no existe. */
+export function buildContactTask(c: { nombre: string; email: string; mensaje: string; locale: string; pagina?: string }) {
+  const cuerpo = [
+    `Mensaje del formulario de contacto del sitio (${c.locale === 'en' ? 'página en inglés' : 'página en español'}).`,
+    '',
+    `Nombre: ${c.nombre}`,
+    `Correo: ${c.email}`,
+    c.pagina ? `Desde: ${c.pagina}` : '',
+    '',
+    c.mensaje,
+    '',
+    `Responder a ${c.email}${c.locale === 'en' ? ' (en inglés)' : ''}.`,
+  ].filter((l, i, a) => l !== '' || a[i - 1] !== '').join('\n').slice(0, 8000);
+  return {
+    tipo: 'contacto',
+    titulo: `Contacto web · ${c.nombre}`.slice(0, 300),
+    cuerpo,
+    nombre: c.nombre.slice(0, 120),
+    correo: c.email.slice(0, 160),
+    telefono: '',
   };
 }

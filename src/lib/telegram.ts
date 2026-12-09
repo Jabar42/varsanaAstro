@@ -50,7 +50,7 @@ export async function sendTelegramMessage(text: string): Promise<void> {
   }
 }
 
-function escapeHTML(value: string): string {
+export function escapeHTML(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
