@@ -85,8 +85,13 @@ const alternateEn = new URL(localizePath('en', Astro.originPathname), site).href
     <ChatWidget
       hermesUrl={hermesWsUrl}
       brandName="Varsana"
-      brandSubtitle="Asistente virtual"
-      welcomeMessage="🙏 ¡Bienvenida a Varsana Eco Yoga Aldea! Soy Ananda, tu asistente virtual. ¿En qué puedo ayudarte?"
+      brandSubtitle={locale === 'en' ? 'Virtual assistant' : 'Asistente virtual'}
+      welcomeMessage={locale === 'en'
+        ? '🙏 Welcome to Varsana Eco Yoga Village! I am Ananda, your virtual assistant. How can I help you?'
+        : '🙏 ¡Bienvenida a Varsana Eco Yoga Aldea! Soy Ananda, tu asistente virtual. ¿En qué puedo ayudarte?'}
+      awayMessage={locale === 'en'
+        ? 'Thank you for writing. We passed your message to the team and they will answer right here as soon as they can.'
+        : 'Gracias por escribir. Le pasamos tu mensaje al equipo y te responderán aquí mismo en cuanto puedan.'}
       client:load />
 
     <script>

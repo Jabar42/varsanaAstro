@@ -16,7 +16,7 @@ import { parse } from 'yaml';
 import { es as hospedaje } from '../src/i18n/dictionaries/hospedajePage';
 import { es as contacto } from '../src/i18n/dictionaries/contactoPage';
 
-const SITE = 'https://varsana-co.iaforchange.workers.dev';
+const SITE = 'https://varsana.com';
 const root = new URL('../src/content/', import.meta.url);
 
 type Entry = { slug: string; data: Record<string, any>; text: string };

@@ -25,9 +25,9 @@ export const POST: APIRoute = async ({ request }) => {
     });
   }
 
-  // Mantener la redirección en el sitio actual, incluso si queda un valor
-  // antiguo en PUBLIC_SITE_URL. Nunca enviar reservas al WordPress anterior.
-  const siteUrl = 'https://varsana-co.iaforchange.workers.dev';
+  // Dominio público: varsana.com sirve este Worker desde dic-2026 (el WordPress
+  // anterior ya no existe ahí). Fijo, no desde PUBLIC_SITE_URL ni del request.
+  const siteUrl = 'https://varsana.com';
 
   // ------------------------------------------------------------------
   // 1. Parse & validate request body

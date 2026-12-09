@@ -76,7 +76,7 @@ test('checkout signs real server total with an opaque reference within Bold limi
 
 test('obsolete site binding cannot redirect customers to the old site', async () => {
   const result = await checkout({ PUBLIC_SITE_URL: 'https://obsolete.example.invalid' });
-  assert.equal(result.payload.redirectionUrl, 'https://varsana-co.iaforchange.workers.dev/pago/exito');
+  assert.equal(result.payload.redirectionUrl, 'https://varsana.com/pago/exito');
 });
 
 test('test checkout still requires the test secret for integrity hash', async () => {

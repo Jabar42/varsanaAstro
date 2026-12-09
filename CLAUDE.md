@@ -26,7 +26,7 @@ El layout usa `<ClientRouter />`: los `<script>` de componentes se ejecutan **un
 
 ## Arquitectura
 
-Astro 6 en **modo SSR** (`output: 'server'`), desplegado en **Cloudflare Workers** via `@astrojs/cloudflare`. Worker name: `varsana-co`.
+Astro 6 en **modo SSR** (`output: 'server'`), desplegado en **Cloudflare Workers** via `@astrojs/cloudflare`. Worker name: `varsana-co`. **Dominio público: `https://varsana.com`** (y `www.varsana.com`), que sirve este Worker; `varsana-co.iaforchange.workers.dev` es la URL directa del Worker y sigue funcionando. `varsana.co` es otro negocio.
 
 **Ramas activas:**
 - `main` — producción (Cloudflare Workers)
@@ -76,7 +76,7 @@ Bucket `varsana-images` con binding `VARSANA_IMAGES`. La API `/api/images/[...ke
 
 ### Widget de Chat
 
-El sitio usa `@tp3/chat-widget` (v0.2.5, npm) en `src/layouts/Layout.astro`, conectado a `PUBLIC_HERMES_WS_URL` = `wss://varsana.controlresearchai.com/e/varsana/chatweb`: el plugin `chatweb` del espacio `varsana` de Opsroom. Responde el agente de Atención de ese espacio (canal `web`); si no puede, la conversación pasa al equipo en Conversaciones. Orígenes autorizados en chatweb: `https://varsana.com`, `https://www.varsana.com` y `https://varsana-co.iaforchange.workers.dev`. Un dominio nuevo del sitio hay que autorizarlo allí (máx. 10, sin ruta); si no, el chat muestra error. `varsana.com` sirve este mismo Worker.
+El sitio usa `@tp3/chat-widget` 0.5.0 (tarball del release de GitHub `Jabar42/chat-widget`: npm sigue en 0.2.5 hasta configurar el trusted publisher; 0.5.0 reanuda la sesión de Opsroom con `history` y muestra `awayMessage`) en `src/layouts/Layout.astro`, conectado a `PUBLIC_HERMES_WS_URL` = `wss://varsana.controlresearchai.com/e/varsana/chatweb`: el plugin `chatweb` del espacio `varsana` de Opsroom. Responde el agente de Atención de ese espacio (canal `web`); si no puede, la conversación pasa al equipo en Conversaciones. Orígenes autorizados en chatweb: `https://varsana.com`, `https://www.varsana.com` y `https://varsana-co.iaforchange.workers.dev`. Un dominio nuevo del sitio hay que autorizarlo allí (máx. 10, sin ruta); si no, el chat muestra error. `varsana.com` sirve este mismo Worker.
 
 ### Solicitudes de cambio → Opsroom
 
@@ -88,7 +88,7 @@ El sitio usa `@tp3/chat-widget` (v0.2.5, npm) en `src/layouts/Layout.astro`, con
 BOLD_API_KEY            # Bold public key (secret)
 BOLD_SECRET_KEY         # Bold secret key (secret, para HMAC)
 BOLD_ENVIRONMENT        # production (default) o test explícito; no inferir de ENVIRONMENT
-PUBLIC_SITE_URL         # URL canónica (varsana-co.iaforchange.workers.dev)
+PUBLIC_SITE_URL         # Sin uso en el código; el dominio público fijo es https://varsana.com (checkout.ts)
 RESEND_API_KEY          # Resend para emails transaccionales (secret)
 RESEND_FROM_EMAIL       # Email remitente
 TELEGRAM_BOT_TOKEN      # Notificaciones admin (secret)
