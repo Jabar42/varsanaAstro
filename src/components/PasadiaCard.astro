@@ -1,6 +1,7 @@
 ---
 import { getLocale, localizePath, useTranslations } from '@/src/i18n/utils';
 import { getCurrentPrice } from '@/src/lib/pasadias';
+import { displayPriceLabel } from '@/src/i18n/price-labels';
 import { Clock, MapPin } from 'lucide-react';
 
 const locale = getLocale(Astro);
@@ -42,7 +43,7 @@ const numberLocale = locale === 'en' ? 'en-US' : 'es-CO';
     />
     {currentPrice?.label && currentPrice.label !== 'General' && (
       <div class="absolute top-4 left-4 bg-lotus-white px-3 py-1 rounded-full text-xs font-bold text-forest-deep">
-        {currentPrice.label}
+        {displayPriceLabel(currentPrice.label, locale)}
       </div>
     )}
   </div>
@@ -72,7 +73,7 @@ const numberLocale = locale === 'en' ? 'en-US' : 'es-CO';
       <div class="flex items-center justify-between">
         <div>
           <p class="text-xs text-saffron-deep uppercase font-bold tracking-widest">
-            {currentPrice?.label || t('cards.price')}
+            {currentPrice?.label ? displayPriceLabel(currentPrice.label, locale) : t('cards.price')}
           </p>
           <p class="text-xl font-bold tracking-tightest">
             ${currentPrice?.amount.toLocaleString(numberLocale) || '0'}

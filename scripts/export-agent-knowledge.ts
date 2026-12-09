@@ -23,6 +23,8 @@ type Entry = { slug: string; data: Record<string, any>; text: string };
 
 function load(dir: string): Entry[] {
   const base = new URL(`${dir}/`, root);
+  // Solo los archivos de la raíz de la colección (español). Las traducciones
+  // viven en <colección>/en/ y no son fichas del agente.
   return readdirSync(base)
     .filter((f) => f.endsWith('.mdoc') || f.endsWith('.md'))
     .map((f) => {
@@ -30,7 +32,8 @@ function load(dir: string): Entry[] {
       const m = raw.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
       const data = m ? (parse(m[1]) ?? {}) : {};
       return { slug: f.replace(/\.mdoc?$/, ''), data, text: plain(m ? m[2] : raw) };
-    });
+    })
+    .filter((e) => (e.data.locale ?? 'es') === 'es');
 }
 
 function plain(html: string): string {

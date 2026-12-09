@@ -4,16 +4,14 @@ import Layout from '@/src/layouts/Layout.astro';
 import PageBanner from '@/src/components/PageBanner.astro';
 import SplitSection from '@/src/components/SplitSection.astro';
 import MemberCard from '@/src/components/MemberCard.astro';
-import { getCollection } from 'astro:content';
+import { getLocalizedCollection } from '@/src/lib/content-locale';
 import { useTranslations, getLocale, localizePath } from '@/src/i18n/utils';
 
 const locale = getLocale(Astro);
 const t = useTranslations(locale);
 const l = (p: string) => localizePath(locale, p);
 
-const allMembers = await getCollection('nosotros');
-const localeMembers = allMembers.filter(m => (m.data.locale ?? 'es') === locale);
-const sourceMembers = localeMembers.length > 0 ? localeMembers : allMembers.filter(m => (m.data.locale ?? 'es') === 'es');
+const sourceMembers = await getLocalizedCollection('nosotros', locale);
 const activeMembers = sourceMembers.filter(m => m.data.activo);
 const sortedMembers = activeMembers.sort((a, b) => a.data.orden - b.data.orden);
 ---

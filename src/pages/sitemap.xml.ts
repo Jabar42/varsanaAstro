@@ -4,7 +4,7 @@
  * ambos idiomas con hreflang alternates.
  */
 import type { APIRoute } from 'astro';
-import { getCollection } from 'astro:content';
+import { getSpanishCollection } from '@/src/lib/content-locale';
 import { localizePath, locales } from '@/src/i18n/utils';
 
 export const prerender = false;
@@ -43,11 +43,13 @@ export const GET: APIRoute = async ({ site }) => {
   const now = new Date();
 
   const [events, pasadias, blog, hospedaje, nosotros] = await Promise.all([
-    getCollection('events'),
-    getCollection('pasadias'),
-    getCollection('blog'),
-    getCollection('hospedaje'),
-    getCollection('nosotros'),
+    // Una URL por slug base: la versión /en sale de localizePath, no de las
+    // entradas en/<slug> (que comparten slug con la española).
+    getSpanishCollection('events'),
+    getSpanishCollection('pasadias'),
+    getSpanishCollection('blog'),
+    getSpanishCollection('hospedaje'),
+    getSpanishCollection('nosotros'),
   ]);
 
   const entries: { path: string; lastmod?: Date }[] = STATIC_PATHS.map((path) => ({ path }));

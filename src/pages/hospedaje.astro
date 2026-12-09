@@ -4,7 +4,7 @@ import { es as dict } from '@/src/i18n/dictionaries/hospedajePage';
 
 import Layout from '@/src/layouts/Layout.astro';
 import PageBanner from '@/src/components/PageBanner.astro';
-import { getCollection } from 'astro:content';
+import { baseSlug, getLocalizedCollection } from '@/src/lib/content-locale';
 
 const locale = getLocale(Astro);
 const t = useTranslations(locale);
@@ -25,13 +25,13 @@ function parsePrice(raw: string): number | null {
   return Number.isFinite(n) && n > 0 ? n : null;
 }
 
-const allHospedajes = await getCollection('hospedaje');
+const allHospedajes = await getLocalizedCollection('hospedaje', locale);
 const rooms = allHospedajes
   .sort((a, b) => a.data.orden - b.data.orden)
   .map((h) => {
     const price = parsePrice(h.data.valor_por_persona_noche);
     return {
-      slug: h.id,
+      slug: baseSlug(h),
       name: h.data.nombre,
       description: h.data.descripcion,
       image: h.data.fotos?.[0] ?? '/api/images/1785281965958-banner-habitaciones.webp',

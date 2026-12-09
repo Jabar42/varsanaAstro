@@ -1,5 +1,6 @@
 import type { APIRoute } from "astro";
-import { getCollection, type CollectionEntry } from "astro:content";
+import { type CollectionEntry } from "astro:content";
+import { getSpanishCollection } from "@/src/lib/content-locale";
 
 // ─── Constantes ────────────────────────────────────────────────────────────────
 
@@ -54,7 +55,8 @@ export const prerender = false;
 export const GET: APIRoute = async ({ request }) => {
   try {
     const slug = new URL(request.url).searchParams.get("slug");
-    const entries = (await getCollection("events")) as EventEntry[];
+    // Solo eventos en español: el agente y los pagos usan el slug base.
+    const entries = (await getSpanishCollection("events")) as EventEntry[];
     const now = new Date();
 
     const upcoming = entries

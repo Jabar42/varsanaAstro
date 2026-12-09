@@ -2,6 +2,7 @@
 import type { CollectionEntry } from 'astro:content';
 import { Instagram, Twitter, Linkedin, Facebook, Youtube, Mail, Phone, Globe } from 'lucide-react';
 import { getLocale, localizePath } from '@/src/i18n/utils';
+import { baseSlug } from '@/src/lib/content-locale';
 
 const locale = getLocale(Astro);
 const l = (p: string) => localizePath(locale, p);
@@ -35,7 +36,7 @@ const getSocialIcon = (platform: string) => {
 ---
 
 <article class="card group">
-  <a href={l(`/nosotros/${member.id}`)} class="card__link">
+  <a href={l(`/nosotros/${baseSlug(member)}`)} class="card__link">
     <div class="card__media shimmer">
       <img
         src={imagen}

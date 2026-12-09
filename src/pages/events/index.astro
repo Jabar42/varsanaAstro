@@ -4,6 +4,7 @@ import Layout from '@/src/layouts/Layout.astro';
 import PageBanner from '@/src/components/PageBanner.astro';
 import EventCard from '@/src/components/EventCard.astro';
 import { getUpcomingEvents } from '@/src/lib/events';
+import { baseSlug } from '@/src/lib/content-locale';
 import { useTranslations, getLocale, localizePath } from '@/src/i18n/utils';
 
 const locale = getLocale(Astro);
@@ -28,7 +29,7 @@ const upcomingEvents = await getUpcomingEvents(locale);
     {upcomingEvents.length > 0 ? (
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-12 py-16 md:py-24" data-reveal-group>
         {upcomingEvents.map((event) => (
-          <div><EventCard {...event.data} slug={event.id} /></div>
+          <div><EventCard {...event.data} slug={baseSlug(event)} /></div>
         ))}
       </div>
     ) : (

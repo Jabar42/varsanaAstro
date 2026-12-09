@@ -3,7 +3,7 @@ import { getAvailablePrices } from '@/src/lib/events';
 import { getLocale, useTranslations, localizePath, formatDate, formatCOP } from '@/src/i18n/utils';
 import Layout from '@/src/layouts/Layout.astro';
 import PageBanner from '@/src/components/PageBanner.astro';
-import { getCollection } from 'astro:content';
+import { baseSlug, getLocalizedCollection } from '@/src/lib/content-locale';
 import { Calendar, Users, Clock, ArrowRight } from 'lucide-react';
 import { es as expEs, en as expEn } from '@/src/i18n/dictionaries/experienciasPage';
 
@@ -13,12 +13,12 @@ const l = (path: string) => localizePath(locale, path);
 const dict = locale === 'en' ? expEn : expEs;
 
 // --- Hospedaje: primeras 3 habitaciones ---
-const allHospedajes = await getCollection('hospedaje');
+const allHospedajes = await getLocalizedCollection('hospedaje', locale);
 const hospedajes = allHospedajes
   .sort((a, b) => a.data.orden - b.data.orden)
   .slice(0, 3)
   .map((h) => ({
-    slug: h.id,
+    slug: baseSlug(h),
     name: h.data.nombre,
     description: h.data.descripcion,
     image: h.data.fotos?.[0] ?? '/api/images/1785281965958-banner-habitaciones.webp',
@@ -31,14 +31,14 @@ const hospedajes = allHospedajes
   }));
 
 // --- Eventos: próximos 3 ---
-const allEvents = await getCollection('events');
+const allEvents = await getLocalizedCollection('events', locale);
 const now = new Date();
 const eventos = allEvents
   .filter((e) => new Date(e.data.event_start) >= now)
   .sort((a, b) => new Date(a.data.event_start).getTime() - new Date(b.data.event_start).getTime())
   .slice(0, 3)
   .map((e) => ({
-    slug: e.id,
+    slug: baseSlug(e),
     title: e.data.title,
     image: e.data.image,
     date: e.data.event_start,
@@ -51,9 +51,9 @@ const eventos = allEvents
   }));
 
 // --- Pasadías: primeros 3 ---
-const allPasadias = await getCollection('pasadias');
+const allPasadias = await getLocalizedCollection('pasadias', locale);
 const pasadias = allPasadias.slice(0, 3).map((p) => ({
-  slug: p.id,
+  slug: baseSlug(p),
   title: p.data.title,
   description: p.data.description,
   image: p.data.image,

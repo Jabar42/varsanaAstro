@@ -6,7 +6,7 @@
  * - getAvailablePrices / getCurrentPrice: implementan la lógica de precios
  *   escalonados (early bird → regular) según deadlines.
  */
-import { getCollection } from 'astro:content';
+import { getLocalizedCollection } from '@/src/lib/content-locale';
 
 /**
  * Obtiene todos los eventos de la colección, filtra los pasados
@@ -14,14 +14,13 @@ import { getCollection } from 'astro:content';
  * Usa event_end si está disponible, o event_start como fecha final.
  */
 export async function getUpcomingEvents(locale = 'es') {
-  const allEvents = await getCollection('events');
   // Las fechas del contenido son días (medianoche UTC): se comparan como días
   // en hora de Colombia (UTC-5). Antes el evento desaparecía a las 7 p. m. del día anterior.
   const today = new Date(Date.now() - 5 * 3_600_000).toISOString().slice(0, 10);
 
-  // Filter by locale, falling back to Spanish content
-  const localeEvents = allEvents.filter(e => (e.data.locale ?? 'es') === locale);
-  const sourceEvents = localeEvents.length > 0 ? localeEvents : allEvents.filter(e => (e.data.locale ?? 'es') === 'es');
+  // Una entrada por evento: la traducción si existe, si no la española.
+  // Enlazar y pagar con baseSlug(event), nunca con event.id.
+  const sourceEvents = await getLocalizedCollection('events', locale);
 
   return sourceEvents
     .filter(event => {

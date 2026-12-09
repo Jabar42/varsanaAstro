@@ -1,7 +1,9 @@
 ---
 
 import Layout from '@/src/layouts/Layout.astro';
-import { getEntry, render } from 'astro:content';
+import { render } from 'astro:content';
+import { baseSlug, getLocalizedEntry } from '@/src/lib/content-locale';
+import { displayPriceLabel } from '@/src/i18n/price-labels';
 import { getCurrentPrice } from '@/src/lib/pasadias';
 import BoldPaymentButton from '@/src/components/BoldPaymentButton';
 import { Clock, MapPin, Check } from 'lucide-react';
@@ -11,7 +13,7 @@ const locale = getLocale(Astro);
 const t = useTranslations(locale);
 
 const { slug } = Astro.params;
-const pasadia = await getEntry('pasadias', slug!);
+const pasadia = await getLocalizedEntry('pasadias', slug, locale);
 if (!pasadia) return Astro.redirect('/404');
 
 const { title, description, image, prices, stock_max, duration, meeting_point, included_services, host_name, host_tagline, host_image } = pasadia.data;
@@ -121,7 +123,7 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site || 'https://varsana.
             </div>
             <div class="p-4">
               <p class="text-xs font-bold uppercase tracking-wide text-secondary-gray">{t('pasadias.ticketType')}</p>
-              <p class="text-sm mt-1 font-medium text-saffron-deep">{currentPrice?.label || t('pasadiaDetail.ticketGeneral')}</p>
+              <p class="text-sm mt-1 font-medium text-saffron-deep">{currentPrice?.label ? displayPriceLabel(currentPrice.label, locale) : t('pasadiaDetail.ticketGeneral')}</p>
             </div>
           </div>
 
@@ -130,7 +132,7 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site || 'https://varsana.
             client:load
             locale={locale}
             contentType="pasadia"
-            contentId={pasadia.id}
+            contentId={baseSlug(pasadia)}
             prices={prices}
           />
 

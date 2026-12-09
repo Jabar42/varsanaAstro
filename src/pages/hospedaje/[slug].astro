@@ -2,7 +2,8 @@
 import { getLocale, useTranslations, localizePath, formatCOP } from '@/src/i18n/utils';
 
 import Layout from '@/src/layouts/Layout.astro';
-import { getEntry, render } from 'astro:content';
+import { render } from 'astro:content';
+import { getLocalizedEntry } from '@/src/lib/content-locale';
 import { Check, Users, Clock, AlertTriangle, ChevronLeft, ChevronRight } from 'lucide-react';
 
 const locale = getLocale(Astro);
@@ -11,7 +12,7 @@ const l = (path: string) => localizePath(locale, path);
 
 const { slug } = Astro.params;
 if (!slug) return Astro.redirect('/404');
-const hospedaje = await getEntry('hospedaje', slug);
+const hospedaje = await getLocalizedEntry('hospedaje', slug, locale);
 if (!hospedaje) return Astro.redirect('/404');
 
 const { nombre, descripcion, num_huespedes, noches, servicios_incluidos, check_in_out, ten_en_cuenta, valor_por_persona_noche, fotos } = hospedaje.data;

@@ -108,7 +108,7 @@ const nosotrosCollection = defineCollection({
 
 const hospedajeCollection = defineCollection({
   loader: glob({ pattern: '**/[^_]*.mdoc', base: './src/content/hospedaje' }),
-  schema: z.object({
+  schema: localizableSchema.merge(z.object({
     nombre: z.string(),
     descripcion: z.string(),
     num_huespedes: z.string(),
@@ -119,7 +119,7 @@ const hospedajeCollection = defineCollection({
     valor_por_persona_noche: z.string(),
     fotos: z.array(z.string()).optional().default([]),
     orden: z.number().int().min(0).optional().default(0),
-  }),
+  })),
 });
 
 export const collections = {

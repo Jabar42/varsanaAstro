@@ -1,6 +1,7 @@
 // src/pages/api/[collection].ts
 import type { APIRoute } from "astro";
-import { getCollection, type CollectionKey } from "astro:content";
+import { type CollectionKey } from "astro:content";
+import { getSpanishCollection } from "@/src/lib/content-locale";
 
 // ─── Constantes ────────────────────────────────────────────────────────────────
 
@@ -40,8 +41,8 @@ export const GET: APIRoute = async ({ params, request }) => {
     const collectionName = params.collection as CollectionKey;
     if (!PUBLIC_COLLECTIONS.has(collectionName)) return jsonResponse({ error: "No encontrado" }, 404);
     const slug = new URL(request.url).searchParams.get("slug");
-    const entries = (await getCollection(collectionName)).filter((e) =>
-      (e.data as { activo?: boolean }).activo !== false && !e.id.startsWith("en/"));
+    // Solo las entradas en español (las traducciones en/<slug> no se exponen).
+    const entries = (await getSpanishCollection(collectionName)).filter((e) => (e.data as { activo?: boolean }).activo !== false);
 
     // Detalle de un registro específico
     if (slug) {

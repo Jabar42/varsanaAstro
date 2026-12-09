@@ -6,7 +6,7 @@
  * luego por fecha (eventos primero) y finalmente por título alfabético.
  * Soporta límite de items vía maxItems.
  */
-import { getCollection } from 'astro:content';
+import { baseSlug, getLocalizedCollection } from './content-locale';
 
 export interface FeaturedItem {
   collection: string;
@@ -34,9 +34,7 @@ export async function getFeaturedItems(
   const items: FeaturedItem[] = [];
 
   if (collections.includes('events')) {
-    const all = await getCollection('events');
-    const localeEvents = all.filter(e => (e.data.locale ?? 'es') === locale);
-    const sourceEvents = localeEvents.length > 0 ? localeEvents : all.filter(e => (e.data.locale ?? 'es') === 'es');
+    const sourceEvents = await getLocalizedCollection('events', locale);
     const now = new Date();
     for (const entry of sourceEvents) {
       if (!entry.data.destacado) continue;
@@ -47,11 +45,11 @@ export async function getFeaturedItems(
 
       items.push({
         collection: 'events',
-        slug: entry.id,
+        slug: baseSlug(entry),
         image: entry.data.image,
         title: entry.data.title,
         description: entry.data.description,
-        url: `/events/${entry.id}`,
+        url: `/events/${baseSlug(entry)}`,
         ctaLabel: 'Reservar',
         price: entry.data.prices.length
           ? { label: entry.data.prices[0].label, amount: entry.data.prices[0].amount }
@@ -63,19 +61,17 @@ export async function getFeaturedItems(
   }
 
   if (collections.includes('pasadias')) {
-    const all = await getCollection('pasadias');
-    const localePasadias = all.filter(p => (p.data.locale ?? 'es') === locale);
-    const sourcePasadias = localePasadias.length > 0 ? localePasadias : all.filter(p => (p.data.locale ?? 'es') === 'es');
+    const sourcePasadias = await getLocalizedCollection('pasadias', locale);
     for (const entry of sourcePasadias) {
       if (!entry.data.destacado) continue;
 
       items.push({
         collection: 'pasadias',
-        slug: entry.id,
+        slug: baseSlug(entry),
         image: entry.data.image,
         title: entry.data.title,
         description: entry.data.description,
-        url: `/pasadias/${entry.id}`,
+        url: `/pasadias/${baseSlug(entry)}`,
         ctaLabel: 'Reservar',
         price: entry.data.prices.length
           ? { label: entry.data.prices[0].label, amount: entry.data.prices[0].amount }
@@ -86,19 +82,17 @@ export async function getFeaturedItems(
   }
 
   if (collections.includes('blog')) {
-    const all = await getCollection('blog');
-    const localePosts = all.filter(p => (p.data.locale ?? 'es') === locale);
-    const sourcePosts = localePosts.length > 0 ? localePosts : all.filter(p => (p.data.locale ?? 'es') === 'es');
+    const sourcePosts = await getLocalizedCollection('blog', locale);
     for (const entry of sourcePosts) {
       if (!entry.data.destacado) continue;
 
       items.push({
         collection: 'blog',
-        slug: entry.id,
+        slug: baseSlug(entry),
         image: entry.data.image,
         title: entry.data.title,
         description: entry.data.description,
-        url: `/blog/${entry.id}`,
+        url: `/blog/${baseSlug(entry)}`,
         ctaLabel: 'Leer',
         _orden: entry.data.orden ?? 0,
       });

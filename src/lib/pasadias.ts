@@ -7,14 +7,15 @@
  * comparten la misma estructura de precios con deadlines.
  */
 import { getCollection } from 'astro:content';
+import { getLocalizedCollection, getSpanishCollection, isTranslationId } from './content-locale';
 
 /**
  * Returns all pasadias (fixed services without dates), sorted alphabetically by title.
+ * One entry per pasadía (translation if it exists, else Spanish). Link and pay
+ * with baseSlug(pasadia), never pasadia.id.
  */
 export async function getAllPasadias(locale = 'es') {
-  const allPasadias = await getCollection('pasadias');
-  const localeItems = allPasadias.filter(p => (p.data.locale ?? 'es') === locale);
-  const sourceItems = localeItems.length > 0 ? localeItems : allPasadias.filter(p => (p.data.locale ?? 'es') === 'es');
+  const sourceItems = await getLocalizedCollection('pasadias', locale);
   return sourceItems.sort((a, b) =>
     a.data.title.localeCompare(b.data.title)
   );
@@ -24,7 +25,7 @@ export async function getAllPasadias(locale = 'es') {
  * Returns pasadias belonging to a specific category.
  */
 export async function getPasadiasByCategory(category: string) {
-  const allPasadias = await getCollection('pasadias');
+  const allPasadias = await getSpanishCollection('pasadias');
   return allPasadias.filter(p => p.data.category === category);
 }
 
@@ -33,7 +34,7 @@ export async function getPasadiasByCategory(category: string) {
  */
 export async function getPasadiaBySlug(slug: string) {
   const allPasadias = await getCollection('pasadias');
-  return allPasadias.find(p => p.id === slug);
+  return allPasadias.find(p => !isTranslationId(p.id) && p.id === slug);
 }
 
 // Reuse the existing price‑selection logic from events
