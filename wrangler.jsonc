@@ -15,10 +15,10 @@
     "ENVIRONMENT": "production",
     "BOLD_ENVIRONMENT": "production",
     "PUBLIC_DONATION_URL": "https://donar.varsana.com",
-    "PUBLIC_HERMES_WS_URL": "wss://varsana.controlresearchai.com/e/varsana/chatweb",
-    "OPSROOM_SOLICITUDES_URL": "https://varsana.controlresearchai.com/e/varsana/api/flujos/webhook/flujo_091414bf652b4314bc2b",
-    "OPSROOM_VENTAS_URL": "https://varsana.controlresearchai.com/e/varsana/api/flujos/webhook/flujo_7f1394c6112d408ba8f5",
-    "OPSROOM_CONTACTOS_URL": "https://varsana.controlresearchai.com/e/varsana/api/flujos/webhook/flujo_fa81728eb85141b294da"
+    "PUBLIC_HERMES_WS_URL": "wss://opsroom.varsana.com/e/varsana/chatweb",
+    "OPSROOM_SOLICITUDES_URL": "https://opsroom.varsana.com/e/varsana/api/flujos/webhook/flujo_091414bf652b4314bc2b",
+    "OPSROOM_VENTAS_URL": "https://opsroom.varsana.com/e/varsana/api/flujos/webhook/flujo_7f1394c6112d408ba8f5",
+    "OPSROOM_CONTACTOS_URL": "https://opsroom.varsana.com/e/varsana/api/flujos/webhook/flujo_fa81728eb85141b294da"
   },
   // Límite de envíos de los formularios públicos por huella de IP (src/lib/form-guard.ts).
   "ratelimits": [

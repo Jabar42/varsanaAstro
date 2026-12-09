@@ -44,8 +44,8 @@ test('el POST avisa a Telegram y a Opsroom sin que un fallo bloquee al otro', ()
 
 test('el chat y el webhook apuntan a Opsroom Varsana, no al gateway retirado', () => {
   const w = read('wrangler.jsonc');
-  assert.match(w, /"PUBLIC_HERMES_WS_URL": "wss:\/\/varsana\.controlresearchai\.com\/e\/varsana\/chatweb"/);
-  assert.match(w, /"OPSROOM_SOLICITUDES_URL": "https:\/\/varsana\.controlresearchai\.com\/e\/varsana\/api\/flujos\/webhook\//);
+  assert.match(w, /"PUBLIC_HERMES_WS_URL": "wss:\/\/opsroom\.varsana\.com\/e\/varsana\/chatweb"/);
+  assert.match(w, /"OPSROOM_SOLICITUDES_URL": "https:\/\/opsroom\.varsana\.com\/e\/varsana\/api\/flujos\/webhook\//);
   assert.doesNotMatch(w, /syberloop/);
   assert.doesNotMatch(w, /OPSROOM_SOLICITUDES_CLAVE/);
 });

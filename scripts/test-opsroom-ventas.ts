@@ -50,7 +50,7 @@ test('sin URL o clave configuradas no llama a la red', async () => {
 
 test('el webhook de ventas apunta a Opsroom Varsana y la clave no está en el repo', () => {
   const w = read('wrangler.jsonc');
-  assert.match(w, /"OPSROOM_VENTAS_URL": "https:\/\/varsana\.controlresearchai\.com\/e\/varsana\/api\/flujos\/webhook\/flujo_[0-9a-f]+"/);
+  assert.match(w, /"OPSROOM_VENTAS_URL": "https:\/\/opsroom\.varsana\.com\/e\/varsana\/api\/flujos\/webhook\/flujo_[0-9a-f]+"/);
   assert.doesNotMatch(w, /OPSROOM_VENTAS_CLAVE/);
   assert.match(read('src/pages/api/webhook/bold.ts'), /postToOpsroomFlow\('VENTAS', buildSaleTask\(/);
 });

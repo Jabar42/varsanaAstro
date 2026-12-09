@@ -38,7 +38,7 @@ function prefersEnglish(request: Request): boolean {
 const CSP = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' https://umami-beta-livid.vercel.app https://checkout.bold.co",
-  "connect-src 'self' https://umami-beta-livid.vercel.app wss://varsana.controlresearchai.com https://*.bold.co",
+  "connect-src 'self' https://umami-beta-livid.vercel.app wss://opsroom.varsana.com https://*.bold.co",
   "frame-src https://checkout.bold.co https://*.bold.co https://maps.google.com https://www.google.com https://www.youtube-nocookie.com https://www.youtube.com",
   "img-src 'self' data: blob: https://i.ytimg.com https://*.bold.co",
   "style-src 'self' 'unsafe-inline'",

@@ -1,5 +1,5 @@
 /**
- * Avisos a Opsroom Varsana (varsana.controlresearchai.com, espacio `varsana`).
+ * Avisos a Opsroom Varsana (opsroom.varsana.com, espacio `varsana`).
  *
  * Cada aviso entra por el webhook de un flujo de Flujos: la URL va como var en
  * wrangler.jsonc y la clave (`x-flujo-clave`) como secret. Nunca lanza: lo que
