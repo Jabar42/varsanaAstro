@@ -10,6 +10,12 @@ const compiled = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
 }).outputText;
 
+// Única dependencia local del componente (etiquetas de tarifa traducidas), sin imports propios.
+const priceLabels: Record<string, any> = {};
+runInNewContext(ts.transpileModule(readFileSync(new URL('../src/i18n/price-labels.ts', import.meta.url), 'utf8'), {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+}).outputText, { exports: priceLabels });
+
 async function renderResult(status: string, query = 'approved', locale = 'es', fails = false) {
   const effects: Array<() => void | (() => void)> = [];
   const phases: unknown[] = [];
@@ -34,6 +40,7 @@ async function renderResult(status: string, query = 'approved', locale = 'es', f
     require(name: string) {
       if (name === 'react') return react;
       if (name === 'react/jsx-runtime') return { jsx: () => null, jsxs: () => null };
+      if (name === '../i18n/price-labels') return priceLabels;
       throw new Error(`Unexpected dependency: ${name}`);
     },
     window: { BoldCheckout: function () {}, history: { replaceState() {} }, location: {

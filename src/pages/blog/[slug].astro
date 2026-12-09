@@ -1,6 +1,7 @@
 ---
 import Layout from '@/src/layouts/Layout.astro';
-import { getEntry, render } from 'astro:content';
+import { render } from 'astro:content';
+import { getLocalizedEntry } from '@/src/lib/content-locale';
 import { Calendar, User } from 'lucide-react';
 import { getLocale, useTranslations, localizePath, formatDate } from '@/src/i18n/utils';
 
@@ -9,7 +10,7 @@ const t = useTranslations(locale);
 const l = (p: string) => localizePath(locale, p);
 
 const { slug } = Astro.params;
-const post = slug ? await getEntry('blog', slug) : undefined;
+const post = await getLocalizedEntry('blog', slug, locale);
 if (!post) return Astro.redirect(l('/404'));
 
 const { title, description, image, date, author, tags = [] } = post.data;

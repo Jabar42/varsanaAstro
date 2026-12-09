@@ -1,6 +1,7 @@
 ---
 import Layout from '@/src/layouts/Layout.astro';
-import { getEntry, render } from 'astro:content';
+import { render } from 'astro:content';
+import { getLocalizedEntry } from '@/src/lib/content-locale';
 import { Instagram, Twitter, Linkedin, Facebook, Youtube, Mail, Phone, Globe, ArrowLeft } from 'lucide-react';
 import { getLocale, useTranslations, localizePath } from '@/src/i18n/utils';
 
@@ -9,7 +10,7 @@ const t = useTranslations(locale);
 const l = (p: string) => localizePath(locale, p);
 
 const { slug } = Astro.params;
-const member = slug ? await getEntry('nosotros', slug) : undefined;
+const member = await getLocalizedEntry('nosotros', slug, locale);
 if (!member) return Astro.redirect(l('/404'));
 
 const { nombre, rol, descripcion, imagen, enlaces_sociales, correo, telefono, categorias } = member.data;

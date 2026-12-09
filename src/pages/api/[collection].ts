@@ -1,6 +1,7 @@
 // src/pages/api/[collection].ts
 import type { APIRoute } from "astro";
-import { getCollection, type CollectionKey } from "astro:content";
+import { type CollectionKey } from "astro:content";
+import { getSpanishCollection } from "@/src/lib/content-locale";
 
 // ─── Constantes ────────────────────────────────────────────────────────────────
 
@@ -28,7 +29,8 @@ export const GET: APIRoute = async ({ params, request }) => {
   try {
     const collectionName = params.collection as CollectionKey;
     const slug = new URL(request.url).searchParams.get("slug");
-    const entries = await getCollection(collectionName);
+    // Solo las entradas en español (las traducciones en/<slug> no se exponen).
+    const entries = await getSpanishCollection(collectionName);
 
     // Detalle de un registro específico
     if (slug) {

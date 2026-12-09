@@ -82,6 +82,11 @@ export const POST: APIRoute = async ({ request }) => {
   if (!contentId) {
     return errorJSON('invalid_request', 'Missing contentId', 400);
   }
+  // contentId es siempre el slug base en español (clave de D1 y Opsroom); un id
+  // de traducción (en/<slug>) u otra ruta no es un producto válido.
+  if (typeof contentId !== 'string' || contentId.includes('/')) {
+    return errorJSON('invalid_request', 'Invalid contentId', 400);
+  }
 
   if (!customerData?.email || !customerData?.fullName) {
     return errorJSON('missing_customer', 'Missing customerData (email, fullName)', 400);

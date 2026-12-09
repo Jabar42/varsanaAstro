@@ -3,6 +3,7 @@ import Layout from '@/src/layouts/Layout.astro';
 import PageBanner from '@/src/components/PageBanner.astro';
 import BlogCard from '@/src/components/BlogCard.astro';
 import { getAllPosts } from '@/src/lib/blog';
+import { baseSlug } from '@/src/lib/content-locale';
 import { useTranslations, getLocale, localizePath } from '@/src/i18n/utils';
 
 const locale = getLocale(Astro);
@@ -30,7 +31,7 @@ const posts = await getAllPosts(locale);
           const featured = i === 0 && posts.length >= 3;
           return (
             <div class:list={[featured && 'md:col-span-2 lg:row-span-2']}>
-              <BlogCard {...post.data} slug={post.id} featured={featured} />
+              <BlogCard {...post.data} slug={baseSlug(post)} featured={featured} />
             </div>
           );
         })}

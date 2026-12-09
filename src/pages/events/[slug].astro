@@ -1,7 +1,8 @@
 ---
 
 import Layout from '@/src/layouts/Layout.astro';
-import { getEntry, render } from 'astro:content';
+import { render } from 'astro:content';
+import { baseSlug, getLocalizedEntry } from '@/src/lib/content-locale';
 import { getAvailablePrices, getBasePrice } from '@/src/lib/events';
 import BoldPaymentButton from '@/src/components/BoldPaymentButton';
 import { Calendar, MapPin } from 'lucide-react';
@@ -11,7 +12,7 @@ const locale = getLocale(Astro);
 const t = useTranslations(locale);
 
 const { slug } = Astro.params;
-const event = await getEntry('events', slug!);
+const event = await getLocalizedEntry('events', slug, locale);
 if (!event) return Astro.redirect('/404');
 
 const { title, description, event_start, event_end, image, prices, stock_max, location, host_name, host_tagline, host_image } = event.data;
@@ -137,7 +138,7 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site || 'https://varsana.
             client:load
             locale={locale}
             contentType="event"
-            contentId={event.id}
+            contentId={baseSlug(event)}
             prices={availablePrices}
             fixedDate={event_start.toISOString().slice(0, 10)}
           />

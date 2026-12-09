@@ -1,6 +1,6 @@
 // src/pages/api/collections.ts
 import type { APIRoute } from "astro";
-import { getCollection } from "astro:content";
+import { getSpanishCollection } from "@/src/lib/content-locale";
 
 // ─── Constantes ────────────────────────────────────────────────────────────────
 
@@ -59,7 +59,7 @@ export const GET: APIRoute = async () => {
 
     const result: Record<string, any> = {};
     for (const name of names) {
-      const entries = await getCollection(name as any);
+      const entries = await getSpanishCollection(name as any);
       result[name] = {
         fields: entries.length > 0 ? inferFields(entries[0]) : {},
         endpoints: getEndpoints(name),

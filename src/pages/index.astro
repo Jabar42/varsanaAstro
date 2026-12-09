@@ -8,6 +8,7 @@ import PartnerLogos from '@/src/components/PartnerLogos.astro';
 import { ArrowUpRight } from 'lucide-react';
 import { getUpcomingEvents } from '@/src/lib/events';
 import { getFeaturedItems } from '@/src/lib/slider';
+import { baseSlug } from '@/src/lib/content-locale';
 import { useTranslations, getLocale, localizePath } from '@/src/i18n/utils';
 
 const locale = getLocale(Astro);
@@ -106,7 +107,7 @@ const discoveryCards = [
 
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8" data-reveal-group>
         {featuredEvents.map((event) => (
-          <div><EventCard {...event.data} slug={event.id} /></div>
+          <div><EventCard {...event.data} slug={baseSlug(event)} /></div>
         ))}
       </div>
 

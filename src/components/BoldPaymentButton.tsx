@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
+import { displayPriceLabel } from "../i18n/price-labels";
 
 // ---------------------------------------------------------------------------
 // Global type declaration — elimina todos los (window as any).BoldCheckout
@@ -598,7 +599,7 @@ export default function BoldPaymentButton({
           return (
             <div key={l.label} className="flex items-center justify-between gap-3 rounded-xl border border-near-black/10 bg-lotus-white px-3 py-2.5">
               <div className="flex-1 min-w-0">
-                {categories.length > 1 && <p className="text-sm font-semibold text-near-black">{l.label}</p>}
+                {categories.length > 1 && <p className="text-sm font-semibold text-near-black">{displayPriceLabel(l.label, locale)}</p>}
                 <p className="text-sm text-near-black">{tx.perPerson.replace("{price}", formatCOP(l.unit, locale))}</p>
                 {l.discountTier && l.quantity > 0 && (
                   <p className="text-xs text-forest-deep mt-0.5">
@@ -611,7 +612,7 @@ export default function BoldPaymentButton({
               <div className="flex items-center gap-1">
                 <button
                   type="button"
-                  aria-label={`${tx.decrease}${categories.length > 1 ? ` (${l.label})` : ""}`}
+                  aria-label={`${tx.decrease}${categories.length > 1 ? ` (${displayPriceLabel(l.label, locale)})` : ""}`}
                   aria-controls={id}
                   onClick={() => setQuantity(l.label, l.quantity - 1)}
                   disabled={l.quantity === 0}
@@ -624,7 +625,7 @@ export default function BoldPaymentButton({
                 </output>
                 <button
                   type="button"
-                  aria-label={`${tx.increase}${categories.length > 1 ? ` (${l.label})` : ""}`}
+                  aria-label={`${tx.increase}${categories.length > 1 ? ` (${displayPriceLabel(l.label, locale)})` : ""}`}
                   aria-controls={id}
                   onClick={() => setQuantity(l.label, l.quantity + 1)}
                   disabled={totalQuantity >= MAX_PER_ORDER}
