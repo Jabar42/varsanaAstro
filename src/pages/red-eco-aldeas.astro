@@ -10,7 +10,8 @@ const t = useTranslations(locale);
  * Red y alianzas de Varsana: las organizaciones reales cuyos logos entregó el
  * equipo (VC-261129-01, src/lib/home-partners.ts). Antes esta página mostraba
  * seis «eco aldeas» inventadas con fotos de banco; no se añaden descripciones
- * que el equipo no haya aportado.
+ * que el equipo no haya aportado. El nombre enlaza al sitio del aliado cuando
+ * el equipo lo dio (VC-261209-01).
  */
 const partners = homePartners;
 ---
@@ -39,7 +40,7 @@ const partners = homePartners;
       <h2 id="red-aliados" class="sr-only">{t('red.badge')}</h2>
       <ul class="grid grid-cols-2 md:grid-cols-3 gap-5 lg:gap-8" role="list" data-reveal-group>
         {partners.map((p) => (
-          <li class="bg-lotus-white rounded-3xl ring-1 ring-near-black/5 p-6 md:p-8 flex flex-col items-center justify-center gap-5 text-center h-full">
+          <li class="relative bg-lotus-white rounded-3xl ring-1 ring-near-black/5 p-6 md:p-8 flex flex-col items-center justify-center gap-5 text-center h-full">
             <div class="h-24 md:h-28 w-full flex items-center justify-center">
               <img
                 src={p.image}
@@ -51,7 +52,11 @@ const partners = homePartners;
                 class="max-h-full max-w-full w-auto object-contain"
               />
             </div>
-            <p class="font-display font-bold text-near-black text-base md:text-lg leading-snug">{p.name}</p>
+            <p class="font-display font-bold text-near-black text-base md:text-lg leading-snug">
+              {'url' in p ? (
+                <a href={p.url} target="_blank" rel="noopener noreferrer" class="underline decoration-near-black/20 underline-offset-4 hover:decoration-rausch after:absolute after:inset-0 after:rounded-3xl">{p.name}</a>
+              ) : p.name}
+            </p>
           </li>
         ))}
       </ul>

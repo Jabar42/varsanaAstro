@@ -47,6 +47,15 @@ test('partner slider comes below closing; native scroll, controls, no autoplay a
   assert.match(partners, /prefers-reduced-motion/);
   assert.doesNotMatch(partners, /setInterval|autoplay/);
 });
+test('partner logos link to the sites Gopi sent (VC-261209-01), only https and opening safely', () => {
+  const linked = homePartners.filter((x): x is typeof x & { url: string } => 'url' in x);
+  assert.deepEqual(linked.map(x => x.name), ['Casa de la Sabiduría', 'Vrinda Parivar Internacional', 'World Vaisnava Association', 'OIDA Terapia', 'Unión de Sabiduría Ancestral — UDSA', 'Yoga Inbound Alliance']);
+  for (const x of linked) assert.match(x.url, /^https:\/\/[a-z0-9.-]+\/$/, x.name);
+  for (const file of [partners, read('src/pages/red-eco-aldeas.astro')]) {
+    assert.match(file, /'url' in /);
+    assert.match(file, /rel="noopener noreferrer"/);
+  }
+});
 test('footer links only existing destinations and leaves unapproved legal labels non-interactive', () => {
   const footer = read('src/components/Footer.astro');
   for (const path of ['/alimentacion#huerta', '/nuestra-historia#origen', '/nuestra-historia', '/practica-espiritual', '/hospedaje#faq', '/contacto']) {
