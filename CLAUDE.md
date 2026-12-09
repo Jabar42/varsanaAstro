@@ -76,7 +76,7 @@ Bucket `varsana-images` con binding `VARSANA_IMAGES`. La API `/api/images/[...ke
 
 ### Widget de Chat
 
-El sitio usa `@tp3/chat-widget` (v0.2.5, npm) en `src/layouts/Layout.astro`, conectado a `PUBLIC_HERMES_WS_URL` = `wss://varsana.controlresearchai.com/e/varsana/chatweb`: el plugin `chatweb` del espacio `varsana` de Opsroom. Responde el agente de Atención de ese espacio (canal `web`); si no puede, la conversación pasa al equipo en Conversaciones. El origen `https://varsana-co.iaforchange.workers.dev` está autorizado en chatweb: un dominio nuevo del sitio hay que autorizarlo allí (máx. 10, sin ruta).
+El sitio usa `@tp3/chat-widget` (v0.2.5, npm) en `src/layouts/Layout.astro`, conectado a `PUBLIC_HERMES_WS_URL` = `wss://varsana.controlresearchai.com/e/varsana/chatweb`: el plugin `chatweb` del espacio `varsana` de Opsroom. Responde el agente de Atención de ese espacio (canal `web`); si no puede, la conversación pasa al equipo en Conversaciones. Orígenes autorizados en chatweb: `https://varsana.com`, `https://www.varsana.com` y `https://varsana-co.iaforchange.workers.dev`. Un dominio nuevo del sitio hay que autorizarlo allí (máx. 10, sin ruta); si no, el chat muestra error. `varsana.com` sirve este mismo Worker.
 
 ### Solicitudes de cambio → Opsroom
 
