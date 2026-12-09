@@ -12,13 +12,44 @@ const locale = getLocale(Astro);
 const t = useTranslations(locale);
 
 const { slug } = Astro.params;
+// Slug desconocido: 404 real con la página de error del idioma (antes 302 a un 404 «blando»).
+const notFound = () => Astro.rewrite('/404');
 const event = await getLocalizedEntry('events', slug, locale);
-if (!event) return Astro.redirect('/404');
+if (!event) return notFound();
 
 const { title, description, event_start, event_end, image, prices, stock_max, location, host_name, host_tagline, host_image } = event.data;
 const { Content } = await render(event);
 
 const availablePrices = getAvailablePrices(prices, event_start);
+
+// Evento pasado (día en hora de Colombia): se muestra «Finalizado», sin pago y fuera del índice.
+const todayCo = new Date(Date.now() - 5 * 3_600_000).toISOString().slice(0, 10);
+const isPast = (event_end ?? event_start).toISOString().slice(0, 10) < todayCo;
+
+const site = Astro.site || 'https://varsana.com';
+const eventLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Event',
+  name: title,
+  description,
+  startDate: event_start.toISOString().slice(0, 10),
+  ...(event_end && { endDate: event_end.toISOString().slice(0, 10) }),
+  eventStatus: 'https://schema.org/EventScheduled',
+  eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+  image: [new URL(image, site).href],
+  location: {
+    '@type': 'Place',
+    name: location || 'Varsana Eco Yoga Aldea',
+    address: { '@type': 'PostalAddress', streetAddress: 'Km 28 Vía Silvania – Granada', addressRegion: 'Cundinamarca', addressCountry: 'CO' },
+  },
+  organizer: { '@type': 'Organization', name: 'Varsana Eco Yoga Aldea', url: 'https://varsana.com' },
+  ...(!isPast && availablePrices.length > 0 && {
+    offers: availablePrices.map((p) => ({
+      '@type': 'Offer', name: p.label, price: p.amount, priceCurrency: 'COP',
+      availability: 'https://schema.org/InStock', url: new URL(Astro.originPathname, site).href,
+    })),
+  }),
+};
 const basePrice = getBasePrice(availablePrices);
 
 const longDate: Intl.DateTimeFormatOptions = {
@@ -33,19 +64,11 @@ const formattedEnd = event_end ? formatDate(event_end, locale, longDate) : undef
 const shortStart = formatDate(event_start, locale, { day: 'numeric', month: 'numeric', year: 'numeric' });
 const numberLocale = locale === 'en' ? 'en-US' : 'es-CO';
 
-// SEO Data
-const canonicalURL = new URL(Astro.url.pathname, Astro.site || 'https://varsana.com');
 ---
 
-<Layout title={t('eventDetail.metaTitle', { title })} description={description}>
+<Layout title={t('eventDetail.metaTitle', { title })} description={description} ogImage={image} ogType="website" noindex={isPast}>
   <Fragment slot="head">
-    <!-- SEO / OpenGraph -->
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content={canonicalURL} />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
-    <meta property="og:image" content={image} />
-    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json" set:html={JSON.stringify(eventLd).replace(/</g, '\\u003c')} />
   </Fragment>
 
   <div class="max-w-7xl mx-auto px-6 md:px-12 lg:px-20 pt-6 md:pt-10 pb-8">
@@ -133,17 +156,25 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site || 'https://varsana.
             </div>
           </div>
 
-          <!-- Payment Button -->
-          <BoldPaymentButton
-            client:load
-            locale={locale}
-            contentType="event"
-            contentId={baseSlug(event)}
-            prices={availablePrices}
-            fixedDate={event_start.toISOString().slice(0, 10)}
-          />
-
-          <p class="text-center text-secondary-gray text-xs">{t('events.secureSpot')}</p>
+          {isPast ? (
+            <div class="rounded-2xl bg-near-black/5 p-4 text-center" role="status">
+              <p class="font-bold">{t('eventDetail.ended')}</p>
+              <p class="text-secondary-gray text-sm mt-1">{t('eventDetail.endedNote')}</p>
+            </div>
+          ) : (
+            <>
+              <!-- Payment Button -->
+              <BoldPaymentButton
+                client:load
+                locale={locale}
+                contentType="event"
+                contentId={baseSlug(event)}
+                prices={availablePrices}
+                fixedDate={event_start.toISOString().slice(0, 10)}
+              />
+              <p class="text-center text-secondary-gray text-xs">{t('events.secureSpot')}</p>
+            </>
+          )}
         </div>
       </div>
     </div>

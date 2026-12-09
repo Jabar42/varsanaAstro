@@ -13,8 +13,10 @@ const locale = getLocale(Astro);
 const t = useTranslations(locale);
 
 const { slug } = Astro.params;
+// Slug desconocido: 404 real con la página de error del idioma (antes 302 a un 404 «blando»).
+const notFound = () => Astro.rewrite('/404');
 const pasadia = await getLocalizedEntry('pasadias', slug, locale);
-if (!pasadia) return Astro.redirect('/404');
+if (!pasadia) return notFound();
 
 const { title, description, image, prices, stock_max, duration, meeting_point, included_services, host_name, host_tagline, host_image } = pasadia.data;
 const { Content } = await render(pasadia);
@@ -22,20 +24,9 @@ const { Content } = await render(pasadia);
 const currentPrice = getCurrentPrice(prices);
 const numberLocale = locale === 'en' ? 'en-US' : 'es-CO';
 
-// SEO Data
-const canonicalURL = new URL(Astro.url.pathname, Astro.site || 'https://varsana.com');
 ---
 
-<Layout title={t('pasadiaDetail.metaTitle', { title })} description={description}>
-  <Fragment slot="head">
-    <!-- SEO / OpenGraph -->
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content={canonicalURL} />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
-    <meta property="og:image" content={image} />
-    <meta name="twitter:card" content="summary_large_image" />
-  </Fragment>
+<Layout title={t('pasadiaDetail.metaTitle', { title })} description={description} ogImage={image} ogType="website">
 
   <div class="max-w-7xl mx-auto px-6 md:px-12 lg:px-20 pt-6 md:pt-10 pb-8">
     <div class="grid grid-cols-1 lg:grid-cols-12 lg:grid-rows-[auto_1fr] gap-x-12 xl:gap-x-16 gap-y-10">

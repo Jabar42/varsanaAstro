@@ -38,23 +38,14 @@ const categories: NavItem[] = [
   { name: t('nav.contact'), icon: Send, href: l('/contacto') },
 ];
 
-const mobilePrimary: NavItem[] = [
-  categories[1], // Nosotros
-  categories[2], // Experiencias
-  categories[3], // Tienda
-];
+// Por href, no por posición: al sacar «Tienda» los índices quedaron corridos y
+// el último índice apuntaba a nada, lo que rompía el render de TODAS las páginas.
+const byHref = (path: string) =>
+  categories.find((c) => c.href === l(path) || c.children?.[0]?.href === l(path))!;
+const mobilePrimary: NavItem[] = [byHref('/nosotros'), byHref('/experiencias'), byHref('/hospedaje')];
 const mobileOverflow = categories.filter(c => !mobilePrimary.includes(c) && c !== categories[0]);
 
-const desktopCategories: NavItem[] = [
-  categories[0], // Inicio
-  categories[1], // Nosotros
-  categories[2], // Experiencias
-  categories[4], // Hospedaje
-  categories[5], // Alimentacion
-  categories[3], // Tienda
-  categories[6], // Blog
-  categories[7], // Contacto
-];
+const desktopCategories: NavItem[] = categories;
 
 // Comparamos rutas sin prefijo de idioma ni barra final para que el estado
 // activo funcione igual en /pasadias, /en/pasadias y /pasadias/.

@@ -9,6 +9,8 @@ export const es = {
   organizedBy: 'Experiencia organizada por {host}',
   hostImageAlt: '{host}',
   people: '{n} personas',
+  ended: 'Evento finalizado',
+  endedNote: 'Esta fecha ya pasó. Mira los próximos eventos o escríbenos para saber cuándo se repite.',
 };
 
 export const en = {
@@ -21,4 +23,6 @@ export const en = {
   organizedBy: 'Experience hosted by {host}',
   hostImageAlt: '{host}',
   people: '{n} people',
+  ended: 'This event has ended',
+  endedNote: 'This date has passed. See upcoming events or write to us to find out when it runs again.',
 } satisfies typeof es;

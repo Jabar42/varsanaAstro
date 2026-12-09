@@ -10,8 +10,10 @@ const t = useTranslations(locale);
 const l = (p: string) => localizePath(locale, p);
 
 const { slug } = Astro.params;
+// Slug desconocido: 404 real con la página de error del idioma (antes 302 a un 404 «blando»).
+const notFound = () => Astro.rewrite('/404');
 const member = await getLocalizedEntry('nosotros', slug, locale);
-if (!member) return Astro.redirect(l('/404'));
+if (!member) return notFound();
 
 const { nombre, rol, descripcion, imagen, enlaces_sociales, correo, telefono, categorias } = member.data;
 const { Content } = await render(member);
@@ -28,18 +30,9 @@ const getSocialIcon = (platform: string) => {
   }
 };
 
-const canonicalURL = new URL(Astro.originPathname, Astro.site || 'https://varsana.com');
 ---
 
-<Layout title={`${nombre} | ${t('memberDetail.titleSuffix')}`} description={descripcion}>
-  <Fragment slot="head">
-    <meta property="og:type" content="profile" />
-    <meta property="og:url" content={canonicalURL} />
-    <meta property="og:title" content={nombre} />
-    <meta property="og:description" content={descripcion} />
-    <meta property="og:image" content={imagen} />
-    <meta name="twitter:card" content="summary_large_image" />
-  </Fragment>
+<Layout title={`${nombre} | ${t('memberDetail.titleSuffix')}`} description={descripcion} ogImage={imagen} ogType="profile">
 
   <article class="max-w-7xl mx-auto px-6 md:px-12 lg:px-20 pt-8 md:pt-12">
     <!-- Back link -->
@@ -86,7 +79,7 @@ const canonicalURL = new URL(Astro.originPathname, Astro.site || 'https://varsan
         <div class="mt-12 pt-8 border-t border-near-black/10 flex flex-wrap items-start justify-between gap-8">
           <!-- Contact -->
           <div class="space-y-3">
-            <h3 class="eyebrow mb-4">{t('memberDetail.contact')}</h3>
+            <h2 class="eyebrow mb-4">{t('memberDetail.contact')}</h2>
             {telefono && (
               <a href={`tel:${telefono}`} class="flex items-center gap-3 text-near-black font-medium hover:text-forest-deep transition-colors duration-300">
                 <Phone size={16} className="text-saffron-deep shrink-0" />

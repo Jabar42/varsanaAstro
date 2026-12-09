@@ -11,9 +11,11 @@ const t = useTranslations(locale);
 const l = (path: string) => localizePath(locale, path);
 
 const { slug } = Astro.params;
-if (!slug) return Astro.redirect('/404');
+// Slug desconocido: 404 real con la página de error del idioma (antes 302 a un 404 «blando»).
+const notFound = () => Astro.rewrite('/404');
+if (!slug) return notFound();
 const hospedaje = await getLocalizedEntry('hospedaje', slug, locale);
-if (!hospedaje) return Astro.redirect('/404');
+if (!hospedaje) return notFound();
 
 const { nombre, descripcion, num_huespedes, noches, servicios_incluidos, check_in_out, ten_en_cuenta, valor_por_persona_noche, fotos } = hospedaje.data;
 const { Content } = await render(hospedaje);
@@ -22,19 +24,10 @@ const { Content } = await render(hospedaje);
 const priceNumber = Number(valor_por_persona_noche.replace(/[^\d]/g, ''));
 const priceLabel = Number.isFinite(priceNumber) && priceNumber > 0 ? formatCOP(priceNumber, locale) : valor_por_persona_noche;
 
-const canonicalURL = new URL(Astro.url.pathname, Astro.site || 'https://varsana.com');
 const host_name = 'Varsana';
 ---
 
-<Layout title={t('hospedajeDetail.metaTitle', { name: nombre })} description={descripcion}>
-  <Fragment slot="head">
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content={canonicalURL} />
-    <meta property="og:title" content={nombre} />
-    <meta property="og:description" content={descripcion} />
-    <meta property="og:image" content={fotos?.[0] || ''} />
-    <meta name="twitter:card" content="summary_large_image" />
-  </Fragment>
+<Layout title={t('hospedajeDetail.metaTitle', { name: nombre })} description={descripcion} ogImage={fotos?.[0]} ogType="website">
 
   <div class="max-w-7xl mx-auto px-6 md:px-12 lg:px-20 pt-6 md:pt-10 pb-8">
     <div class="grid grid-cols-1 lg:grid-cols-12 lg:grid-rows-[auto_1fr] gap-x-12 xl:gap-x-16 gap-y-10">

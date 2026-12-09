@@ -80,3 +80,7 @@ test('home has one h1; carousels can be paused; header WhatsApp has an accessibl
 test('footer year is not hardcoded', () => {
   assert.doesNotMatch(read('src/i18n/translations.ts'), /© 2024/);
 });
+
+test('the nav does not pick items by position (a stale index broke every page in Dec 2026)', () => {
+  assert.doesNotMatch(read('src/components/CategoryBar.astro'), /categories\[[1-9]\]/);
+});
