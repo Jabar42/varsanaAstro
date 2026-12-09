@@ -122,3 +122,9 @@ test('garden video has ES/EN captions of the narration, default in the page lang
     assert.match(vtt, /Bhumi/);
   }
 });
+
+test('garden split blocks sit inside the page container (they were touching the screen edges)', () => {
+  const page = readFileSync(new URL('../src/pages/experiencias/huerta.astro', import.meta.url), 'utf8');
+  assert.equal((page.match(/<SplitSection/g) ?? []).length, 4);
+  assert.equal((page.match(/lg:px-20">\s*(<!--[\s\S]*?-->\s*)?<SplitSection/g) ?? []).length, 2);
+});
