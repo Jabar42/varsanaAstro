@@ -110,3 +110,15 @@ test('provenance covers precisely the four requests and six unique optimized ass
     assert.equal(image.url, `/api/images/${image.key}`);
   }
 });
+
+test('garden video has ES/EN captions of the narration, default in the page language (VC-261205-01)', () => {
+  const page = readFileSync(new URL('../src/pages/experiencias/huerta.astro', import.meta.url), 'utf8');
+  assert.match(page, /<track kind="captions"/);
+  assert.match(page, /default=\{c\.lang === locale\}/);
+  for (const lang of ['es', 'en']) {
+    const vtt = readFileSync(new URL(`../public/videos/huerta-20261205.${lang}.vtt`, import.meta.url), 'utf8');
+    assert.match(vtt, /^WEBVTT\n/);
+    assert.equal((vtt.match(/ --> /g) ?? []).length, 14, lang);
+    assert.match(vtt, /Bhumi/);
+  }
+});

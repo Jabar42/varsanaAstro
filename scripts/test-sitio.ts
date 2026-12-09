@@ -84,3 +84,12 @@ test('footer year is not hardcoded', () => {
 test('the nav does not pick items by position (a stale index broke every page in Dec 2026)', () => {
   assert.doesNotMatch(read('src/components/CategoryBar.astro'), /categories\[[1-9]\]/);
 });
+
+test('the Experiences menu links the garden, and hover backgrounds follow the rounded dropdown', () => {
+  const bar = read('src/components/CategoryBar.astro');
+  assert.match(bar, /\{ name: t\('nav\.garden'\), href: l\('\/experiencias\/huerta'\) \}/);
+  assert.match(read('src/i18n/translations.ts'), /garden: 'Huerta'[\s\S]*garden: 'Garden'/);
+  assert.equal((bar.match(/rounded-lg shadow-airbnb p-2 /g) ?? []).length, 3);
+  assert.doesNotMatch(bar, /rounded-lg shadow-airbnb py-1/);
+  assert.match(bar, /return `block px-4 py-2 rounded-md /);
+});

@@ -8,6 +8,7 @@ export interface TranslationDict {
     events: string;
     pasadias: string;
     volunteering: string;
+    garden: string;
     shop: string;
     mainNav: string;
     lodging: string;
@@ -329,6 +330,7 @@ export const translations: Record<Locale, TranslationDict> = {
       events: 'Eventos',
       pasadias: 'Pasadías',
       volunteering: 'Voluntariado',
+      garden: 'Huerta',
       shop: 'Tienda',
       mainNav: 'Navegación principal',
       lodging: 'Hospedaje',
@@ -843,6 +845,7 @@ export const translations: Record<Locale, TranslationDict> = {
       events: 'Events',
       pasadias: 'Day Passes',
       volunteering: 'Volunteering',
+      garden: 'Garden',
       shop: 'Shop',
       mainNav: 'Main navigation',
       lodging: 'Lodging',

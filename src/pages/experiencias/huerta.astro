@@ -23,6 +23,12 @@ const CULTIVATE_IMAGES = [1, 2, 3].map((n) => `/images/experiencias/huerta-culti
 
 const VIDEO = '/videos/huerta-20261205.mp4';
 const VIDEO_POSTER = '/videos/huerta-20261205-poster.webp';
+// Subtítulos de la narración (VC-261205-01, punto 4): transcritos del audio y
+// revisados a mano (Varsana, Madre Bhumi); se activa el del idioma de la página.
+const CAPTIONS = [
+  { lang: 'es', label: 'Español', src: '/videos/huerta-20261205.es.vtt' },
+  { lang: 'en', label: 'English', src: '/videos/huerta-20261205.en.vtt' },
+] as const;
 ---
 
 <Layout title={dict.metaTitle} description={dict.metaDescription}>
@@ -64,6 +70,9 @@ const VIDEO_POSTER = '/videos/huerta-20261205-poster.webp';
             aria-label={dict.videoLabel}
           >
             <source src={VIDEO} type="video/mp4" />
+            {CAPTIONS.map((c) => (
+              <track kind="captions" src={c.src} srclang={c.lang} label={c.label} default={c.lang === locale} />
+            ))}
             <a href={VIDEO}>{dict.videoLabel}</a>
           </video>
         </figure>

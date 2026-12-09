@@ -28,6 +28,7 @@ const categories: NavItem[] = [
       { name: t('nav.viewAll'), href: l('/experiencias') },
       { name: t('nav.events'), href: l('/events') },
       { name: t('nav.pasadias'), href: l('/pasadias') },
+      { name: t('nav.garden'), href: l('/experiencias/huerta') },
       { name: t('nav.volunteering'), href: l('/voluntariado') },
     ],
   },
@@ -68,10 +69,15 @@ const triggerBase =
 const iconClasses = 'size-5';
 const labelClasses = 'text-xs font-medium whitespace-nowrap leading-none';
 
+// El panel redondea 32px (rounded-lg) con 8px de relleno; los ítems redondean
+// 24px (rounded-md) para que el fondo del hover siga la curva y no asome en las esquinas.
+// En un submenú solo se marca el destino más específico: en /experiencias/huerta
+// se resalta «Huerta», no también «Ver todas» (/experiencias).
+const menuHrefs = categories.flatMap((c) => c.children?.map((child) => child.href) ?? []);
 function menuItemClass(href: string) {
-  const active = matches(href);
+  const active = matches(href) && !menuHrefs.some((h) => h.length > href.length && h.startsWith(href) && matches(h));
 
-  return `block px-4 py-2 text-sm whitespace-nowrap hover:bg-sacred-sand transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-forest-dark ${
+  return `block px-4 py-2 rounded-md text-sm whitespace-nowrap hover:bg-sacred-sand transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-forest-dark ${
     active ? 'text-forest-dark font-semibold' : 'text-near-black'
   }`;
 }
@@ -98,7 +104,7 @@ function menuItemClass(href: string) {
           </button>
           <div
             data-dropdown-menu
-            class="hidden absolute top-full left-0 mt-1 bg-lotus-white border border-sacred-sand rounded-lg shadow-airbnb py-1 min-w-35 z-50"
+            class="hidden absolute top-full left-0 mt-1 bg-lotus-white border border-sacred-sand rounded-lg shadow-airbnb p-2 min-w-35 z-50"
            
           >
             {item.children.map((child) => (
@@ -135,7 +141,7 @@ function menuItemClass(href: string) {
       </button>
       <div
         data-dropdown-menu
-        class="hidden absolute top-full right-0 mt-1 bg-lotus-white border border-sacred-sand rounded-lg shadow-airbnb py-1 min-w-35 z-50"
+        class="hidden absolute top-full right-0 mt-1 bg-lotus-white border border-sacred-sand rounded-lg shadow-airbnb p-2 min-w-35 z-50"
        
       >
         {mobileOverflow.map((item) => (
@@ -167,7 +173,7 @@ function menuItemClass(href: string) {
           </button>
           <div
             data-dropdown-menu
-            class="hidden absolute top-full left-0 mt-1 bg-lotus-white border border-sacred-sand rounded-lg shadow-airbnb py-1 min-w-40 z-50"
+            class="hidden absolute top-full left-0 mt-1 bg-lotus-white border border-sacred-sand rounded-lg shadow-airbnb p-2 min-w-40 z-50"
            
           >
             {item.children.map((child) => (
