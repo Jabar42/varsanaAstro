@@ -27,9 +27,13 @@ function fixture() {
   const slides = Array.from({ length: 4 }, (_, i) => { const slide = new Element(); slide.setAttribute('aria-hidden', i === 0 ? 'false' : 'true'); return slide; });
   const dots = Array.from({ length: 4 }, () => new Element());
   const prev = new Element(), next = new Element(), el = new Element();
+  const toggle = Object.assign(new Element(), {
+    dataset: { labelPause: 'Pausar', labelPlay: 'Reanudar' },
+    querySelector: () => ({ classList: { toggle() {} } }),
+  });
   Object.assign(el, {
     querySelectorAll: (selector: string) => selector.includes('slide') ? slides : dots,
-    querySelector: (selector: string) => selector.includes('prev') ? prev : next,
+    querySelector: (selector: string) => selector.includes('prev') ? prev : selector.includes('toggle') ? toggle : next,
   });
   const document = Object.assign(new Element(), { hidden: false, activeElement: null, querySelector: () => null, querySelectorAll: () => [el] });
   const reduced = Object.assign(new Element(), { matches: false });
@@ -45,7 +49,7 @@ function fixture() {
   const current = () => slides.findIndex(s => s.attrs.get('aria-hidden') === 'false');
   const start = (x = 250, y = 500) => el.emit('touchstart', { touches: [{ identifier: 1, clientX: x, clientY: y }] });
   const end = (x: number, y: number) => el.emit('touchend', { touches: [], changedTouches: [{ identifier: 1, clientX: x, clientY: y }] });
-  return { el, slides, dots, next, prev, document, reduced, timers, current, start, end };
+  return { el, slides, dots, next, prev, toggle, document, reduced, timers, current, start, end };
 }
 test('initial and changed inactive slides are inert', () => {
   const f = fixture(); assert.equal(f.current(), 0);
@@ -84,4 +88,13 @@ test('arrows, dots, timer and router cleanup do not duplicate listeners', () => 
   f.next.emit('click'); assert.equal(f.current(), 3);
   f.document.emit('astro:page-load'); assert.equal(f.timers.size, 1);
   f.next.emit('click'); assert.equal(f.current(), 1);
+});
+
+test('the pause button stops autoplay until pressed again (WCAG 2.2.2), with its state announced', () => {
+  const f = fixture(); assert.equal(f.timers.size, 1);
+  f.toggle.emit('click');
+  assert.equal(f.timers.size, 0); assert.equal(f.toggle.attrs.get('aria-pressed'), 'true'); assert.equal(f.toggle.attrs.get('aria-label'), 'Reanudar');
+  f.el.emit('pointerleave', { pointerType: 'mouse' }); assert.equal(f.timers.size, 0, 'leaving the hero must not resume a user pause');
+  f.toggle.emit('click');
+  assert.equal(f.timers.size, 1); assert.equal(f.toggle.attrs.get('aria-pressed'), 'false'); assert.equal(f.toggle.attrs.get('aria-label'), 'Pausar');
 });

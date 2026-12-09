@@ -21,8 +21,10 @@ interface Props {
 const {
   title,
   subtitle,
-  image = 'https://picsum.photos/seed/varsana-banner/1600/600',
-  imageAlt = title,
+  // Sin foto propia: vista aérea del templo (nunca una foto de banco de imágenes).
+  image = '/api/images/1782335650801-templo-aereo.webp',
+  // Decorativa por defecto: el título está encima y el lector no lo repite.
+  imageAlt = '',
   badge,
   breadcrumb,
 } = Astro.props;

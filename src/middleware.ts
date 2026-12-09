@@ -8,8 +8,15 @@
  * - La cookie `varsana_locale` guarda el último idioma visto y la fija el
  *   servidor en cada página HTML (no en prefetch, API ni assets).
  * - URLs con barra final se redirigen 301 a la versión sin barra.
+ * - www.varsana.com → varsana.com (301): un solo dominio para buscadores y Umami.
+ * - Toda respuesta del Worker lleva cabeceras de seguridad (los archivos
+ *   estáticos las reciben de public/_headers). La CSP va en Report-Only hasta
+ *   comprobar que Bold, Umami, el chat y los mapas no se rompen con ella.
+ * - Páginas internas (pago, solicitudes, design system): noindex; el
+ *   resultado del pago además sin caché (muestra el nombre del cliente).
  */
 import { defineMiddleware } from 'astro:middleware';
+import type { MiddlewareHandler } from 'astro';
 import { LOCALE_COOKIE, type Locale } from './i18n/utils';
 
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
@@ -28,7 +35,56 @@ function prefersEnglish(request: Request): boolean {
   return !!first && first.startsWith('en');
 }
 
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' https://umami-beta-livid.vercel.app https://checkout.bold.co",
+  "connect-src 'self' https://umami-beta-livid.vercel.app wss://varsana.controlresearchai.com https://*.bold.co",
+  "frame-src https://checkout.bold.co https://*.bold.co https://maps.google.com https://www.google.com https://www.youtube-nocookie.com https://www.youtube.com",
+  "img-src 'self' data: blob: https://i.ytimg.com https://*.bold.co",
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self' data:",
+  "media-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self' https://checkout.bold.co",
+  "frame-ancestors 'self'",
+].join('; ');
+
+const NOINDEX = /^(?:\/en)?\/(?:pago|solicitud-cambios|design-system)(?:\/|$)/;
+
+function secure(res: Response, pathname: string): Response {
+  let out = res;
+  const set = (k: string, v: string) => {
+    try {
+      out.headers.set(k, v);
+    } catch {
+      // Respuestas con cabeceras inmutables (p. ej. Response.redirect): copiar.
+      out = new Response(out.body, out);
+      out.headers.set(k, v);
+    }
+  };
+  set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  set('X-Content-Type-Options', 'nosniff');
+  set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  set('X-Frame-Options', 'SAMEORIGIN');
+  set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), interest-cohort=()');
+  if ((out.headers.get('content-type') || '').includes('text/html')) {
+    set('Content-Security-Policy-Report-Only', CSP);
+    if (NOINDEX.test(pathname)) set('X-Robots-Tag', 'noindex, nofollow');
+    if (/^(?:\/en)?\/pago(?:\/|$)/.test(pathname)) set('Cache-Control', 'no-store');
+  }
+  return out;
+}
+
 export const onRequest = defineMiddleware(async (context, next) => {
+  const { hostname, pathname, search } = context.url;
+  if (hostname === 'www.varsana.com') {
+    return new Response(null, { status: 301, headers: { Location: `https://varsana.com${pathname}${search}` } });
+  }
+  return secure((await route(context, next)) as Response, pathname);
+});
+
+const route: MiddlewareHandler = async (context, next) => {
   // El rewrite de /en vuelve a ejecutar el middleware: ya está resuelto.
   if (context.locals.locale) return next();
 
@@ -77,4 +133,4 @@ export const onRequest = defineMiddleware(async (context, next) => {
 
   remember('es');
   return next();
-});
+};

@@ -1,5 +1,5 @@
 ---
-import { Menu, Send, House, Megaphone, Store, Tent, Users, Sparkles, Salad, ChevronDown } from 'lucide-react';
+import { Menu, Send, House, Megaphone, Tent, Users, Sparkles, Salad, ChevronDown } from 'lucide-react';
 import { useTranslations, getLocale, localizePath, stripLocale } from '@/src/i18n/utils';
 
 const locale = getLocale(Astro);
@@ -31,7 +31,7 @@ const categories: NavItem[] = [
       { name: t('nav.volunteering'), href: l('/voluntariado') },
     ],
   },
-  { name: t('nav.shop'), icon: Store, href: l('/tienda') },
+  // «Tienda» sale del menú mientras /tienda sea «Próximamente».
   { name: t('nav.lodging'), icon: Tent, href: l('/hospedaje') },
   { name: t('nav.food'), icon: Salad, href: l('/alimentacion') },
   { name: t('nav.blog'), icon: Megaphone, href: l('/blog') },
@@ -72,7 +72,7 @@ const isActive = (item: NavItem): boolean => {
 };
 
 const triggerBase =
-  'flex flex-col items-center gap-0 min-w-fit shrink-0 cursor-pointer border-b transition-all duration-300 pb-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-saffron focus-visible:ring-offset-2 rounded-sm';
+  'flex flex-col items-center gap-0 min-w-fit shrink-0 cursor-pointer border-b transition-all duration-300 pb-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-forest-dark focus-visible:ring-offset-2 rounded-sm';
 
 const iconClasses = 'size-5';
 const labelClasses = 'text-xs font-medium whitespace-nowrap leading-none';
@@ -80,13 +80,13 @@ const labelClasses = 'text-xs font-medium whitespace-nowrap leading-none';
 function menuItemClass(href: string) {
   const active = matches(href);
 
-  return `block px-4 py-2 text-sm whitespace-nowrap hover:bg-sacred-sand transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-saffron ${
+  return `block px-4 py-2 text-sm whitespace-nowrap hover:bg-sacred-sand transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-forest-dark ${
     active ? 'text-forest-dark font-semibold' : 'text-near-black'
   }`;
 }
 ---
 
-<nav aria-label="Navegacion principal" class="border-t border-near-black/5 py-2">
+<nav aria-label={t('nav.mainNav')} class="border-t border-near-black/5 py-2">
   <!-- ========== Mobile ========== -->
   <div class="flex min-[900px]:hidden items-center justify-between">
     {mobilePrimary.map((item) => (
@@ -96,7 +96,6 @@ function menuItemClass(href: string) {
             type="button"
             data-dropdown-trigger
             aria-expanded="false"
-            aria-haspopup="true"
             class={`${triggerBase} ${
               isActive(item)
                 ? 'border-forest-dark text-forest-dark opacity-100'
@@ -109,10 +108,10 @@ function menuItemClass(href: string) {
           <div
             data-dropdown-menu
             class="hidden absolute top-full left-0 mt-1 bg-lotus-white border border-sacred-sand rounded-lg shadow-airbnb py-1 min-w-35 z-50"
-            role="menu"
+           
           >
             {item.children.map((child) => (
-              <a href={child.href} role="menuitem" class={menuItemClass(child.href)}>
+              <a href={child.href} class={menuItemClass(child.href)}>
                 {child.name}
               </a>
             ))}
@@ -138,7 +137,6 @@ function menuItemClass(href: string) {
         type="button"
         data-dropdown-trigger
         aria-expanded="false"
-        aria-haspopup="true"
         class={`${triggerBase} border-transparent opacity-70`}
       >
         <Menu className={iconClasses} strokeWidth={1.5} />
@@ -147,10 +145,10 @@ function menuItemClass(href: string) {
       <div
         data-dropdown-menu
         class="hidden absolute top-full right-0 mt-1 bg-lotus-white border border-sacred-sand rounded-lg shadow-airbnb py-1 min-w-35 z-50"
-        role="menu"
+       
       >
         {mobileOverflow.map((item) => (
-          <a href={item.href!} role="menuitem" class={menuItemClass(item.href!)}>
+          <a href={item.href!} class={menuItemClass(item.href!)}>
             {item.name}
           </a>
         ))}
@@ -167,7 +165,6 @@ function menuItemClass(href: string) {
             type="button"
             data-dropdown-trigger
             aria-expanded="false"
-            aria-haspopup="true"
             class={`${triggerBase} ${
               isActive(item)
                 ? 'border-forest-dark text-forest-dark opacity-100'
@@ -180,10 +177,10 @@ function menuItemClass(href: string) {
           <div
             data-dropdown-menu
             class="hidden absolute top-full left-0 mt-1 bg-lotus-white border border-sacred-sand rounded-lg shadow-airbnb py-1 min-w-40 z-50"
-            role="menu"
+           
           >
             {item.children.map((child) => (
-              <a href={child.href} role="menuitem" class={menuItemClass(child.href)}>
+              <a href={child.href} class={menuItemClass(child.href)}>
                 {child.name}
               </a>
             ))}
@@ -241,7 +238,12 @@ function menuItemClass(href: string) {
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+      // El foco vuelve al botón del desplegable que estaba abierto.
+      const open = document.querySelector('[data-dropdown-menu]:not(.hidden)');
+      const trigger = open?.previousElementSibling as HTMLElement | null;
+      const wasInside = !!open && open.contains(document.activeElement);
       closeAllDropdowns();
+      if (wasInside || document.activeElement === trigger) trigger?.focus();
       return;
     }
     if (e.key === 'Enter' || e.key === ' ') {

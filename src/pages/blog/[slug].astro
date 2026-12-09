@@ -92,7 +92,7 @@ const canonicalURL = new URL(Astro.originPathname, Astro.site || 'https://varsan
           <h3 class="eyebrow">{t('blogPost.aboutAuthor')}</h3>
           <div class="flex items-center gap-3">
             <div class="w-12 h-12 bg-sand-deep rounded-full flex items-center justify-center overflow-hidden shrink-0">
-              <img src="https://picsum.photos/seed/author/100/100" alt={author} class="w-full h-full object-cover" />
+              <span class="font-display font-bold text-lg text-forest-dark" aria-hidden="true">{author.trim().charAt(0).toUpperCase()}</span>
             </div>
             <div>
               <p class="font-bold font-display">{author}</p>

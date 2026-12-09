@@ -1,11 +1,5 @@
 ---
-import ComingSoon from '@/src/components/ComingSoon.astro';
+// Duplicado «Próximamente» de la página real: redirige a /alimentacion.
+import { getLocale, localizePath } from '@/src/i18n/utils';
+return Astro.redirect(localizePath(getLocale(Astro), '/alimentacion'), 301);
 ---
-
-<ComingSoon
-  titleEs="Alimentación Consciente"
-  titleEn="Conscious Eating"
-  descriptionEs="Experimenta nuestra cocina vegetariana consciente: alimentos vivos, de la huerta a la mesa, preparados con amor y devoción para nutrir cuerpo y espíritu."
-  descriptionEn="Experience our conscious vegetarian cuisine: living foods, from garden to table, prepared with love and devotion to nourish body and spirit."
-  icon="utensils"
-/>

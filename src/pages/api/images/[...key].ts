@@ -52,8 +52,18 @@ export const ALL: APIRoute = async ({ request, params }) => {
         }), { status: 400 });
       }
 
-      const uploadKey = `${Date.now()}-${file.name.replace(/\.(jpe?g|png|gif|avif)$/i, ".webp")}`;
       const buffer = await file.arrayBuffer();
+      // El tipo declarado por el cliente no basta: se comprueban los bytes (RIFF....WEBP).
+      const b = new Uint8Array(buffer.slice(0, 12));
+      const isWebp = b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 &&
+        b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50;
+      if (!isWebp) {
+        return new Response(JSON.stringify({ error: "El archivo no es un WebP válido" }), { status: 400 });
+      }
+      // Nombre seguro: sin rutas ni caracteres raros (la clave va en URLs).
+      const base = file.name.replace(/\.[a-z0-9]+$/i, "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80) || "imagen";
+      const uploadKey = `${Date.now()}-${base}.webp`;
       await bucket.put(uploadKey, buffer, {
         httpMetadata: { contentType: "image/webp" },
       });
@@ -75,6 +85,21 @@ export const ALL: APIRoute = async ({ request, params }) => {
 
   // GET: serve image by key
   if (key) {
+    // Los adjuntos de solicitudes de cambio son privados y tienen su propia
+    // ruta con CSP sandbox (api/change-requests/attachments). Aquí no se sirven.
+    if (key.startsWith("change-requests/") || key.includes("..")) {
+      return new Response("Not found", { status: 404 });
+    }
+
+    // Caché del borde: las claves son inmutables (llevan marca de tiempo), así que
+    // una vez servida la imagen no vuelve a leerse de R2 en ese centro de datos.
+    const cache = (globalThis as unknown as { caches?: { default?: Cache } }).caches?.default;
+    const cacheKey = new Request(new URL(request.url).toString(), { method: "GET" });
+    if (cache && request.method === "GET") {
+      const hit = await cache.match(cacheKey);
+      if (hit) return hit;
+    }
+
     const object = await bucket.get(key);
 
     if (!object) return new Response("Not found", { status: 404 });
@@ -82,7 +107,17 @@ export const ALL: APIRoute = async ({ request, params }) => {
     const headers = new Headers();
     object.writeHttpMetadata(headers);
     headers.set("Cache-Control", "public, max-age=31536000, immutable");
-    return new Response(object.body, { headers });
+    headers.set("X-Content-Type-Options", "nosniff");
+    headers.set("ETag", object.httpEtag);
+    if (request.method === "HEAD") {
+      headers.set("Content-Length", String(object.size));
+      return new Response(null, { headers });
+    }
+    const response = new Response(object.body, { headers });
+    if (cache) {
+      try { await cache.put(cacheKey, response.clone()); } catch { /* sin caché: se sirve igual */ }
+    }
+    return response;
   }
 
   return new Response("Images API", { status: 200 });

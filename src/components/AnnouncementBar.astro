@@ -7,10 +7,10 @@ const pdfUrl = '/descargas/guia-varsana.pdf';
 const delayMs = 4500;
 ---
 
-<!-- Shopify-style announcement bar: hidden by default, slides down after a delay.
-     Closing it is remembered for the rest of the browsing session (sessionStorage),
-     so it does not reappear on SPA navigations via ClientRouter. -->
-<div id="announcement-bar" class="announcement-bar" data-delay={delayMs} aria-live="polite">
+<!-- Barra de anuncios. Se pinta visible desde el servidor (antes bajaba a los 4,5 s y
+     empujaba la página: CLS). Si se cerró en esta sesión, el script en línea de abajo
+     la quita antes del primer pintado. Oculta queda `inert`: sin foco ni lector. -->
+<div id="announcement-bar" class="announcement-bar show" data-delay={delayMs}>
   <div class="announcement-bar__inner">
     <a href={pdfUrl} download class="announcement-bar__link" data-announcement-link>
       <span>{t('announcement.before')}</span>
@@ -28,6 +28,15 @@ const delayMs = 4500;
     </button>
   </div>
 </div>
+<script is:inline>
+  // Antes del primer pintado: si se cerró en esta sesión, no se muestra (sin salto).
+  try {
+    if (sessionStorage.getItem('varsana_announcement_dismissed') === '1') {
+      var bar = document.getElementById('announcement-bar');
+      if (bar) { bar.classList.remove('show'); bar.inert = true; }
+    }
+  } catch (e) { /* sin storage: se muestra */ }
+</script>
 
 <style>
   .announcement-bar {
@@ -116,16 +125,18 @@ const delayMs = 4500;
 
   document.addEventListener('astro:page-load', () => {
     const bar = document.getElementById('announcement-bar');
-    if (!bar || safeGet()) return;
-    const delay = Number(bar.dataset.delay || 4500);
-    window.clearTimeout(timer);
-    timer = window.setTimeout(() => bar.classList.add('show'), delay);
+    if (!bar) return;
+    const dismissed = safeGet();
+    bar.classList.toggle('show', !dismissed);
+    bar.inert = dismissed;
+    if (dismissed) return;
 
     bar.addEventListener('click', (e) => {
       const target = e.target as Element | null;
       if (target?.closest('[data-announcement-close]')) {
         window.clearTimeout(timer);
         bar.classList.remove('show');
+        bar.inert = true;
         safeSet();
       }
     }, { once: false });

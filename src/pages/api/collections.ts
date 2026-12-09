@@ -6,7 +6,7 @@ import { getCollection } from "astro:content";
 
 const JSON_HEADERS: HeadersInit = {
   "Content-Type": "application/json",
-  "Access-Control-Allow-Origin": "*",
+  "Cache-Control": "public, max-age=300",
 };
 
 const INTERNAL_PREFIX = "meta::";

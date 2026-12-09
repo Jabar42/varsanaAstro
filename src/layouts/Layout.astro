@@ -31,6 +31,24 @@ const site = Astro.site ?? new URL('https://varsana.com');
 const canonicalUrl = new URL(localizePath(locale, Astro.originPathname), site).href;
 const alternateEs = new URL(localizePath('es', Astro.originPathname), site).href;
 const alternateEn = new URL(localizePath('en', Astro.originPathname), site).href;
+
+const business = {
+  '@context': 'https://schema.org',
+  '@type': 'LodgingBusiness',
+  name: 'Varsana Eco Yoga Aldea',
+  url: 'https://varsana.com',
+  logo: 'https://varsana.com/logo/LogoPrincipal.svg',
+  image: 'https://varsana.com/api/images/1782335650801-templo-aereo.webp',
+  telephone: '+57 321 4538242',
+  email: 'contacto@varsana.com',
+  address: {
+    '@type': 'PostalAddress',
+    streetAddress: 'Km 28, Vía Silvania – Granada',
+    addressLocality: 'Granada',
+    addressRegion: 'Cundinamarca',
+    addressCountry: 'CO',
+  },
+};
 ---
 
 <html lang={locale}>
@@ -56,7 +74,7 @@ const alternateEn = new URL(localizePath('en', Astro.originPathname), site).href
     </script>
     <meta charset="utf-8" />
     <link rel="icon" type="image/svg+xml" href="/logo/favicon.svg" />
-    <meta name="viewport" content="width=device-width" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="generator" content={Astro.generator} />
     <link rel="alternate" hreflang="es" href={alternateEs} />
     <link rel="alternate" hreflang="en" href={alternateEn} />
@@ -72,13 +90,18 @@ const alternateEn = new URL(localizePath('en', Astro.originPathname), site).href
     <ClientRouter />
 
     <!-- Umami: sitio «Varsana Eco Aldea» (umami-beta-livid). data-domains: solo los dominios de producción (sin previews ni localhost). -->
-    <script defer src='https://umami-beta-livid.vercel.app/script.js' data-website-id='053d3a9c-261e-44c7-8137-af1cc1a0e82c' data-domains='varsana.com,www.varsana.com,varsana-co.iaforchange.workers.dev'></script>
+    <script defer src='https://umami-beta-livid.vercel.app/script.js' data-website-id='053d3a9c-261e-44c7-8137-af1cc1a0e82c' data-domains='varsana.com,www.varsana.com,varsana-co.iaforchange.workers.dev' data-exclude-search='true'></script>
+    <!-- Datos del negocio para buscadores (LocalBusiness). Solo datos publicados en el sitio. -->
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(business).replace(/</g, '\\u003c')} />
     <slot name="head" />
   </head>
   <body class="bg-sacred-sand text-near-black font-sans antialiased">
+    <a href="#contenido" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[10000] focus:rounded-full focus:bg-forest-dark focus:px-5 focus:py-3 focus:font-semibold focus:text-white focus:shadow-lg">
+      {locale === 'en' ? 'Skip to content' : 'Saltar al contenido'}
+    </a>
     <AnnouncementBar />
     <Header />
-    <main>
+    <main id="contenido" tabindex="-1" class="outline-none">
       <slot />
     </main>
     <Footer />
@@ -92,7 +115,7 @@ const alternateEn = new URL(localizePath('en', Astro.originPathname), site).href
       awayMessage={locale === 'en'
         ? 'Thank you for writing. We passed your message to the team and they will answer right here as soon as they can.'
         : 'Gracias por escribir. Le pasamos tu mensaje al equipo y te responderán aquí mismo en cuanto puedan.'}
-      client:load />
+      client:idle />
 
     <script>
       import '@/src/scripts/reveal';

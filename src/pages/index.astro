@@ -34,6 +34,7 @@ const discoveryCards = [
 ---
 
 <Layout title={t('home.pageTitle')} description={t('home.metaDescription')}>
+  <h1 class="sr-only">{locale === 'en' ? 'Varsana Eco Yoga Village — Granada, Cundinamarca, Colombia' : 'Varsana Eco Yoga Aldea — Granada, Cundinamarca, Colombia'}</h1>
 
   <HeroBanner items={featuredItems} />
 
@@ -75,7 +76,7 @@ const discoveryCards = [
                 src={card.image}
                 width="400"
                 height="600"
-                alt={card.title}
+                alt=""
                 draggable="false"
                 loading="lazy"
                 decoding="async"

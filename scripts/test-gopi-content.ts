@@ -94,7 +94,8 @@ test('garden breadcrumb and return links are localized without changing the main
     assert.ok(garden.includes(`l('${path}')`));
     assert.equal(utils.localizePath('en', path), path === '/' ? '/en' : `/en${path}`);
   }
-  assert.equal(read('src/pages/huerta.astro').includes('ComingSoon'), true);
+  // /huerta era un duplicado «Próximamente»: desde dic-2026 redirige 301 a la página real.
+  assert.match(read('src/pages/huerta.astro'), /Astro\.redirect\(localizePath\(getLocale\(Astro\), '\/experiencias\/huerta'\), 301\)/);
 });
 
 test('provenance covers precisely the four requests and six unique optimized assets', () => {

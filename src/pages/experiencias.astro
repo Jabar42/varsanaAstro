@@ -1,4 +1,5 @@
 ---
+import { getAvailablePrices } from '@/src/lib/events';
 import { getLocale, useTranslations, localizePath, formatDate, formatCOP } from '@/src/i18n/utils';
 import Layout from '@/src/layouts/Layout.astro';
 import PageBanner from '@/src/components/PageBanner.astro';
@@ -20,9 +21,13 @@ const hospedajes = allHospedajes
     slug: h.id,
     name: h.data.nombre,
     description: h.data.descripcion,
-    image: h.data.fotos?.[0] ?? 'https://picsum.photos/seed/default/800/600',
+    image: h.data.fotos?.[0] ?? '/api/images/1785281965958-banner-habitaciones.webp',
     capacity: h.data.num_huespedes,
-    price: h.data.valor_por_persona_noche,
+    // Mismo formato que /hospedaje («$140.000»), no el texto crudo del contenido («$140,000»).
+    price: (() => {
+      const n = Number(String(h.data.valor_por_persona_noche ?? '').replace(/[^\d]/g, ''));
+      return n > 0 ? formatCOP(n, locale) : h.data.valor_por_persona_noche;
+    })(),
   }));
 
 // --- Eventos: próximos 3 ---
@@ -37,9 +42,12 @@ const eventos = allEvents
     title: e.data.title,
     image: e.data.image,
     date: e.data.event_start,
-    price: e.data.prices?.[0]?.amount
-      ? formatCOP(e.data.prices[0].amount, locale)
-      : t('experienciasPage.consult'),
+    price: (() => {
+      // Precio vigente (respeta preventas vencidas), igual que la página del evento.
+      const vigentes = getAvailablePrices(e.data.prices ?? [], e.data.event_start);
+      const p = vigentes[0] ?? e.data.prices?.[0];
+      return p?.amount ? formatCOP(p.amount, locale) : t('experienciasPage.consult');
+    })(),
   }));
 
 // --- Pasadías: primeros 3 ---
@@ -64,6 +72,7 @@ const otrasSecciones = dict.otrasSecciones.map((sec) => ({ ...sec, href: l(sec.p
   <div>
     <div class="max-w-7xl mx-auto px-6 md:px-12 lg:px-20 pt-6 md:pt-8">
       <PageBanner
+        image="/api/images/1785287371423-slide-experiencias.webp"
         title={t('experienciasPage.bannerTitle')}
         subtitle={t('experienciasPage.bannerSubtitle')}
         breadcrumb={[
@@ -96,7 +105,7 @@ const otrasSecciones = dict.otrasSecciones.map((sec) => ({ ...sec, href: l(sec.p
             ]}
           >
             <div class:list={['overflow-hidden shrink-0', i === 0 ? 'aspect-4/3 lg:aspect-auto lg:flex-1 lg:min-h-80' : 'aspect-4/3 sm:aspect-auto sm:w-2/5']}>
-              <img src={h.image} alt={h.name} class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" loading="lazy" referrerpolicy="no-referrer" />
+              <img src={h.image} alt="" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" loading="lazy" referrerpolicy="no-referrer" />
             </div>
             <div class:list={['flex flex-col justify-center gap-3', i === 0 ? 'p-6 md:p-8' : 'p-6']}>
               <div class="flex items-center gap-2 text-sm text-secondary-gray">
@@ -134,7 +143,7 @@ const otrasSecciones = dict.otrasSecciones.map((sec) => ({ ...sec, href: l(sec.p
           {eventos.map((e) => (
             <a href={l(`/events/${e.slug}`)} class="group flex flex-col bg-lotus-white rounded-3xl ring-1 ring-near-black/5 overflow-hidden hover:shadow-airbnb transition-shadow duration-300 no-underline text-inherit">
               <div class="aspect-video overflow-hidden">
-                <img src={e.image} alt={e.title} class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" loading="lazy" referrerpolicy="no-referrer" />
+                <img src={e.image} alt="" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" loading="lazy" referrerpolicy="no-referrer" />
               </div>
               <div class="p-6 flex flex-col gap-3 flex-1">
                 <div class="flex items-center gap-2 text-sm text-secondary-gray">
@@ -178,7 +187,7 @@ const otrasSecciones = dict.otrasSecciones.map((sec) => ({ ...sec, href: l(sec.p
         {pasadias.map((p) => (
           <a href={l(`/pasadias/${p.slug}`)} class="group flex flex-col bg-lotus-white rounded-3xl ring-1 ring-near-black/5 overflow-hidden hover:shadow-airbnb transition-shadow duration-300 no-underline text-inherit">
             <div class="aspect-video overflow-hidden">
-              <img src={p.image} alt={p.title} class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" loading="lazy" referrerpolicy="no-referrer" />
+              <img src={p.image} alt="" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" loading="lazy" referrerpolicy="no-referrer" />
             </div>
             <div class="p-6 flex flex-col gap-3 flex-1">
               <div class="flex items-center gap-2 text-sm text-secondary-gray">

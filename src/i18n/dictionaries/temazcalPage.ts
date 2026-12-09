@@ -19,9 +19,9 @@ export const es = {
     { icon: '🌿', title: 'Conexión espiritual', text: 'Los cantos, el silencio y la conexión con los cuatro elementos te reconectan con la tierra y tu ser interior.' },
     { icon: '🤲', title: 'Comunidad', text: 'La ceremonia se vive en círculo, recordándonos que el camino de sanación lo recorremos juntos.' },
   ],
-  ctaText: '¿Querés vivir esta experiencia? Consultá nuestra agenda de ceremonias o contactanos para coordinar una sesión privada.',
+  ctaText: '¿Quieres vivir esta experiencia? Consulta nuestra agenda de ceremonias o contáctanos para coordinar una sesión privada.',
   ctaAgenda: 'Ver agenda',
-  ctaContact: 'Contactanos',
+  ctaContact: 'Contáctanos',
 };
 
 export const en = {

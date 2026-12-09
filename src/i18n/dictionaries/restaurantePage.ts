@@ -26,8 +26,8 @@ export const es = {
     'Cocina a la vista',
   ],
   location: 'Granada, Cundinamarca — Varsana Eco Yoga Aldea',
-  image1Alt: 'Restaurante Campestre Varsana',
-  image2Alt: 'Comida vegetariana Varsana',
+  image1Alt: 'Mesa con frutas y verduras frescas de la huerta de Varsana',
+  image2Alt: 'Cosecha de verduras de la huerta de Varsana',
 };
 
 export const en = {
@@ -57,6 +57,6 @@ export const en = {
     'Open kitchen',
   ],
   location: 'Granada, Cundinamarca — Varsana Eco Yoga Village',
-  image1Alt: 'Varsana Country Restaurant',
-  image2Alt: 'Vegetarian food at Varsana',
+  image1Alt: 'Table with fresh fruit and vegetables from the Varsana garden',
+  image2Alt: 'Vegetable harvest from the Varsana garden',
 } satisfies typeof es;

@@ -45,12 +45,14 @@ const linkMeta: { href: string; icon: typeof House }[][] = [
   ],
 ];
 
+// Páginas internas o «Próximamente» que no se ofrecen al público.
+const HIDDEN = new Set(['/design-system', '/tienda']);
 const groups = (locale === 'en' ? sitemapEn : sitemapEs).groups.map((group, gi) => ({
   heading: group.heading,
-  links: group.links.map((link, li) => {
-    const meta = linkMeta[gi]?.[li] ?? { href: '/', icon: Info };
-    return { ...link, href: l(meta.href), icon: meta.icon };
-  }),
+  links: group.links
+    .map((link, li) => ({ link, meta: linkMeta[gi]?.[li] ?? { href: '/', icon: Info } }))
+    .filter(({ meta }) => !HIDDEN.has(meta.href))
+    .map(({ link, meta }) => ({ ...link, href: l(meta.href), icon: meta.icon })),
 }));
 ---
 

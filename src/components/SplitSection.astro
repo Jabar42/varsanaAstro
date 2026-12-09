@@ -1,4 +1,11 @@
 ---
+import { getLocale } from '@/src/i18n/utils';
+
+const en = getLocale(Astro) === 'en';
+const txt = en
+  ? { image: 'image', goTo: 'Go to image', pause: 'Pause the gallery', play: 'Resume the gallery' }
+  : { image: 'imagen', goTo: 'Ir a la imagen', pause: 'Pausar la galería', play: 'Reanudar la galería' };
+
 type CtaVariant = 'rausch' | 'forest';
 type Tone = 'light' | 'dark';
 
@@ -110,7 +117,7 @@ const contained = (!!background && !fullBleed) || dark;
               <div class="ss-slide">
                 <img
                   src={src}
-                  alt={`${imageAlt || title} — imagen ${i + 1}`}
+                  alt={`${imageAlt || title} — ${txt.image} ${i + 1}`}
                   class="w-full h-full object-cover"
                   loading="lazy"
                   decoding="async"
@@ -124,9 +131,23 @@ const contained = (!!background && !fullBleed) || dark;
                 type="button"
                 data-ss-dot={i}
                 class:list={['ss-slider-dot', { active: i === 0 }]}
-                aria-label={`Ir a la imagen ${i + 1}`}
+                aria-label={`${txt.goTo} ${i + 1}`}
+                aria-current={i === 0 ? 'true' : 'false'}
               />
             ))}
+            <!-- WCAG 2.2.2: la galería avanza sola cada 5 s; pausa explícita (la muestra el script si hay autoplay). -->
+            <button
+              type="button"
+              data-ss-toggle
+              class="ss-slider-toggle hidden"
+              aria-pressed="false"
+              aria-label={txt.pause}
+              data-label-pause={txt.pause}
+              data-label-play={txt.play}
+            >
+              <svg data-icon-pause xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+              <svg data-icon-play class="hidden" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+            </button>
           </div>
         </div>
       ) : (
@@ -219,15 +240,29 @@ const contained = (!!background && !fullBleed) || dark;
       if (!slide) return;
       current = index;
       track.scrollTo({ left: slide.offsetLeft - track.offsetLeft, behavior: reduced ? 'auto' : 'smooth' });
-      dots.forEach((d, i) => d.classList.toggle('active', i === current));
+      dots.forEach((d, i) => { d.classList.toggle('active', i === current); d.setAttribute('aria-current', String(i === current)); });
     }
 
     function goNext() {
       goTo((current + 1) % total);
     }
 
+    let userPaused = false;
+    const toggle = container.querySelector<HTMLButtonElement>('[data-ss-toggle]');
+    if (toggle && !reduced && total >= 3) {
+      toggle.classList.remove('hidden');
+      toggle.addEventListener('click', () => {
+        userPaused = !userPaused;
+        if (userPaused) stopTimer(); else startTimer();
+        toggle.setAttribute('aria-pressed', String(userPaused));
+        toggle.setAttribute('aria-label', (userPaused ? toggle.dataset.labelPlay : toggle.dataset.labelPause) ?? '');
+        toggle.querySelector('[data-icon-pause]')?.classList.toggle('hidden', userPaused);
+        toggle.querySelector('[data-icon-play]')?.classList.toggle('hidden', !userPaused);
+      });
+    }
+
     function startTimer() {
-      if (reduced || total < 3) return;
+      if (reduced || total < 3 || userPaused) return;
       stopTimer();
       timer = setInterval(goNext, interval);
     }
@@ -380,20 +415,50 @@ const contained = (!!background && !fullBleed) || dark;
     margin-top: 1.5rem;
   }
 
+  /* Zona táctil de 24 × 24px (WCAG 2.5.8) con el punto de 10px dentro */
   .ss-slider-dot {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
+    position: relative;
+    width: 24px;
+    height: 24px;
     border: none;
     cursor: pointer;
     padding: 0;
+    background: transparent;
+  }
+
+  .ss-slider-dot::before {
+    content: '';
+    position: absolute;
+    inset: 7px;
+    border-radius: 50%;
     background: var(--color-light-surface);
     transition: all 0.3s ease;
   }
 
+  .ss-slider-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    margin-left: 0.25rem;
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    color: var(--color-forest-dark);
+    background: transparent;
+  }
+
+  .ss-slider-toggle.hidden {
+    display: none;
+  }
+
   .ss-slider-dot.active {
+    width: 36px;
+  }
+
+  .ss-slider-dot.active::before {
     background: var(--color-forest-dark);
-    width: 28px;
     border-radius: 5px;
   }
 

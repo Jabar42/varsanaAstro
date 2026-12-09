@@ -9,6 +9,7 @@ export interface TranslationDict {
     pasadias: string;
     volunteering: string;
     shop: string;
+    mainNav: string;
     lodging: string;
     food: string;
     blog: string;
@@ -329,6 +330,7 @@ export const translations: Record<Locale, TranslationDict> = {
       pasadias: 'Pasadías',
       volunteering: 'Voluntariado',
       shop: 'Tienda',
+      mainNav: 'Navegación principal',
       lodging: 'Hospedaje',
       food: 'Alimentación',
       blog: 'Blog',
@@ -682,12 +684,12 @@ export const translations: Record<Locale, TranslationDict> = {
       ],
     },
     red: {
-      title: 'Red de Eco Aldeas | Varsana Eco Yoga Aldea',
-      badge: 'Red de eco aldeas',
-      heading: 'Red de Eco Aldeas',
-      subtitle: 'Comunidades hermanas que comparten nuestra visión de un mundo más consciente, sostenible y conectado con la tierra. Descubre espacios donde florece una nueva forma de habitar el planeta.',
-      ecoAldeaBadge: 'Eco aldea',
-      upcomingNote: 'Próximamente: conoce más eco aldeas, filtra por región y descubre cómo visitarlas o colaborar con ellas.',
+      title: 'Red y alianzas | Varsana Eco Yoga Aldea',
+      badge: 'Red de eco aldeas y alianzas',
+      heading: 'Red de Eco Aldeas y alianzas',
+      subtitle: 'Varsana camina junto a comunidades, organizaciones y proyectos hermanos que comparten la visión de una vida más consciente y conectada con la tierra.',
+      ecoAldeaBadge: 'Aliado',
+      upcomingNote: '¿Tu comunidad u organización quiere caminar con Varsana? Escríbenos desde la página de contacto.',
     },
     sitemap: {
       title: 'Mapa del sitio | Varsana Eco Yoga Aldea',
@@ -797,7 +799,7 @@ export const translations: Record<Locale, TranslationDict> = {
       terms: 'Condiciones',
       sitemap: 'Mapa del sitio',
       designSystem: 'Design System',
-      copyright: '© 2024 Varsana Eco Yoga Aldea',
+      copyright: '© {year} Varsana Eco Yoga Aldea',
       language: 'Español (CO)',
       currency: 'COP',
     },
@@ -842,6 +844,7 @@ export const translations: Record<Locale, TranslationDict> = {
       pasadias: 'Day Passes',
       volunteering: 'Volunteering',
       shop: 'Shop',
+      mainNav: 'Main navigation',
       lodging: 'Lodging',
       food: 'Food',
       blog: 'Blog',
@@ -1171,12 +1174,12 @@ export const translations: Record<Locale, TranslationDict> = {
       ],
     },
     red: {
-      title: 'Eco-Village Network | Varsana Eco Yoga Aldea',
-      badge: 'Eco-village network',
-      heading: 'Eco-Village Network',
-      subtitle: 'Sister communities that share our vision of a more conscious, sustainable world connected to the earth. Discover spaces where a new way of inhabiting the planet flourishes.',
-      ecoAldeaBadge: 'Eco village',
-      upcomingNote: 'Coming soon: discover more eco-villages, filter by region, and learn how to visit or collaborate with them.',
+      title: 'Network and partners | Varsana Eco Yoga Aldea',
+      badge: 'Eco-village network and partners',
+      heading: 'Eco-Village Network and Partners',
+      subtitle: 'Varsana walks alongside sister communities, organizations and projects that share the vision of a more conscious life, connected to the earth.',
+      ecoAldeaBadge: 'Partner',
+      upcomingNote: 'Would your community or organization like to walk with Varsana? Write to us from the contact page.',
     },
     sitemap: {
       title: 'Sitemap | Varsana Eco Yoga Aldea',
@@ -1286,7 +1289,7 @@ export const translations: Record<Locale, TranslationDict> = {
       terms: 'Terms',
       sitemap: 'Sitemap',
       designSystem: 'Design System',
-      copyright: '© 2024 Varsana Eco Yoga Aldea',
+      copyright: '© {year} Varsana Eco Yoga Aldea',
       language: 'English (US)',
       currency: 'COP',
     },

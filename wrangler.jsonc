@@ -12,7 +12,7 @@
     "enabled": true
   },
   "vars": {
-    "ENVIRONMENT": "staging",
+    "ENVIRONMENT": "production",
     "BOLD_ENVIRONMENT": "production",
     "PUBLIC_DONATION_URL": "https://donar.varsana.com",
     "PUBLIC_HERMES_WS_URL": "wss://varsana.controlresearchai.com/e/varsana/chatweb",

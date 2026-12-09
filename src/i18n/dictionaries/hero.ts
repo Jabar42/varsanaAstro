@@ -3,7 +3,10 @@ export const es = {
   prev: 'Anterior',
   next: 'Siguiente',
   goTo: 'Ir al banner {n}',
+  pause: 'Pausar el carrusel',
+  play: 'Reanudar el carrusel',
   reserve: 'Reservar',
+  read: 'Leer',
   viewMore: 'Ver más',
   slides: {
     bienvenida: {
@@ -35,7 +38,10 @@ export const en = {
   prev: 'Previous',
   next: 'Next',
   goTo: 'Go to banner {n}',
+  pause: 'Pause the carousel',
+  play: 'Resume the carousel',
   reserve: 'Book now',
+  read: 'Read',
   viewMore: 'See more',
   slides: {
     bienvenida: {

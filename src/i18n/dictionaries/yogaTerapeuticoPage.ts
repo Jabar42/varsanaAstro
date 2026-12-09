@@ -25,7 +25,7 @@ export const es = {
   },
   includes: {
     heading: 'La formación incluye',
-    imageAlt: 'Materiales académicos de la formación en yoga terapéutico',
+    imageAlt: 'Práctica de yoga en el salón del templo de Varsana',
     items: [
       'Material académico.',
       'Clases prácticas.',
@@ -36,7 +36,6 @@ export const es = {
       'Prácticas presenciales.',
     ],
   },
-  placeholderNote: 'placeholder — reemplazar con imagen real',
   inversion: {
     heading: 'Inversión',
     imageAlt: 'Formación en yoga terapéutico',
@@ -91,7 +90,7 @@ export const en = {
   },
   includes: {
     heading: 'The training includes',
-    imageAlt: 'Academic materials for the therapeutic yoga training',
+    imageAlt: 'Yoga practice in the temple hall at Varsana',
     items: [
       'Academic material.',
       'Practical classes.',
@@ -102,7 +101,6 @@ export const en = {
       'In-person practice.',
     ],
   },
-  placeholderNote: 'placeholder — replace with real image',
   inversion: {
     heading: 'Investment',
     imageAlt: 'Therapeutic yoga training',

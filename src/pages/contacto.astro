@@ -23,6 +23,7 @@ const l = (p: string) => localizePath(locale, p);
   <div class="max-w-7xl mx-auto px-6 md:px-12 lg:px-20 pt-6 md:pt-8">
     <!-- Page Banner -->
     <PageBanner
+      image="/api/images/1782335650801-templo-aereo.webp"
       title={t('contacto.heading')}
       subtitle={t('contacto.subtitle')}
       badge={t('contacto.badge')}
@@ -33,7 +34,8 @@ const l = (p: string) => localizePath(locale, p);
     />
 
     <!-- Contact Info Cards -->
-    <section class="pt-12 md:pt-16 grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
+    <section class="pt-12 md:pt-16 grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8" aria-labelledby="canales-contacto">
+      <h2 id="canales-contacto" class="sr-only">{locale === 'en' ? 'Ways to reach us' : 'Canales de contacto'}</h2>
       <!-- WhatsApp -->
       <a
         href="https://wa.me/573214538242"
@@ -247,7 +249,7 @@ const l = (p: string) => localizePath(locale, p);
       <div class="lg:col-span-5">
         <div class="arch parallax shimmer aspect-4/5 w-full max-w-sm lg:max-w-none mx-auto" data-reveal="mask">
           <img
-            src="https://picsum.photos/seed/road-varsana/800/1067"
+            src="/api/images/1782335650801-templo-aereo.webp"
             alt={t('contactoPage.roadImageAlt')}
             class="w-full h-full object-cover"
             referrerpolicy="no-referrer"

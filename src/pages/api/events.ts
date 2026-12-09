@@ -8,7 +8,7 @@ const MAX_EVENTS = 5;
 const JSON_HEADERS: HeadersInit = {
   "Content-Type": "application/json",
   // Reemplaza "*" por tu dominio si la API no es pública
-  "Access-Control-Allow-Origin": "*",
+  "Cache-Control": "public, max-age=300",
 };
 
 // ─── Tipos ─────────────────────────────────────────────────────────────────────

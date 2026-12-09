@@ -36,7 +36,7 @@ const switchUrl = localizePath(otherLocale, Astro.originPathname + Astro.url.sea
           <div class="h-6 w-auto overflow-hidden">
             <img
               src="/logo/logoMedio.svg"
-              alt="Varsana Logo"
+              alt=""
               width={92}
               height={72}
               loading="eager"
@@ -51,7 +51,8 @@ const switchUrl = localizePath(otherLocale, Astro.originPathname + Astro.url.sea
         <!-- Contact Info -->
         <div class="flex items-center gap-4 md:gap-8 ml-auto">
           <div class="flex flex-row items-center gap-2 md:gap-6 text-sm font-semibold">
-            <a href="https://wa.me/573214538242" target="_blank" rel="noopener" class="flex items-center gap-2 hover:text-forest-dark transition-colors duration-300">
+            <a href="https://wa.me/573214538242" target="_blank" rel="noopener" aria-label="WhatsApp +57 321 4538242" class="flex items-center justify-center gap-2 min-h-11 min-w-11 hover:text-forest-dark transition-colors duration-300">
+              <MessageCircle size={20} aria-hidden="true" />
               <span class="hidden sm:inline">+57 321 4538242</span>
             </a>
 

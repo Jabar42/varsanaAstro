@@ -19,7 +19,7 @@ const switchUrl = localizePath(otherLocale, Astro.originPathname + Astro.url.sea
         </p>
       </div>
       <div class="space-y-4">
-        <h4 class="font-sans font-semibold text-xs uppercase tracking-[0.14em] text-saffron">{t('footer.community')}</h4>
+        <h2 class="font-sans font-semibold text-xs uppercase tracking-[0.14em] text-saffron">{t('footer.community')}</h2>
         <ul class="space-y-3 text-sm text-sacred-sand/70">
           <!-- Sin destino aprobado: texto simple, nunca fingir enlaces. Ver VC-261129-01. -->
           <li>{t('footer.socialProjects')}</li>
@@ -29,7 +29,7 @@ const switchUrl = localizePath(otherLocale, Astro.originPathname + Astro.url.sea
         </ul>
       </div>
       <div class="space-y-4">
-        <h4 class="font-sans font-semibold text-xs uppercase tracking-[0.14em] text-saffron">{t('footer.about')}</h4>
+        <h2 class="font-sans font-semibold text-xs uppercase tracking-[0.14em] text-saffron">{t('footer.about')}</h2>
         <ul class="space-y-3 text-sm text-sacred-sand/70">
           <li><a href={l('/nuestra-historia')} class="hover:text-white hover:underline transition-colors">{t('footer.ourStory')}</a></li>
           <li><a href={l('/practica-espiritual')} class="hover:text-white hover:underline transition-colors">{t('footer.philosophy')}</a></li>
@@ -38,7 +38,7 @@ const switchUrl = localizePath(otherLocale, Astro.originPathname + Astro.url.sea
         </ul>
       </div>
       <div class="space-y-4">
-        <h4 class="font-sans font-semibold text-xs uppercase tracking-[0.14em] text-saffron">{t('footer.contact')}</h4>
+        <h2 class="font-sans font-semibold text-xs uppercase tracking-[0.14em] text-saffron">{t('footer.contact')}</h2>
         <ul class="space-y-3 text-sm text-sacred-sand/70">
           <li><a href="https://wa.me/573214538242" target="_blank" rel="noopener noreferrer" class="hover:text-white hover:underline transition-colors">+57 321 4538242</a></li>
           <li><a href="mailto:contacto@varsana.com" class="hover:text-white hover:underline transition-colors">contacto@varsana.com</a></li>
@@ -50,7 +50,7 @@ const switchUrl = localizePath(otherLocale, Astro.originPathname + Astro.url.sea
 
     <div class="pt-8 flex flex-col md:flex-row justify-between items-center gap-4 text-sm">
       <div class="flex flex-wrap justify-center gap-2 text-sacred-sand/60">
-        <span>{t('footer.copyright')}</span>
+        <span>{t('footer.copyright', { year: new Date().getFullYear() })}</span>
         <span>·</span>
         <!-- No hay documentos legales aprobados; no inventar destinos ni políticas. -->
         <span>{t('footer.privacy')}</span>
@@ -58,8 +58,6 @@ const switchUrl = localizePath(otherLocale, Astro.originPathname + Astro.url.sea
         <span>{t('footer.terms')}</span>
         <span>·</span>
         <a href={l('/mapa-del-sitio')} class="hover:text-white hover:underline cursor-pointer transition-colors">{t('footer.sitemap')}</a>
-        <span>·</span>
-        <a href={l('/design-system')} class="hover:text-white hover:underline cursor-pointer transition-colors">{t('footer.designSystem')}</a>
       </div>
 
       <div class="flex items-center gap-6 font-semibold text-sacred-sand/70">

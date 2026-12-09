@@ -34,7 +34,7 @@ const rooms = allHospedajes
       slug: h.id,
       name: h.data.nombre,
       description: h.data.descripcion,
-      image: h.data.fotos?.[0] ?? 'https://picsum.photos/seed/default/800/600',
+      image: h.data.fotos?.[0] ?? '/api/images/1785281965958-banner-habitaciones.webp',
       capacity: h.data.num_huespedes,
       features: h.data.servicios_incluidos?.slice(0, 3) ?? [],
       priceLabel: price !== null ? formatCOP(price, locale) : h.data.valor_por_persona_noche,

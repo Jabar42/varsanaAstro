@@ -15,7 +15,9 @@ import { getCollection } from 'astro:content';
  */
 export async function getUpcomingEvents(locale = 'es') {
   const allEvents = await getCollection('events');
-  const now = new Date();
+  // Las fechas del contenido son días (medianoche UTC): se comparan como días
+  // en hora de Colombia (UTC-5). Antes el evento desaparecía a las 7 p. m. del día anterior.
+  const today = new Date(Date.now() - 5 * 3_600_000).toISOString().slice(0, 10);
 
   // Filter by locale, falling back to Spanish content
   const localeEvents = allEvents.filter(e => (e.data.locale ?? 'es') === locale);
@@ -26,7 +28,7 @@ export async function getUpcomingEvents(locale = 'es') {
       const eventEnd = event.data.event_end
         ? new Date(event.data.event_end)
         : new Date(event.data.event_start);
-      return eventEnd >= now;
+      return eventEnd.toISOString().slice(0, 10) >= today;
     })
     .sort((a, b) => {
       return new Date(a.data.event_start).getTime() - new Date(b.data.event_start).getTime();

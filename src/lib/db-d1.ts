@@ -2,9 +2,8 @@
 
 /**
  * Capa de acceso a D1 para el control de inventario.
- * Reemplaza la anterior implementación con Supabase RPCs.
  * Las funciones reciben `DB` como argumento (D1Database binding)
- * porque es inyectado por el runtime de Workers via `context.locals.runtime.env`.
+ * porque lo inyecta el runtime de Workers (`cloudflare:workers` env).
  */
 
 export interface PendingOrderReservation {

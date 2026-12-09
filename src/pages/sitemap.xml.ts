@@ -18,7 +18,8 @@ const STATIC_PATHS = [
   '/experiencias/temazcal',
   '/experiencias/yoga',
   '/experiencias/yoga-terapeutico',
-  '/experiencias/cuevas',
+  // «Cuevas» es «Próximamente»: fuera del sitemap hasta tener contenido.
+  '/experiencias/huerta',
   '/events',
   '/pasadias',
   '/voluntariado',
