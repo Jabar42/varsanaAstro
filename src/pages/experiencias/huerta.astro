@@ -79,9 +79,10 @@ const CAPTIONS = [
       </div>
     </section>
 
-    <!-- Bloque 3 — Un día en la huerta. SplitSection claro y sin fondo no trae
-         contenedor propio: sin este envoltorio el texto toca los bordes. -->
+    <!-- SplitSection claro y sin fondo no trae contenedor propio: sin este
+         envoltorio (aquí y en los bloques 5 a 7) el texto toca los bordes. -->
     <div class="max-w-7xl mx-auto px-6 md:px-12 lg:px-20">
+      <!-- Bloque 3 — Un día en la huerta -->
       <SplitSection
         title={dict.dayTitle}
         description={dict.dayParagraphs.join('\n\n')}
