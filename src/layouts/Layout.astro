@@ -14,9 +14,19 @@ export interface Props {
   description?: string;
   /** Rutas internas (no indexables): añade <meta name="robots" content="noindex,nofollow">. */
   noindex?: boolean;
+  /** Imagen para compartir (relativa o absoluta). Sin ella, la vista aérea del templo. */
+  ogImage?: string;
+  /** og:type: 'website' (por defecto), 'article', 'event'… */
+  ogType?: string;
 }
 
-const { title = 'Varsana Eco Yoga Aldea', description = '', noindex = false } = Astro.props;
+const {
+  title = 'Varsana Eco Yoga Aldea',
+  description = '',
+  noindex = false,
+  ogImage = '/api/images/1782335650801-templo-aereo.webp',
+  ogType = 'website',
+} = Astro.props;
 
 // URL del WebSocket del agente de atención: var de runtime del Worker
 // (`PUBLIC_HERMES_WS_URL` en wrangler.jsonc), no constante de build. Sin var,
@@ -83,6 +93,16 @@ const business = {
     <title>{title}</title>
     {description && <meta name="description" content={description} />}
     {noindex && <meta name="robots" content="noindex,nofollow" />}
+    <!-- Compartir en redes: una sola fuente para todas las páginas (URL con /en, imagen absoluta). -->
+    <meta property="og:site_name" content="Varsana Eco Yoga Aldea" />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:title" content={title} />
+    {description && <meta property="og:description" content={description} />}
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={new URL(ogImage, site).href} />
+    <meta property="og:locale" content={locale === 'en' ? 'en_US' : 'es_CO'} />
+    <meta property="og:locale:alternate" content={locale === 'en' ? 'es_CO' : 'en_US'} />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="preload" as="font" type="font/woff2" href="/fonts/proza-libre/proza-libre-latin-700-normal.woff2" crossorigin />
     <link rel="preload" as="font" type="font/woff2" href="/fonts/inter/inter-latin-400-normal.woff2" crossorigin />
 
