@@ -15,10 +15,10 @@ test('closing photo has real responsive sources and an accurate sizes contract',
  assert.match(img,/width="1200"[\s\S]*height="800"/);
 });
 test('closing layout constrains width and separates the photo from copy without forced cropping',()=>{
- assert.match(page,/class="final-cta__photo"/);
+ assert.match(page,/class="closing__photo"/);
  assert.match(page,/grid-template-columns:\s*minmax\(0, 7fr\) minmax\(0, 5fr\)/);
- assert.match(page,/max-width:\s*72rem/);
- const imageCss=page.match(/\.final-cta__photo img\s*\{([^}]+)\}/)?.[1]??'';
+ assert.match(page,/<section class="max-w-7xl mx-auto[^"]*" aria-labelledby="visitar-varsana"/);
+ const imageCss=page.match(/\.closing__photo img\s*\{([^}]+)\}/)?.[1]??'';
  assert.match(imageCss,/height:\s*auto/);
  assert.doesNotMatch(imageCss,/object-fit:\s*cover|position:\s*absolute/);
 });

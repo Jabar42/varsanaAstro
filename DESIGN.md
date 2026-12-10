@@ -22,6 +22,7 @@ colors:
   lotus-white: "#FFFFFF"
   light-surface: "#ECECEC"
   sand-deep: "#F1ECE1"
+  sage-mist: "#EEF1E4"
 
 typography:
   hero-heading:
@@ -138,6 +139,9 @@ components:
   surface-sand-deep:
     backgroundColor: "{colors.sand-deep}"
     textColor: "{colors.near-black}"
+  surface-sage:
+    backgroundColor: "{colors.sage-mist}"
+    textColor: "{colors.near-black}"
   button-saffron:
     backgroundColor: "{colors.saffron}"
     textColor: "{colors.near-black}"
@@ -191,7 +195,7 @@ The foundation shifts from pure white to **Sacred Sand** (`#FAF9F6`) — a warme
 - **Spiritual Accents** — Saffron for highlights and yoga tags, Forest for nature and volunteering
 - **Organic Geometry** — 24–32px border-radius and subtle squircle shapes
 - **The Threshold (El umbral)** — the half-round arch of Varsana's domes is the signature shape: one protagonist image per section sits in an arch (`.arch`, `.arch-wide`); cards stay rectangular
-- **Dark Sections** — Forest Night (`#17230F`) with sand text (`.on-dark`) instead of colored backgrounds
+- **Light Sections** — the home alternates Sacred Sand, Sand Deep and Sage Mist (`#EEF1E4`); Forest Night (`#17230F`, `.on-dark`) stays for the footer and pages not yet migrated
 - **Breathable Spacing** — increased whitespace (~20% more than standard layouts) for calm
 - **Slow Transitions** — 0.3s for controls, 0.6–0.9s for reveals; scroll reveals (`data-reveal`) are CSS + one IntersectionObserver and stay static under `prefers-reduced-motion`
 

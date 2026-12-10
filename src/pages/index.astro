@@ -1,19 +1,31 @@
 ---
-
+/**
+ * Inicio. Paleta clara: las secciones alternan Sacred Sand, Sand Deep y Sage Mist;
+ * el verde de la marca queda para botones y acentos (el pie de página sigue oscuro).
+ * Todo lo que se muestra sale del contenido publicado del sitio: pasadías, hospedaje,
+ * voluntariado, cómo llegar. No hay cifras ni testimonios inventados.
+ */
 import Layout from '@/src/layouts/Layout.astro';
 import HeroBanner from '@/src/components/HeroBanner.astro';
 import SplitSection from '@/src/components/SplitSection.astro';
 import EventCard from '@/src/components/EventCard.astro';
+import PasadiaCard from '@/src/components/PasadiaCard.astro';
 import PartnerLogos from '@/src/components/PartnerLogos.astro';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, Car, Clock, Leaf, MapPin, MessageCircle, Sparkles, Users } from 'lucide-react';
 import { getUpcomingEvents } from '@/src/lib/events';
 import { getFeaturedItems } from '@/src/lib/slider';
-import { baseSlug } from '@/src/lib/content-locale';
-import { useTranslations, getLocale, localizePath } from '@/src/i18n/utils';
+import { getAllPasadias, getCurrentPrice } from '@/src/lib/pasadias';
+import { baseSlug, getLocalizedCollection } from '@/src/lib/content-locale';
+import { useTranslations, getLocale, localizePath, formatCOP } from '@/src/i18n/utils';
+import { es as homeEs, en as homeEn } from '@/src/i18n/dictionaries/home';
+import { es as volEs } from '@/src/i18n/dictionaries/voluntariadoPage';
 
 const locale = getLocale(Astro);
 const t = useTranslations(locale);
 const l = (path: string) => localizePath(locale, path);
+const h = locale === 'en' ? homeEn : homeEs;
+const fill = (s: string, vars: Record<string, string | number>) =>
+  Object.entries(vars).reduce((acc, [k, v]) => acc.replaceAll(`{${k}}`, String(v)), s);
 
 const upcomingEvents = await getUpcomingEvents(locale);
 const featuredEvents = upcomingEvents.slice(0, 3);
@@ -23,15 +35,33 @@ const featuredItems = await getFeaturedItems({
   locale,
 });
 
+// Pasadías: las tres de menor precio vigente.
+const pasadias = (await getAllPasadias(locale))
+  .map((p) => ({ p, price: getCurrentPrice(p.data.prices)?.amount ?? Number.POSITIVE_INFINITY }))
+  .sort((a, b) => a.price - b.price);
+const featuredPasadias = pasadias.slice(0, 3).map(({ p }) => p);
+const minPasadia = Number.isFinite(pasadias[0]?.price) ? formatCOP(pasadias[0].price, locale) : '';
+
+// Hospedaje: cuántas opciones hay y desde cuánto (el valor viene como texto «$140,000»).
+const hospedajes = await getLocalizedCollection('hospedaje', locale);
+const lodgingPrices = hospedajes
+  .map((x) => Number(String(x.data.valor_por_persona_noche ?? '').replace(/[^\d]/g, '')))
+  .filter((n) => n > 0);
+const minLodging = lodgingPrices.length ? formatCOP(Math.min(...lodgingPrices), locale) : '';
+const minVolunteer = formatCOP(Math.min(...volEs.aporte.tiers.map((tier) => tier.amount)), locale);
+
 // Tarjetas de descubrimiento. Alimentación apunta a la página completa /alimentacion
 // (la ruta /experiencias/alimentacion es solo un placeholder "Próximamente").
 const discoveryCards = [
-  { title: t('home.cards.temazcal'), href: l('/experiencias/temazcal'), image: '/api/images/1783043616931-Temazcal.webp' },
-  { title: t('home.cards.yoga'), href: l('/experiencias/yoga'), image: '/api/images/1783043619441-Yoga.webp' },
-  { title: t('home.cards.alimentacion'), href: l('/alimentacion'), image: '/api/images/1783043620669-Alimentacion.webp' },
-  { title: t('home.cards.huerta'), href: l('/experiencias/huerta'), image: '/api/images/1783043621950-Huerta.webp' },
-  { title: t('home.cards.cuevas'), href: l('/experiencias/cuevas'), image: '/api/images/1783043618248-Cuevas.webp' },
-];
+  { key: 'temazcal', href: l('/experiencias/temazcal'), image: '/api/images/1783043616931-Temazcal.webp' },
+  { key: 'yoga', href: l('/experiencias/yoga'), image: '/api/images/1783043619441-Yoga.webp' },
+  { key: 'alimentacion', href: l('/alimentacion'), image: '/api/images/1783043620669-Alimentacion.webp' },
+  { key: 'huerta', href: l('/experiencias/huerta'), image: '/api/images/1783043621950-Huerta.webp' },
+  { key: 'cuevas', href: l('/experiencias/cuevas'), image: '/api/images/1783043618248-Cuevas.webp' },
+] as const;
+
+const factIcons = [Car, Users, Leaf, Sparkles];
+const mapsUrl = 'https://maps.google.com/?q=Varsana+Eco+Yoga+Village+Granada+Cundinamarca';
 ---
 
 <Layout title={t('home.pageTitle')} description={t('home.metaDescription')}>
@@ -39,8 +69,8 @@ const discoveryCards = [
 
   <HeroBanner items={featuredItems} />
 
-  <!-- Brand Message -->
-  <section class="max-w-7xl mx-auto px-6 md:px-12 lg:px-20 py-24 md:py-36">
+  <!-- Mensaje de marca + datos reales del lugar -->
+  <section class="max-w-7xl mx-auto px-6 md:px-12 lg:px-20 pt-20 md:pt-28 pb-16 md:pb-20">
     <div class="grid lg:grid-cols-12 gap-y-10 gap-x-12 items-end" data-reveal-group>
       <div class="lg:col-span-8">
         <span class="rule-saffron mb-8" data-reveal="draw" aria-hidden="true"></span>
@@ -57,10 +87,25 @@ const discoveryCards = [
         </a>
       </div>
     </div>
+
+    <ul class="facts mt-14 md:mt-20" data-reveal-group>
+      {h.facts.map((fact, i) => {
+        const Icon = factIcons[i];
+        return (
+          <li class="facts__item">
+            <span class="facts__icon" aria-hidden="true"><Icon size={22} /></span>
+            <span>
+              <strong class="block font-display text-lg text-near-black leading-snug">{fact.title}</strong>
+              <span class="block mt-1 text-sm text-secondary-gray leading-relaxed">{fact.text}</span>
+            </span>
+          </li>
+        );
+      })}
+    </ul>
   </section>
 
-  <!-- Fotos 2:3 sin tiras estrechas: 2 columnas en móvil, 3 en tablet y 5 en escritorio. -->
-  <section class="bg-sand-deep pt-16 md:pt-20 overflow-hidden">
+  <!-- Descubre: fotos 2:3 con una línea que dice qué es cada cosa -->
+  <section class="bg-sand-deep py-16 md:py-24">
     <div class="max-w-7xl mx-auto px-6 md:px-12 lg:px-20">
       <div class="mb-12 md:mb-16" data-reveal-group>
         <p class="eyebrow mb-4">{t('home.discoverSubtitle')}</p>
@@ -84,18 +129,19 @@ const discoveryCards = [
               />
             </span>
             <span class="colonnade__label">
-              <span>{card.title}</span>
+              <span>{h.cards[card.key]}</span>
               <ArrowUpRight size={20} strokeWidth={2.25} aria-hidden="true" />
             </span>
+            <span class="colonnade__text">{h.cardsText[card.key]}</span>
           </a>
         ))}
       </div>
     </div>
   </section>
 
-  <!-- Featured Events Grid -->
+  <!-- Próximos eventos (solo si hay eventos vigentes) -->
   {featuredEvents.length > 0 && (
-    <section class="max-w-7xl mx-auto px-6 md:px-12 lg:px-20 py-16 md:py-20">
+    <section class="max-w-7xl mx-auto px-6 md:px-12 lg:px-20 py-16 md:py-24">
       <div class="flex items-end justify-between gap-8 mb-12" data-reveal-group>
         <div>
           <h2 class="display-md font-bold font-display text-near-black">{t('home.upcomingTitle')}</h2>
@@ -120,7 +166,62 @@ const discoveryCards = [
     </section>
   )}
 
-  <!-- About Video Section -->
+  <!-- Pasadías: las tres más accesibles, con precio y reserva -->
+  {featuredPasadias.length > 0 && (
+    <section class="max-w-7xl mx-auto px-6 md:px-12 lg:px-20 py-16 md:py-24">
+      <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-12" data-reveal-group>
+        <div class="max-w-2xl">
+          <p class="eyebrow mb-4">{h.pasadias.eyebrow}</p>
+          <h2 class="display-md font-bold font-display text-near-black">{h.pasadias.title}</h2>
+          <p class="mt-4 text-secondary-gray text-lg leading-relaxed">{fill(h.pasadias.text, { price: minPasadia })}</p>
+        </div>
+        <a href={l('/pasadias')} class="btn btn-outline shrink-0 self-start md:self-auto">
+          {fill(h.pasadias.all, { n: pasadias.length })}
+        </a>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8" data-reveal-group>
+        {featuredPasadias.map((p) => (
+          <div><PasadiaCard {...p.data} slug={baseSlug(p)} /></div>
+        ))}
+      </div>
+    </section>
+  )}
+
+  <!-- Quedarse: hospedaje y voluntariado -->
+  <section class="bg-sage-mist py-16 md:py-24">
+    <div class="max-w-7xl mx-auto px-6 md:px-12 lg:px-20">
+      <div class="mb-12" data-reveal-group>
+        <p class="eyebrow mb-4">{h.stay.eyebrow}</p>
+        <h2 class="display-md font-bold font-display text-near-black">{h.stay.title}</h2>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-8" data-reveal-group>
+        <a href={l('/hospedaje')} class="stay-card group">
+          <span class="stay-card__media">
+            <img src="/api/images/1785281965958-banner-habitaciones.webp" alt={h.stay.hospedajeAlt} loading="lazy" decoding="async" />
+          </span>
+          <span class="stay-card__body">
+            <span class="font-display font-bold text-2xl text-near-black">{h.stay.hospedajeTitle}</span>
+            <span class="mt-3 text-secondary-gray leading-relaxed">{fill(h.stay.hospedajeText, { n: hospedajes.length })}</span>
+            {minLodging && <span class="mt-4 font-semibold text-forest-deep">{fill(h.stay.hospedajeMeta, { price: minLodging })}</span>}
+            <span class="stay-card__cta">{h.stay.hospedajeCta} <ArrowUpRight size={18} aria-hidden="true" /></span>
+          </span>
+        </a>
+        <a href={l('/voluntariado')} class="stay-card group">
+          <span class="stay-card__media">
+            <img src="/api/images/1786983824550-carrusel-1-voluntariado.webp" alt={h.stay.voluntariadoAlt} loading="lazy" decoding="async" />
+          </span>
+          <span class="stay-card__body">
+            <span class="font-display font-bold text-2xl text-near-black">{h.stay.voluntariadoTitle}</span>
+            <span class="mt-3 text-secondary-gray leading-relaxed">{h.stay.voluntariadoText}</span>
+            <span class="mt-4 font-semibold text-forest-deep">{fill(h.stay.voluntariadoMeta, { price: minVolunteer })}</span>
+            <span class="stay-card__cta">{h.stay.voluntariadoCta} <ArrowUpRight size={18} aria-hidden="true" /></span>
+          </span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Video: sobre fondo claro -->
   <SplitSection
     title={t('home.aboutTitle')}
     description={t('home.aboutText')}
@@ -128,18 +229,58 @@ const discoveryCards = [
     ctaUrl={l('/experiencias')}
     videoUrl="https://www.youtube.com/watch?v=2TXMwJ7FHgY"
     imageAlt={t('home.aboutVideoAlt')}
-    tone="dark"
+    background="bg-sacred-sand"
     reversed
   />
 
-  <!-- Cierre aprobado VC-261129-01; los logos van después, antes del footer. -->
-  <section class="final-cta pt-20 md:pt-28" aria-labelledby="visitar-varsana">
-    <div class="final-cta__arch">
-      <div class="final-cta__photo">
+  <!-- Cómo llegar -->
+  <section class="bg-sand-deep py-16 md:py-24">
+    <div class="max-w-7xl mx-auto px-6 md:px-12 lg:px-20 grid grid-cols-1 lg:grid-cols-12 gap-y-10 gap-x-12 items-center">
+      <div class="lg:col-span-5" data-reveal-group>
+        <p class="eyebrow mb-4">{h.arrive.eyebrow}</p>
+        <h2 class="display-md font-bold font-display text-near-black">{h.arrive.title}</h2>
+        <ul class="mt-8 space-y-6">
+          <li class="arrive-row">
+            <span class="arrive-row__icon" aria-hidden="true"><Car size={20} /></span>
+            <span><strong class="block font-display text-lg">{h.arrive.car}</strong><span class="text-secondary-gray leading-relaxed">{h.arrive.carText}</span></span>
+          </li>
+          <li class="arrive-row">
+            <span class="arrive-row__icon" aria-hidden="true"><Clock size={20} /></span>
+            <span><strong class="block font-display text-lg">{h.arrive.hours}</strong><span class="text-secondary-gray leading-relaxed">{h.arrive.hoursText}</span></span>
+          </li>
+          <li class="arrive-row">
+            <span class="arrive-row__icon" aria-hidden="true"><MapPin size={20} /></span>
+            <span><strong class="block font-display text-lg">{h.arrive.place}</strong><span class="text-secondary-gray leading-relaxed">{h.arrive.placeText}</span></span>
+          </li>
+        </ul>
+        <div class="mt-8 flex flex-wrap gap-3">
+          <a href={mapsUrl} target="_blank" rel="noopener noreferrer" class="btn btn-arrow">{h.arrive.mapCta}</a>
+          <a href={l('/contacto')} class="btn btn-outline">{h.arrive.contactCta}</a>
+        </div>
+      </div>
+      <div class="lg:col-span-7" data-reveal>
+        <div class="aspect-4/3 rounded-3xl overflow-hidden ring-1 ring-near-black/5 bg-sacred-sand">
+          <iframe
+            src="https://maps.google.com/maps?ll=4.5255247,-74.3549159&q=Varsana+Eco+Yoga+Village+Granada+Cundinamarca&z=11&output=embed"
+            width="100%"
+            height="100%"
+            style="border:0"
+            loading="lazy"
+            title={h.arrive.mapTitle}
+          ></iframe>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Cierre: una foto con las esquinas de su caja, sin bandas ni cúpulas encontradas -->
+  <section class="max-w-7xl mx-auto px-6 md:px-12 lg:px-20 py-16 md:py-24" aria-labelledby="visitar-varsana">
+    <div class="closing">
+      <div class="closing__photo">
         <img
           src="/images/inicio/comunidad-varsana-20261129.webp"
           srcset="/images/inicio/comunidad-varsana-20261129-640.webp 640w, /images/inicio/comunidad-varsana-20261129-960.webp 960w, /images/inicio/comunidad-varsana-20261129.webp 1200w, /images/inicio/comunidad-varsana-20261129-1600.webp 1600w"
-          sizes="(min-width: 1024px) min(58.333vw - 28px, 672px), calc(100vw - 48px)"
+          sizes="(min-width: 1024px) 680px, calc(100vw - 48px)"
           alt={t('homeRequest.finalImageAlt')}
           width="1200"
           height="800"
@@ -147,32 +288,50 @@ const discoveryCards = [
           decoding="async"
         />
       </div>
-      <div class="final-cta__content" data-reveal-group>
-        <h2 id="visitar-varsana" class="font-bold font-display text-white">
+      <div class="closing__content" data-reveal-group>
+        <h2 id="visitar-varsana" class="font-bold font-display text-near-black">
           {t('home.ctaFinalTitle')}
         </h2>
-        <p class="mt-6 text-sacred-sand/85 text-lg md:text-xl leading-relaxed max-w-xl mx-auto">
+        <p class="mt-5 text-secondary-gray text-lg leading-relaxed">
           {t('home.ctaFinalText')}
         </p>
-        <a href="https://wa.me/573214538242" target="_blank" rel="noopener noreferrer" class="btn btn-lg btn-light btn-arrow mt-10">
-          {t('home.ctaContact')}
-        </a>
+        <div class="mt-8 flex flex-wrap gap-3">
+          <a href="https://wa.me/573214538242" target="_blank" rel="noopener noreferrer" class="btn btn-lg">
+            <MessageCircle size={18} aria-hidden="true" /> {t('home.ctaContact')}
+          </a>
+          <a href={l('/pasadias')} class="btn btn-lg btn-outline">{h.final.secondary}</a>
+        </div>
       </div>
     </div>
   </section>
+
   <PartnerLogos />
 </Layout>
 
 <style>
+  /* Datos del lugar */
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+    gap: 1.5rem;
+    padding-top: 2.5rem;
+    border-top: 1px solid rgb(34 34 34 / 0.1);
+  }
+  @media (min-width: 640px) { .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; } }
+  @media (min-width: 1024px) { .facts { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .facts__item { display: flex; gap: 1rem; align-items: flex-start; }
+  .facts__icon {
+    display: flex; flex: none; width: 2.75rem; height: 2.75rem; align-items: center; justify-content: center;
+    border-radius: var(--radius-DEFAULT); background: var(--color-sage-mist); color: var(--color-forest-deep);
+  }
+
   /* Mantener la proporción de las fuentes evita recortar personas y edificios. */
   .colonnade {
     position: relative;
     z-index: 1;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.5rem 1rem;
-    /* La cúpula de la sección siguiente invade hasta 5.5rem: reservarla fuera de las etiquetas. */
-    padding-bottom: calc(2rem + clamp(1.75rem, 6vw, 5.5rem));
+    gap: 2rem 1rem;
   }
 
   .colonnade__arch {
@@ -188,7 +347,7 @@ const discoveryCards = [
     width: 100%;
     aspect-ratio: 2 / 3;
     overflow: hidden;
-    background: var(--color-forest-night);
+    background: var(--color-sage-mist);
   }
 
   .colonnade__media img {
@@ -214,6 +373,14 @@ const discoveryCards = [
     overflow-wrap: anywhere;
   }
 
+  .colonnade__text {
+    display: block;
+    margin-top: 0.35rem;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--color-secondary-gray);
+  }
+
   .colonnade__label :global(svg) {
     flex: none;
     margin-top: 0.125rem;
@@ -231,60 +398,66 @@ const discoveryCards = [
   }
 
   @media (min-width: 640px) {
-    .colonnade { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem 1.5rem; }
+    .colonnade { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5rem 1.5rem; }
   }
 
   @media (min-width: 1024px) {
     .colonnade { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   }
 
-  /* Una foto de grupo no es un fondo: tamaño acotado, proporción natural y texto aparte. */
-  .final-cta {
-    padding-inline: 1.5rem;
-    background: linear-gradient(to bottom, var(--color-sacred-sand) 50%, var(--color-forest-night) 50%);
-  }
-
-  .final-cta__arch {
-    display: grid;
-    align-items: center;
-    max-width: 72rem;
-    margin-inline: auto;
+  /* Hospedaje y voluntariado */
+  .stay-card {
+    display: flex;
+    flex-direction: column;
     overflow: hidden;
     border-radius: var(--radius-lg);
-    background: var(--color-forest-night);
+    background: var(--color-lotus-white);
+    box-shadow: 0 0 0 1px rgb(34 34 34 / 0.06);
+    transition: transform 0.5s var(--ease-out), box-shadow 0.5s var(--ease-out);
+  }
+  .stay-card__media { display: block; aspect-ratio: 16 / 9; overflow: hidden; background: var(--color-sand-deep); }
+  .stay-card__media img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s var(--ease-out); }
+  .stay-card__body { display: flex; flex-direction: column; flex: 1; padding: 1.75rem; }
+  .stay-card__cta {
+    display: inline-flex; align-items: center; gap: 0.35rem; margin-top: auto; padding-top: 1.5rem;
+    font-weight: 600; color: var(--color-forest-dark);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .stay-card:hover { transform: translateY(-6px); box-shadow: 0 0 0 1px rgb(34 34 34 / 0.06), 0 28px 48px -28px rgb(23 35 15 / 0.35); }
+    .stay-card:hover .stay-card__media img { transform: scale(1.03); }
+  }
+  .stay-card:focus-visible { outline: 3px solid var(--color-saffron); outline-offset: 4px; }
+
+  /* Cómo llegar */
+  .arrive-row { display: flex; gap: 1rem; align-items: flex-start; }
+  .arrive-row__icon {
+    display: flex; flex: none; width: 2.5rem; height: 2.5rem; margin-top: 0.1rem; align-items: center; justify-content: center;
+    border-radius: var(--radius-DEFAULT); background: var(--color-lotus-white); color: var(--color-forest-deep);
   }
 
-  .final-cta__photo {
-    min-width: 0;
+  /* Cierre: la foto del grupo va completa, en su proporción natural (VC-261129-01: no recortar
+     personas) y comparte las esquinas de la caja (overflow hidden), sin cúpula ni banda. */
+  .closing {
+    display: grid;
+    align-items: center;
     overflow: hidden;
-    border-radius: 50% 50% 0 0 / 18% 18% 0 0;
+    border-radius: var(--radius-lg);
+    background: var(--color-sage-mist);
   }
-
-  .final-cta__photo img {
-    display: block;
-    width: 100%;
-    height: auto;
-  }
-
-  .final-cta__content {
-    min-width: 0;
-    padding: 2rem 1.5rem 2.5rem;
-    text-align: left;
-  }
-
-  .final-cta__content h2 {
-    font-size: clamp(1.875rem, 2.6vw, 2.75rem);
-    line-height: 1.15;
-    text-wrap: balance;
-  }
-
-  @media (min-width: 1024px) {
-    .final-cta__arch { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
-    .final-cta__content { padding: 2rem; }
+  .closing__photo { min-width: 0; }
+  .closing__photo img { display: block; width: 100%; height: auto; }
+  .closing__content { padding: 2rem 1.5rem 2.5rem; }
+  .closing__content h2 { font-size: clamp(1.875rem, 2.6vw, 2.75rem); line-height: 1.15; text-wrap: balance; }
+  /* Dos columnas solo cuando la foto es más alta que el texto: así llena la caja de borde a
+     borde y sus esquinas son las de la caja. Más angosto, foto arriba a todo el ancho. */
+  @media (min-width: 1280px) {
+    .closing { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+    .closing__content { padding: 2rem 2.5rem; }
   }
 
   @media (prefers-reduced-motion: reduce) {
     .colonnade__media img,
-    .colonnade__label :global(svg) { transition: none; transform: none; }
+    .colonnade__label :global(svg),
+    .stay-card, .stay-card__media img { transition: none; transform: none; }
   }
 </style>

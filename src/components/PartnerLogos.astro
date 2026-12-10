@@ -5,10 +5,10 @@ import { homePartners } from '@/src/lib/home-partners';
 const t = useTranslations(getLocale(Astro));
 ---
 
-<section class="partners on-dark py-16 md:py-20 -mb-20" aria-labelledby="redes-varsana" data-partners>
+<section class="partners bg-sand-deep pt-16 md:pt-20 pb-28 md:pb-36 -mb-20" aria-labelledby="redes-varsana" data-partners>
   <div class="max-w-7xl mx-auto px-6 md:px-12 lg:px-20">
     <div class="flex flex-wrap justify-between items-center gap-6 mb-8">
-      <h2 id="redes-varsana" class="text-2xl md:text-3xl font-bold font-display text-sacred-sand">{t('homeRequest.partnersTitle')}</h2>
+      <h2 id="redes-varsana" class="text-2xl md:text-3xl font-bold font-display text-near-black">{t('homeRequest.partnersTitle')}</h2>
       <div class="flex gap-2">
         <button type="button" class="partners__control" data-partners-prev aria-controls="logos-redes" aria-label={t('homeRequest.previousPartners')}>
           <ChevronLeft size={22} aria-hidden="true" />
@@ -78,7 +78,7 @@ const t = useTranslations(getLocale(Astro));
     scroll-snap-type: x mandatory;
     overscroll-behavior-x: contain;
     padding: 0 0 1.5rem;
-    scrollbar-color: var(--color-saffron) var(--color-forest-night);
+    scrollbar-color: var(--color-forest) var(--color-sand-deep);
   }
   .partners__logo {
     flex: 0 0 12rem;
@@ -87,6 +87,7 @@ const t = useTranslations(getLocale(Astro));
     place-items: center;
     background: var(--color-lotus-white);
     border-radius: var(--radius-md);
+    box-shadow: 0 0 0 1px rgb(34 34 34 / 0.06);
     padding: 1rem;
     min-height: 9rem;
   }
@@ -100,7 +101,8 @@ const t = useTranslations(getLocale(Astro));
     height: 2.75rem;
     border-radius: var(--radius-full);
     border: 1px solid currentColor;
-    color: var(--color-sacred-sand);
+    color: var(--color-forest-dark);
+    background: var(--color-lotus-white);
     cursor: pointer;
   }
   .partners__control:disabled { opacity: 0.35; cursor: default; }

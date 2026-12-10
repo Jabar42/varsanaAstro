@@ -22,8 +22,7 @@ test('video CTA changes intent and destination without removing the history hero
   assert.match(read('src/components/HeroBanner.astro'), /url: l\('\/nuestra-historia'\)/);
 });
 test('only the garden discovery card remains, not the duplicate split banner', () => {
-  assert.match(home, /home.cards.huerta/);
-  assert.match(home, /l\('\/experiencias\/huerta'\)/);
+  assert.match(home, /key: 'huerta', href: l\('\/experiencias\/huerta'\)/);
   assert.doesNotMatch(home, /home.huertaTitle|home.huertaText|home.huertaCta|1785287604008/);
 });
 test('closing uses approved exact copy, photo and direct guide contact in ES/EN', () => {
