@@ -136,7 +136,7 @@ const accentStyles: Record<Accent, { iconBg: string; iconText: string; topBorder
       <div class="max-w-7xl mx-auto px-6 md:px-12 lg:px-20 grid grid-cols-1 lg:grid-cols-12 gap-x-12 gap-y-14 items-center">
         <div class="lg:col-span-5 order-last lg:order-none">
           <div class="relative pb-10 md:pb-14">
-            <div class="arch parallax aspect-4/5 w-[88%] mr-auto bg-forest-night" data-reveal="mask">
+            <div class="arch parallax aspect-4/5 w-[88%] mr-auto bg-sand-deep" data-reveal="mask">
               <img
                 src="/api/images/alimentacion-huerta-cosecha-20261127.webp"
                 width="900"
@@ -239,18 +239,18 @@ const accentStyles: Record<Accent, { iconBg: string; iconText: string; topBorder
     </section>
 
     <!-- CTA -->
-    <section class="on-dark arch-wide px-6 pt-24 pb-14 md:px-16 md:pt-32 md:pb-20 text-center" data-reveal-group>
+    <section class="surface-sage arch-wide px-6 pt-24 pb-14 md:px-16 md:pt-32 md:pb-20 text-center" data-reveal-group>
       <h2 class="display-lg font-bold font-display max-w-3xl mx-auto">
         {t('alimentacionPage.finalCta.heading')}
       </h2>
-      <p class="text-sacred-sand/75 text-lg md:text-xl leading-relaxed max-w-2xl mx-auto mt-6">
+      <p class="text-secondary-gray text-lg md:text-xl leading-relaxed max-w-2xl mx-auto mt-6">
         {t('alimentacionPage.finalCta.text')}
       </p>
       <div class="flex flex-wrap gap-4 justify-center mt-10">
-        <a href={l('/events')} class="btn btn-lg btn-light btn-arrow">
+        <a href={l('/events')} class="btn btn-lg btn-arrow">
           {t('alimentacionPage.finalCta.events')}
         </a>
-        <a href={l('/voluntariado')} class="btn btn-lg btn-outline border-sacred-sand/40 text-sacred-sand">
+        <a href={l('/voluntariado')} class="btn btn-lg btn-outline">
           {t('alimentacionPage.finalCta.volunteer')}
         </a>
       </div>

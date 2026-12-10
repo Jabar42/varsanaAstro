@@ -33,9 +33,9 @@ const upcomingEvents = await getUpcomingEvents(locale);
         ))}
       </div>
     ) : (
-      <div class="my-16 md:my-24 on-dark arch-wide px-6 pt-28 pb-16 md:pt-36 md:pb-20 text-center">
+      <div class="my-16 md:my-24 surface-sage arch-wide px-6 pt-28 pb-16 md:pt-36 md:pb-20 text-center">
         <p class="display-md font-display font-bold max-w-2xl mx-auto">{t('events.noEvents')}</p>
-        <a href={l('/')} class="btn btn-light btn-arrow mt-8">{t('events.backHome')}</a>
+        <a href={l('/')} class="btn btn-arrow mt-8">{t('events.backHome')}</a>
       </div>
     )}
   </div>

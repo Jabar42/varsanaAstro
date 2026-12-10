@@ -214,21 +214,21 @@ const facts = dict.cta.facts.map((f) => ({ ...f, value: f.value.replace('{price}
     </section>
 
     <!-- Recomendaciones -->
-    <section class="on-dark dome-top py-16 md:py-20">
+    <section class="surface-sage dome-top py-16 md:py-20">
       <div class="max-w-7xl mx-auto px-6 md:px-12 lg:px-20">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-y-6 gap-x-16 items-end" data-reveal-group>
           <div class="lg:col-span-7">
             <span class="rule-saffron mb-8" data-reveal="draw" aria-hidden="true"></span>
-            <h2 class="display-lg font-bold font-display text-white">{t('voluntariadoPage.recommendations.heading')}</h2>
+            <h2 class="display-lg font-bold font-display text-near-black">{t('voluntariadoPage.recommendations.heading')}</h2>
           </div>
-          <p class="lg:col-span-5 lg:pb-2 text-sacred-sand/75 text-lg leading-relaxed">
+          <p class="lg:col-span-5 lg:pb-2 text-secondary-gray text-lg leading-relaxed">
             {t('voluntariadoPage.recommendations.subtitle')}
           </p>
         </div>
-        <div class="mt-12 md:mt-16 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-12 border-t border-sacred-sand/15" data-reveal>
+        <div class="mt-12 md:mt-16 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-12 border-t border-near-black/10" data-reveal>
           {recommendations.map((item) => (
-            <div class="flex items-start gap-3 py-5 border-b border-sacred-sand/15">
-              <Backpack className="text-saffron shrink-0 mt-0.5" size={22} />
+            <div class="flex items-start gap-3 py-5 border-b border-near-black/10">
+              <Backpack className="text-saffron-deep shrink-0 mt-0.5" size={22} />
               <span class="text-lg font-medium">{item}</span>
             </div>
           ))}
@@ -304,19 +304,19 @@ const facts = dict.cta.facts.map((f) => ({ ...f, value: f.value.replace('{price}
 
     <!-- CTA final: cúpula que se apoya en el footer (-mb-20 anula su margen) -->
     <section class="closing-dome pt-20 md:pt-28 -mb-20">
-      <div class="on-dark arch-wide mx-3 md:mx-12 lg:mx-20 px-6 pt-28 md:pt-36 pb-14 text-center">
+      <div class="surface-sage arch-wide mx-3 md:mx-12 lg:mx-20 px-6 pt-28 md:pt-36 pb-14 text-center">
         <div class="max-w-2xl mx-auto" data-reveal-group>
-          <h2 class="display-lg font-bold font-display text-white">{t('voluntariadoPage.final.heading')}</h2>
-          <p class="mt-6 text-sacred-sand/75 text-lg md:text-xl leading-relaxed">
+          <h2 class="display-lg font-bold font-display text-near-black">{t('voluntariadoPage.final.heading')}</h2>
+          <p class="mt-6 text-secondary-gray text-lg md:text-xl leading-relaxed">
             {t('voluntariadoPage.final.text')}
           </p>
-          <a href={applyUrl} class="btn btn-lg btn-light btn-arrow final-cta mt-10" data-apply-cta>
+          <a href={applyUrl} class="btn btn-lg btn-arrow final-cta mt-10" data-apply-cta>
             {t('voluntariadoPage.final.cta')}
           </a>
-          <p class="mt-4 text-sm text-sacred-sand/75">{dict.cta.hint}</p>
+          <p class="mt-4 text-sm text-secondary-gray">{dict.cta.hint}</p>
         </div>
         <!-- Nota legal -->
-        <p class="mt-14 pt-8 border-t border-sacred-sand/15 text-sm text-sacred-sand/75 max-w-2xl mx-auto">
+        <p class="mt-14 pt-8 border-t border-near-black/10 text-sm text-secondary-gray max-w-2xl mx-auto">
           {t('voluntariadoPage.legalNote')}
         </p>
       </div>
@@ -444,6 +444,6 @@ const facts = dict.cta.facts.map((f) => ({ ...f, value: f.value.replace('{price}
 
   /* La cúpula de cierre se funde con el footer */
   .closing-dome {
-    background: linear-gradient(to bottom, transparent 60%, var(--color-forest-night) 60%);
+    background: linear-gradient(to bottom, transparent 60%, var(--color-sand-deep) 60%);
   }
 </style>

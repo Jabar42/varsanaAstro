@@ -108,25 +108,25 @@ const impactAreas = (locale === 'en' ? donarEn : donarEs).impactAreas.map((area,
   </section>
 
   <!-- CTA Banner: sección oscura pegada al footer (-mb-20 anula su margen) -->
-  <section id="donar" class="on-dark -mb-20 pt-20 md:pt-28 overflow-hidden scroll-mt-24">
+  <section id="donar" class="surface-sage -mb-20 pt-20 md:pt-28 overflow-hidden scroll-mt-24">
     <div class="max-w-7xl mx-auto px-6 md:px-12 lg:px-20 grid grid-cols-1 lg:grid-cols-12 gap-y-14 gap-x-12 items-end">
       <div class="lg:col-span-7 pb-0 lg:pb-28">
-        <h2 class="display-lg font-bold font-display text-white">
+        <h2 class="display-lg font-bold font-display text-near-black">
           {t('donar.ctaBannerTitle')}
         </h2>
-        <p class="mt-6 text-sacred-sand/75 text-lg md:text-xl leading-relaxed max-w-xl">
+        <p class="mt-6 text-secondary-gray text-lg md:text-xl leading-relaxed max-w-xl">
           {t('donar.ctaBannerText')}
         </p>
         <div class="flex flex-wrap gap-3 mt-10">
           <a
             href={import.meta.env.PUBLIC_DONATION_URL || '#'}
-            class="btn btn-lg btn-light btn-arrow w-full sm:w-auto"
+            class="btn btn-lg btn-arrow w-full sm:w-auto"
           >
             {t('donar.ctaBannerDonate')}
           </a>
           <a
             href={l('/nosotros')}
-            class="btn btn-lg btn-outline btn-outline-light w-full sm:w-auto"
+            class="btn btn-lg btn-outline w-full sm:w-auto"
           >
             {t('donar.ctaBannerMore')}
           </a>
@@ -179,18 +179,4 @@ const impactAreas = (locale === 'en' ? donarEn : donarEs).impactAreas.map((area,
     box-shadow: 0 0 0 6px var(--color-sand-deep);
   }
 
-  /* Secundario sobre fondo oscuro: no existe en el sistema compartido. */
-  .btn-outline-light {
-    border-color: rgb(250 249 246 / 0.4);
-    color: var(--color-sacred-sand);
-  }
-  .btn-outline-light:hover,
-  .btn-outline-light:active {
-    background: var(--color-lotus-white);
-    border-color: var(--color-lotus-white);
-    color: var(--color-forest-night);
-  }
-  .btn-outline-light:focus-visible {
-    outline-color: var(--color-lotus-white);
-  }
 </style>

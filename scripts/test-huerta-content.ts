@@ -61,7 +61,7 @@ test('VC-261205-01: bloque 4 son tres columnas con las piezas del equipo, en ord
   assert.deepEqual(shape(gardenEs.cultivateImageAlts), shape(gardenEn.cultivateImageAlts));
   assert.match(page, /CULTIVATE_IMAGES\.map\(\(src, i\) =>/);
   assert.match(page, /alt=\{dict\.cultivateImageAlts\[i\]\}/);
-  assert.match(page, /class="w-full h-auto rounded-3xl bg-forest-night"[\s\S]*?loading="lazy"/);
+  assert.match(page, /class="w-full h-auto rounded-3xl bg-sand-deep"[\s\S]*?loading="lazy"/);
   assert.match(page, /grid-cols-1 md:grid-cols-3/);
   for (const n of [1, 2, 3]) {
     const file = `public/images/experiencias/huerta-cultivar-${n}-20261208.webp`;

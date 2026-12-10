@@ -50,7 +50,7 @@ const numberLocale = locale === 'en' ? 'en-US' : 'es-CO';
       loading="lazy"
     />
     {showCountdown && (
-      <div class="absolute top-4 right-4 bg-forest-night text-white px-3 py-1 rounded-full text-xs font-bold">
+      <div class="absolute top-4 right-4 bg-forest-deep text-white px-3 py-1 rounded-full text-xs font-bold">
         {daysUntil === 1 ? t('cards.tomorrow') : t('cards.daysLeft', { n: daysUntil })}
       </div>
     )}

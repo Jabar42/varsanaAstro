@@ -247,6 +247,12 @@
     color: var(--color-forest-dark);
     box-shadow: none;
   }
+  /* Sobre salvia el verde de botón no llega a AA como texto: un tono más profundo. */
+  .surface-sage .btn-outline {
+    --disc: var(--color-forest-deep);
+    border-color: var(--color-forest-deep);
+    color: var(--color-forest-deep);
+  }
   .btn-outline:hover,
   .btn-outline:active {
     --disc: var(--color-saffron);
@@ -360,7 +366,8 @@
     right: 0;
     bottom: calc(100% - 1px);
     height: var(--dome);
-    background: var(--color-forest-night);
+    /* La curva es del color de su propia sección. */
+    background: inherit;
     border-radius: 50% 50% 0 0 / 100% 100% 0 0;
     pointer-events: none;
   }
@@ -427,10 +434,18 @@
     margin-left: calc(50% - 50vw);
   }
 
-  /* Fondo oscuro del sistema */
+  /* Fondo oscuro del sistema. Desde diciembre de 2026 ninguna sección lo usa
+     (paleta clara); se conserva para piezas sobre fotografía. */
   .on-dark {
     background: var(--color-forest-night);
     color: var(--color-sacred-sand);
+  }
+
+  /* Superficie de contraste de la paleta clara: verde salvia suave. Sustituye a
+     .on-dark en las secciones (textos near-black / secondary-gray, botón .btn). */
+  .surface-sage {
+    background-color: var(--color-sage-mist);
+    color: var(--color-near-black);
   }
 
   /* Regla azafrán: el único «brillo» del sistema */

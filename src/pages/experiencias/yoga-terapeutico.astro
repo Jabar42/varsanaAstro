@@ -218,16 +218,16 @@ const faqs = dict.faq.items;
 
     <!-- CTA final: cúpula que se apoya en el footer (-mb-20 anula su margen) -->
     <section class="closing-dome -mb-20">
-      <div class="on-dark arch-wide mx-3 md:mx-12 lg:mx-20 px-6 pt-24 md:pt-28 pb-16 md:pb-20 text-center">
+      <div class="surface-sage arch-wide mx-3 md:mx-12 lg:mx-20 px-6 pt-24 md:pt-28 pb-16 md:pb-20 text-center">
         <div class="max-w-2xl mx-auto" data-reveal-group>
-          <div class="w-14 h-14 bg-saffron/10 text-saffron rounded-xl flex items-center justify-center mx-auto mb-8">
+          <div class="w-14 h-14 bg-saffron/10 text-saffron-deep rounded-xl flex items-center justify-center mx-auto mb-8">
             <Users size={28} />
           </div>
-          <h2 class="display-lg font-bold font-display text-white">{t('yogaTerapeuticoPage.final.heading')}</h2>
-          <p class="mt-6 text-sacred-sand/75 text-lg md:text-xl leading-relaxed">
+          <h2 class="display-lg font-bold font-display text-near-black">{t('yogaTerapeuticoPage.final.heading')}</h2>
+          <p class="mt-6 text-secondary-gray text-lg md:text-xl leading-relaxed">
             {t('yogaTerapeuticoPage.final.text')}
           </p>
-          <a href={WHATSAPP_URL} target="_blank" rel="noopener" class="btn btn-lg btn-light mt-10">
+          <a href={WHATSAPP_URL} target="_blank" rel="noopener" class="btn btn-lg mt-10">
             <MessageCircle size={20} />
             {t('yogaTerapeuticoPage.final.cta')}
           </a>
@@ -249,6 +249,6 @@ const faqs = dict.faq.items;
 
   /* La cúpula de cierre se funde con el footer */
   .closing-dome {
-    background: linear-gradient(to bottom, transparent 60%, var(--color-forest-night) 60%);
+    background: linear-gradient(to bottom, transparent 60%, var(--color-sand-deep) 60%);
   }
 </style>

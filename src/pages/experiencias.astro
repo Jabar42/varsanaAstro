@@ -208,22 +208,22 @@ const otrasSecciones = dict.otrasSecciones.map((sec) => ({ ...sec, href: l(sec.p
     </section>
 
     <!-- ========== EXPERIENCIAS FIJAS ========== -->
-    <section class="on-dark dome-top py-16 md:py-20">
+    <section class="surface-sage dome-top py-16 md:py-20">
       <div class="max-w-7xl mx-auto px-6 md:px-12 lg:px-20">
       <div class="flex items-end justify-between gap-8 mb-10 md:mb-14" data-reveal-group>
         <div>
           <p class="eyebrow mb-4">{t('experienciasPage.fijas.badge')}</p>
-          <h2 class="display-md font-bold font-display text-white">{t('experienciasPage.fijas.heading')}</h2>
+          <h2 class="display-md font-bold font-display text-near-black">{t('experienciasPage.fijas.heading')}</h2>
         </div>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-t border-sacred-sand/15 lg:border-t-0" data-reveal-group>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-t border-near-black/10 lg:border-t-0" data-reveal-group>
         {experienciasFijas.map((exp) => (
-          <a href={l(`/experiencias/${exp.slug}`)} class="fija group flex flex-col gap-4 py-8 lg:px-8 border-b border-sacred-sand/15 lg:border-b-0 lg:border-l no-underline text-inherit">
+          <a href={l(`/experiencias/${exp.slug}`)} class="fija group flex flex-col gap-4 py-8 lg:px-8 border-b border-near-black/10 lg:border-b-0 lg:border-l no-underline text-inherit">
             <div class="w-14 h-14 rounded-2xl bg-saffron/10 flex items-center justify-center text-2xl">{exp.icon}</div>
-            <h3 class="font-bold font-display text-xl text-white group-hover:text-saffron transition-colors duration-300">{exp.titulo}</h3>
-            <p class="text-sm text-sacred-sand/75 leading-relaxed">{exp.descripcion}</p>
-            <span class="btn-arrow inline-flex mt-auto pt-2 text-saffron" aria-hidden="true"></span>
+            <h3 class="font-bold font-display text-xl text-near-black group-hover:text-forest-deep transition-colors duration-300">{exp.titulo}</h3>
+            <p class="text-sm text-secondary-gray leading-relaxed">{exp.descripcion}</p>
+            <span class="btn-arrow inline-flex mt-auto pt-2 text-saffron-deep" aria-hidden="true"></span>
           </a>
         ))}
       </div>

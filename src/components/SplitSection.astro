@@ -23,7 +23,7 @@ interface Props {
   fullBleed?: boolean;
   /** Se conserva por compatibilidad: todos los botones son de la familia forest. */
   ctaVariant?: CtaVariant;
-  /** `dark` pinta la sección sobre forest-night (texto claro, botón claro). */
+  /** `dark` pinta la sección sobre la superficie salvia con cúpula (paleta clara desde 2026-12). */
   tone?: Tone;
 }
 
@@ -66,7 +66,7 @@ const contained = (!!background && !fullBleed) || dark;
 <section
   class:list={[
     'py-16 md:py-20',
-    dark ? 'on-dark dome-top' : contained ? background : '',
+    dark ? 'surface-sage dome-top' : contained ? background : '',
   ]}
 >
   <div class:list={[
@@ -177,18 +177,18 @@ const contained = (!!background && !fullBleed) || dark;
     >
       <span class="rule-saffron mb-8" data-reveal="draw" aria-hidden="true"></span>
 
-      <h2 class:list={['display-md font-bold font-display', dark ? 'text-white' : 'text-near-black']}>
+      <h2 class:list={['display-md font-bold font-display', 'text-near-black']}>
         {title}
       </h2>
 
-      <div class:list={['mt-6 text-lg md:text-xl leading-relaxed space-y-4', dark ? 'text-sacred-sand/80' : 'text-secondary-gray']}>
+      <div class:list={['mt-6 text-lg md:text-xl leading-relaxed space-y-4', 'text-secondary-gray']}>
         {paragraphs.map((p) => <p>{p}</p>)}
       </div>
 
       {ctaLabel && (
         <a
           href={ctaUrl || '#'}
-          class:list={['btn btn-lg btn-arrow self-start mt-10', dark && 'btn-light']}
+          class:list={['btn btn-lg btn-arrow self-start mt-10']}
         >
           {ctaLabel}
         </a>
@@ -328,7 +328,7 @@ const contained = (!!background && !fullBleed) || dark;
     aspect-ratio: 16 / 9;
     overflow: hidden;
     border-radius: var(--radius-md);
-    background-color: var(--color-forest-night);
+    background-color: var(--color-sand-deep);
   }
 
   .ss-video__facade {

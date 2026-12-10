@@ -10,7 +10,7 @@ colors:
   secondary: "#F7941E"
   saffron: "#F7941E"
   saffron-light: "#FAAF3E"
-  saffron-deep: "#AD5600"
+  saffron-deep: "#9C4D00"
   forest: "#779B05"
   forest-dark: "#5A7A04"
   forest-light: "#95AD02"
@@ -187,7 +187,7 @@ components:
 
 The Varsana design system evolves the warm, photography-forward foundation of Airbnb into a **Spiritual Sanctuary**. It maintains the clean, airy feel of a travel magazine but infuses it with a "soulful" atmosphere inspired by Hindu tradition, yoga, and wellness.
 
-The foundation shifts from pure white to **Sacred Sand** (`#FAF9F6`) — a warmer, more organic off-white that reduces digital glare and feels like natural linen. **Forest** anchors every action: buttons are Forest Dark (`#5A7A04`) with white text and deepen to Forest Deep (`#435C03`) on hover and press — white on Forest Prana (`#779B05`) fails AA, so the base green is never a button fill. **Saffron Wisdom** (`#F7941E`) is the only "light" in the palette (accent words, rules, labels; Saffron Deep `#AD5600` on light backgrounds). **Rausch** (`#52185B`) is reserved for the logo, text links and small labels — never a button or a background.
+The foundation shifts from pure white to **Sacred Sand** (`#FAF9F6`) — a warmer, more organic off-white that reduces digital glare and feels like natural linen. **Forest** anchors every action: buttons are Forest Dark (`#5A7A04`) with white text and deepen to Forest Deep (`#435C03`) on hover and press — white on Forest Prana (`#779B05`) fails AA, so the base green is never a button fill. **Saffron Wisdom** (`#F7941E`) is the only "light" in the palette (accent words, rules, labels; Saffron Deep `#9C4D00` on light backgrounds — darkened from `#AD5600` in Dec 2026 so small labels reach AA on Sand Deep and Sage Mist). **Rausch** (`#52185B`) is reserved for the logo, text links and small labels — never a button or a background.
 
 **Key Characteristics:**
 - **Sacred Sand Canvas** — softer, more organic feel than pure white
