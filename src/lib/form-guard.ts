@@ -62,6 +62,19 @@ export function addDays(isoDate: string, days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
+/**
+ * YYYY-MM-DD que existe en el calendario (sin 30 de febrero ni 31 de abril) y con
+ * un año de cuatro cifras plausible: «0026» es un año mal tecleado, no una fecha pasada.
+ */
+export function isCalendarDate(isoDate: string): boolean {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
+  if (!m) return false;
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  if (y < 2000) return false;
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d;
+}
+
 /** Respuesta JSON de error con código estable (la página lo traduce) y texto de respaldo. */
 export function errorJSON(code: string, message: string, status: number, extra: Record<string, unknown> = {}): Response {
   return new Response(JSON.stringify({ success: false, error: message, code, message, ...extra }), {

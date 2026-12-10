@@ -6,7 +6,7 @@ import { getDB } from "@/src/lib/d1";
 import { createOrderAndReserve } from "@/src/lib/db-d1";
 import { getBoldEnvironment } from "@/src/lib/bold";
 import { getAvailablePrices } from "@/src/lib/events";
-import { EMAIL_RE, LIMITS, addDays, errorJSON, isAllowedOrigin, todayInBogota, withinRateLimit } from "@/src/lib/form-guard";
+import { EMAIL_RE, LIMITS, addDays, errorJSON, isAllowedOrigin, isCalendarDate, todayInBogota, withinRateLimit } from "@/src/lib/form-guard";
 
 /** Máximo de cupos por orden: frena que un solo envío bloquee la fecha entera. */
 export const MAX_PER_ORDER = 10;
@@ -111,8 +111,7 @@ export const POST: APIRoute = async ({ request }) => {
     if (!rawEventDate || !/^\d{4}-\d{2}-\d{2}$/.test(rawEventDate)) {
       return errorJSON('invalid_date', 'eventDate is required for pasadias (YYYY-MM-DD)', 400);
     }
-    const parsed = new Date(rawEventDate + 'T00:00:00');
-    if (isNaN(parsed.getTime())) {
+    if (!isCalendarDate(rawEventDate)) {
       return errorJSON('invalid_date', 'Invalid eventDate format', 400);
     }
     // Pasadías: desde mañana (hora de Colombia) y hasta un año adelante.

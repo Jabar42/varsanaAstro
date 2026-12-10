@@ -249,7 +249,12 @@ test('checkout regression: actual handler and atomic D1 SQL', async t => {
       r = await send([{ label: 'General', quantity: 1 }], 'event');
       assert.equal(r.status, 400); assert.equal(r.payload.code, 'event_past');
       await reset();
-      for (const [date, code] of [['2020-01-01', 'past_date'], ['2099-01-01', 'date_too_far']]) {
+      for (const [date, code] of [
+        ['2020-01-01', 'past_date'], ['2099-01-01', 'date_too_far'],
+        // Días que no existen y años mal tecleados: la fecha no es válida, no «pasada».
+        ['2027-02-30', 'invalid_date'], ['2027-04-31', 'invalid_date'], ['2027-02-29', 'invalid_date'],
+        ['0026-06-15', 'invalid_date'], ['0266-12-06', 'invalid_date'],
+      ]) {
         const res: Response = await post({ request: new Request('https://fixture.invalid/api/checkout', {
           method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://varsana.com' },
           body: JSON.stringify({ contentType: 'pasadia', contentId: 'fixture', eventDate: date, tickets: [{ label: 'Adulto', quantity: 1 }],
