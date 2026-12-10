@@ -13,6 +13,18 @@ const t = useTranslations(locale);
 const l = (path: string) => localizePath(locale, path);
 
 // Slides permanentes (textos en src/i18n/dictionaries/hero.ts)
+// «Visita nuestro Yoga Planetario» abre siempre el carrusel, antes que los destacados.
+const openingSlide: FeaturedItem = {
+  collection: 'static',
+  slug: 'templo-aereo',
+  image: '/api/images/1782335650801-templo-aereo.webp',
+  title: t('hero.slides.templo.title'),
+  description: t('hero.slides.templo.description'),
+  url: l('/contacto'),
+  ctaLabel: t('hero.slides.templo.cta'),
+  _orden: 0,
+};
+
 const staticSlides: FeaturedItem[] = [
   {
     collection: 'static',
@@ -44,16 +56,6 @@ const staticSlides: FeaturedItem[] = [
     ctaLabel: t('hero.slides.experiencias.cta'),
     _orden: 997,
   },
-  {
-    collection: 'static',
-    slug: 'templo-aereo',
-    image: '/api/images/1782335650801-templo-aereo.webp',
-    title: t('hero.slides.templo.title'),
-    description: t('hero.slides.templo.description'),
-    url: l('/contacto'),
-    ctaLabel: t('hero.slides.templo.cta'),
-    _orden: 999,
-  },
 ];
 
 // Los destacados de contenido van primero; sus URLs se localizan aquí.
@@ -63,7 +65,7 @@ const dynamicSlides = items.map((item) => ({
   ctaLabel: item.ctaLabel === 'Reservar' ? t('hero.reserve') : item.ctaLabel === 'Leer' ? t('hero.read') : item.ctaLabel,
 }));
 
-const allItems = [...dynamicSlides, ...staticSlides];
+const allItems = [openingSlide, ...dynamicSlides, ...staticSlides];
 const hasMultiple = allItems.length > 1;
 ---
 
