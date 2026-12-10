@@ -506,6 +506,10 @@
   html.js [data-reveal].is-in {
     opacity: 1;
     transform: none;
+  }
+  /* Solo las variantes que animan clip-path lo conservan al terminar. En las
+     demás un recorte con 0 abajo cortaba en seco las sombras de las tarjetas. */
+  html.js :is([data-reveal="mask"], [data-reveal="draw"]).is-in {
     clip-path: inset(-1.5rem -1.5rem 0);
   }
   html.js [data-reveal="mask"].is-in > img {
