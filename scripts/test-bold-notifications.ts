@@ -245,6 +245,12 @@ test('Telegram message builders escape all dynamic HTML while retaining labels a
   assert.equal(sale.split(escaped).length - 1, 5);
   assert.ok(sale.includes('<b>Nueva reserva</b>')); assert.ok(sale.includes('<b>Total:</b> $40.000'));
   assert.ok(sale.includes(`<code>${escaped}</code>`));
+  // El teléfono va debajo del cliente cuando existe, escapado; sin teléfono no hay línea vacía.
+  const conTel = h.telegram.buildSaleMessage({...order, customer_phone: '+57 3001234567'});
+  assert.ok(conTel.includes('<b>Teléfono:</b> +57 3001234567\n'));
+  assert.ok(conTel.indexOf('Cliente:') < conTel.indexOf('Teléfono:'));
+  assert.ok(h.telegram.buildSaleMessage({...order, customer_phone: untrusted}).includes(`<b>Teléfono:</b> ${escaped}`));
+  assert.ok(!h.telegram.buildSaleMessage({...order, customer_phone: null}).includes('Teléfono'));
   const error = h.telegram.buildEmailErrorMessage(untrusted, untrusted);
   assert.equal(error.split(escaped).length - 1, 2); assert.ok(error.includes('Email de confirmación falló'));
 });

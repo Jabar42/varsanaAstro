@@ -58,6 +58,7 @@ export function escapeHTML(value: string): string {
 export function buildSaleMessage(order: {
   customer_name: string;
   customer_email: string;
+  customer_phone?: string | null;
   content_title: string;
   content_type: 'event' | 'pasadia';
   event_date: string;
@@ -69,6 +70,7 @@ export function buildSaleMessage(order: {
   return (
     `🌿 <b>Nueva reserva</b>\n` +
     `<b>Cliente:</b> ${escapeHTML(order.customer_name)} (${escapeHTML(order.customer_email)})\n` +
+    (order.customer_phone ? `<b>Teléfono:</b> ${escapeHTML(order.customer_phone)}\n` : '') +
     `<b>${tipo}:</b> ${escapeHTML(order.content_title)}\n` +
     `<b>Fecha:</b> ${escapeHTML(order.event_date)}\n` +
     `<b>Total:</b> ${total}\n` +

@@ -42,6 +42,7 @@ async function notifyApproval(orderId: string, order: OrderRow): Promise<void> {
     bold_order_id: orderId,
     customer_email: order.customer_email,
     customer_name: order.customer_name || 'Invitado',
+    customer_phone: order.customer_phone,
     content_title: contentTitle,
     content_type: order.content_type as 'event' | 'pasadia',
     event_date: order.event_date,
