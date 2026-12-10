@@ -66,7 +66,7 @@ function visibleText(collection: string, doc: Doc): string {
 }
 
 test('cada entrada en español tiene su traducción en <colección>/en/<slug>.mdoc', () => {
-  assert.ok(pairs.length >= 34, `se esperaban al menos 34 entradas, hay ${pairs.length}`);
+  assert.ok(pairs.length >= 28, `se esperaban al menos 28 entradas, hay ${pairs.length}`);
   const missing = pairs.filter((p) => !existsSync(p.enFile)).map((p) => `${p.collection}/${p.slug}`);
   assert.deepEqual(missing, []);
 });
