@@ -1,0 +1,105 @@
+/**
+ * POST /api/volunteer — postulación al voluntariado desde /voluntariado/postular (ES/EN).
+ *
+ * Guarda en D1 (`volunteer_applications`), avisa por Telegram y crea en Opsroom
+ * Varsana una tarea con la postulación completa y el lead (flujo «Voluntariado del
+ * sitio»). Solo desde el propio sitio (Origin), con límite de envíos por IP y
+ * honeypot `website`. Cuerpo JSON; la validación es la misma que hace la página
+ * (`checkApplication` de src/lib/volunteer.ts).
+ *
+ * Errores con `code` estable que la página traduce:
+ * forbidden_origin · rate_limited · invalid_request · invalid_fields (con `fields`) · server_error
+ *
+ * Una postulación no se pierde si D1 falla: si Opsroom la recibió, se responde éxito.
+ * Los datos de salud no van a Telegram: solo a D1 y a la tarea de Opsroom.
+ */
+import type { APIRoute } from 'astro';
+import { env } from 'cloudflare:workers';
+import { errorJSON, isAllowedOrigin, todayInBogota, withinRateLimit } from '@/src/lib/form-guard';
+import { escapeHTML, sendTelegramMessage } from '@/src/lib/telegram';
+import { buildVolunteerTask, postToOpsroomFlow } from '@/src/lib/opsroom';
+import {
+  FLEXIBILIDAD, areaLines, checkApplication, companyLine, copCOP, formatStay, languagesLine,
+  type VolunteerApplication,
+} from '@/src/lib/volunteer';
+
+export const prerender = false;
+
+const ok = () => new Response(JSON.stringify({ success: true, message: 'Postulación recibida' }), {
+  status: 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+});
+
+function telegramMessage(a: VolunteerApplication, locale: string, guardado: boolean): string {
+  const digits = a.telefono.replace(/\D/g, '');
+  const lines = [
+    `🌱 <b>Nueva postulación de voluntariado</b>${locale === 'en' ? ' (EN)' : ''}`,
+    '',
+    `<b>${escapeHTML(a.nombre)}</b> · ${a.edad} años · ${escapeHTML(a.pais)}`,
+    `📅 ${formatStay(a.llegada, a.salida)} · <b>${a.noches} noche${a.noches === 1 ? '' : 's'}</b> · ${FLEXIBILIDAD[a.flexibilidad]}`,
+    `👥 ${escapeHTML(companyLine(a))}`,
+    `💬 ${digits.length >= 7 ? `<a href="https://wa.me/${digits}">${escapeHTML(a.telefono)}</a>` : escapeHTML(a.telefono)} · ${escapeHTML(a.email)}`,
+    `🗣 ${escapeHTML(languagesLine(a))}`,
+    `🧰 ${escapeHTML(areaLines(a).join(' · '))}`,
+    a.experiencia === 'si' ? '🏡 Con experiencia en ecoaldeas o voluntariados' : '',
+    `💰 Aporte estimado: ${copCOP(a.aporteEstimado)}`,
+    '',
+    `<i>${escapeHTML(a.motivacion.slice(0, 600))}${a.motivacion.length > 600 ? '…' : ''}</i>`,
+    a.salud ? '\n⚕️ Indicó información de salud o alimentación (ver la tarea en Opsroom).' : '',
+    guardado ? '' : '\n⚠️ No se guardó en la base de datos: la tarea de Opsroom es la copia.',
+  ];
+  return lines.filter((l, i, arr) => l !== '' || arr[i - 1] !== '').join('\n');
+}
+
+export const POST: APIRoute = async ({ request }) => {
+  if (!isAllowedOrigin(request)) return errorJSON('forbidden_origin', 'Origen no permitido', 403);
+  if (!(await withinRateLimit('VOLUNTEER_LIMITER', request))) {
+    return errorJSON('rate_limited', 'Demasiados envíos seguidos', 429);
+  }
+  if (!(request.headers.get('content-type') || '').includes('application/json')) {
+    return errorJSON('invalid_request', 'Se esperaba JSON', 415);
+  }
+
+  let raw: Record<string, unknown>;
+  try {
+    const body = await request.json();
+    if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error('not an object');
+    raw = body as Record<string, unknown>;
+  } catch {
+    return errorJSON('invalid_request', 'Formulario inválido', 400);
+  }
+
+  // Honeypot: oculto para personas; si llega lleno es un bot. Éxito falso para no dar pistas.
+  if (String(raw.website ?? '').trim()) return ok();
+
+  const { data, errors } = checkApplication(raw, todayInBogota());
+  if (Object.keys(errors).length) {
+    return errorJSON('invalid_fields', 'Hay campos por corregir', 400, { fields: errors });
+  }
+  const locale = raw.locale === 'en' ? 'en' : 'es';
+
+  let id: number | null = null;
+  try {
+    const res = await env.DB.prepare(
+      `INSERT INTO volunteer_applications
+        (nombre, email, telefono, pais, edad, llegada, salida, noches, flexibilidad, areas, datos, locale, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).bind(
+      data.nombre, data.email, data.telefono, data.pais, data.edad, data.llegada, data.salida, data.noches,
+      data.flexibilidad, data.areas.map((a) => a.id).join(','), JSON.stringify(data), locale, new Date().toISOString(),
+    ).run();
+    id = Number(res?.meta?.last_row_id ?? 0) || null;
+  } catch {
+    console.error('[volunteer] D1 insert failed');
+  }
+  const guardado = id !== null;
+
+  const [, opsroom] = await Promise.allSettled([
+    sendTelegramMessage(telegramMessage(data, locale, guardado)),
+    postToOpsroomFlow('VOLUNTARIADO', buildVolunteerTask(data, { locale, id })),
+  ]);
+  const enOpsroom = opsroom.status === 'fulfilled' && opsroom.value === true;
+
+  // sendTelegramMessage no informa éxito: si D1 falló, solo Opsroom confirma que la postulación no se perdió.
+  if (!guardado && !enOpsroom) return errorJSON('server_error', 'No pudimos enviar tu postulación', 500);
+  return ok();
+};

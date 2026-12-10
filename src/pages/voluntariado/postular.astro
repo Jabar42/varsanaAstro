@@ -1,0 +1,855 @@
+---
+/**
+ * Postulación al voluntariado en cinco pasos (ES/EN) → POST /api/volunteer.
+ * La validación de cada paso es la misma que hace el servidor (src/lib/volunteer.ts).
+ */
+import Layout from '@/src/layouts/Layout.astro';
+import { getLocale, localizePath } from '@/src/i18n/utils';
+import { es as formEs, en as formEn } from '@/src/i18n/dictionaries/voluntariadoForm';
+import { addDays, todayInBogota } from '@/src/lib/form-guard';
+import { ACUERDOS, AREAS, CANALES, COMPANIA, FLEXIBILIDAD, IDIOMAS, LARGOS, NIVELES, EDAD_MINIMA, MOTIVACION_MIN } from '@/src/lib/volunteer';
+import {
+  ArrowLeft, ArrowRight, Baby, CalendarDays, Camera, Check, ChefHat, Flower2, Heart, HeartHandshake, House,
+  Lightbulb, MessageCircle, Music, Palette, Send, Sparkles, Sprout, User, UtensilsCrossed, Wrench,
+} from 'lucide-react';
+
+const locale = getLocale(Astro);
+const l = (p: string) => localizePath(locale, p);
+const d = locale === 'en' ? formEn : formEs;
+
+const hoy = todayInBogota();
+const minLlegada = addDays(hoy, 1);
+const maxLlegada = addDays(hoy, 365);
+
+const areaIcons = {
+  huerta: Sprout, jardineria: Flower2, cocina: ChefHat, restaurante: UtensilsCrossed, limpieza: Sparkles,
+  construccion: House, mantenimiento: Wrench, arte: Palette, musica: Music, comunicacion: Camera,
+  bienestar: HeartHandshake, ninos: Baby,
+} as const;
+const stepIcons = [CalendarDays, User, Lightbulb, Heart, Send];
+
+const areaIds = Object.keys(AREAS) as (keyof typeof AREAS)[];
+const nivelIds = Object.keys(NIVELES) as (keyof typeof NIVELES)[];
+
+// Textos que necesita el script del navegador.
+const clientTexts = {
+  locale,
+  progress: d.progress,
+  next: d.next,
+  submit: d.submit,
+  sending: d.sending,
+  edit: d.edit,
+  fields: d.fields,
+  options: d.options,
+  reviewLabels: d.reviewLabels,
+  errors: d.errors,
+  serverErrors: d.serverErrors,
+  successText: d.success.text,
+  totalSteps: d.steps.length,
+};
+
+const input = 'field-input';
+---
+
+<Layout title={d.metaTitle} description={d.metaDescription}>
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 md:px-12 lg:px-20 pt-6 md:pt-10 pb-20">
+    <nav aria-label="Breadcrumb" class="text-sm text-secondary-gray">
+      <ol class="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <li><a href={l('/')} class="hover:text-rausch">{d.breadcrumbHome}</a></li>
+        <li aria-hidden="true">/</li>
+        <li><a href={l('/voluntariado')} class="hover:text-rausch">{d.breadcrumbVoluntariado}</a></li>
+        <li aria-hidden="true">/</li>
+        <li aria-current="page" class="text-near-black font-semibold">{d.breadcrumbPostular}</li>
+      </ol>
+    </nav>
+
+    <div class="mt-8 md:mt-12 grid grid-cols-1 lg:grid-cols-12 gap-y-10 gap-x-12 items-start">
+      <!-- Columna lateral: qué pasa después y mapa de pasos (escritorio) -->
+      <aside class="lg:col-span-4 lg:sticky lg:top-28 space-y-8">
+        <div>
+          <span class="rule-saffron mb-6" aria-hidden="true"></span>
+          <p class="eyebrow mb-3">{d.eyebrow}</p>
+          <h1 class="display-md font-bold font-display text-near-black">{d.heading}</h1>
+          <p class="mt-4 text-secondary-gray text-lg leading-relaxed">{d.intro}</p>
+        </div>
+
+        <ol class="hidden lg:block step-map" aria-hidden="true">
+          {d.steps.map((s, i) => {
+            const Icon = stepIcons[i];
+            return (
+              <li class="step-map__item" data-step-map={i}>
+                <span class="step-map__dot"><Icon size={16} /><span class="step-map__check"><Check size={16} /></span></span>
+                <span class="font-semibold">{s.title}</span>
+              </li>
+            );
+          })}
+        </ol>
+
+        <div class="hidden lg:block rounded-3xl bg-sand-deep p-6">
+          <p class="font-display font-bold text-lg">{d.asideTitle}</p>
+          <ol class="mt-4 space-y-3 text-secondary-gray">
+            {d.asideSteps.map((s, i) => (
+              <li class="flex gap-3"><span class="font-bold text-forest-deep">{i + 1}.</span><span>{s}</span></li>
+            ))}
+          </ol>
+          <p class="mt-4 text-sm text-secondary-gray">{d.asideResponse}</p>
+          <a href={l('/voluntariado')} class="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-rausch hover:underline">
+            <ArrowLeft size={14} /> {d.asideBack}
+          </a>
+        </div>
+      </aside>
+
+      <!-- Formulario -->
+      <div class="lg:col-span-8 scroll-mt-28" id="postulacion">
+        <noscript>
+          <p class="mb-6 rounded-2xl bg-saffron/10 p-5 text-near-black">
+            {locale === 'en'
+              ? 'This form needs JavaScript. You can also apply on WhatsApp: +57 321 4538242.'
+              : 'Este formulario necesita JavaScript. También puedes postularte por WhatsApp: +57 321 4538242.'}
+          </p>
+        </noscript>
+
+        <form
+          id="volunteer-form"
+          class="relative bg-lotus-white rounded-3xl ring-1 ring-near-black/5 p-5 sm:p-8 md:p-10"
+          data-hoy={hoy}
+          data-texts={JSON.stringify(clientTexts)}
+          novalidate
+        >
+          <input type="hidden" name="locale" value={locale} />
+
+          <!-- Progreso -->
+          <div class="mb-8">
+            <div class="flex items-baseline justify-between gap-4">
+              <p class="text-sm font-semibold text-forest-deep" data-progress-label>
+                {d.progress.replace('{n}', '1').replace('{total}', String(d.steps.length))}
+              </p>
+              <button type="button" class="text-sm text-secondary-gray underline-offset-4 hover:underline" data-draft-clear hidden>{d.draftClear}</button>
+            </div>
+            <div class="progress mt-3" role="progressbar" aria-valuemin="1" aria-valuemax={d.steps.length} aria-valuenow="1" aria-label={d.breadcrumbPostular}>
+              <span class="progress__bar" data-progress-bar style={`width: ${100 / d.steps.length}%`}></span>
+            </div>
+            <p class="mt-4 text-sm text-forest-deep bg-forest/10 rounded-xl px-4 py-2.5" data-draft-notice hidden>{d.draftRestored}</p>
+          </div>
+
+          <!-- Paso 1 · Fechas -->
+          <fieldset class="step" data-step="0">
+            <legend class="step__legend" tabindex="-1">
+              <span class="text-2xl md:text-3xl leading-tight tracking-tight font-bold font-display text-near-black block">{d.steps[0].title}</span>
+              <span class="mt-1 block text-secondary-gray">{d.steps[0].subtitle}</span>
+            </legend>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <div class="field" data-field="llegada">
+                <label for="llegada" class="field-label">{d.fields.llegada} <span class="text-rausch" aria-hidden="true">*</span></label>
+                <input type="date" id="llegada" name="llegada" required min={minLlegada} max={maxLlegada} class={input} aria-describedby="err-llegada" />
+                <p class="field-error" id="err-llegada" hidden></p>
+              </div>
+              <div class="field" data-field="salida">
+                <label for="salida" class="field-label">{d.fields.salida} <span class="text-rausch" aria-hidden="true">*</span></label>
+                <input type="date" id="salida" name="salida" required min={addDays(minLlegada, 1)} class={input} aria-describedby="err-salida" />
+                <p class="field-error" id="err-salida" hidden></p>
+              </div>
+            </div>
+
+            <div class="stay mt-5" data-stay aria-live="polite">
+              <p class="stay__empty" data-stay-empty>{d.fields.stayEmpty}</p>
+              <div class="stay__full" data-stay-full hidden>
+                <p class="font-display font-bold text-2xl text-forest-deep" data-stay-nights></p>
+                <p class="mt-1 font-semibold text-near-black" data-stay-aporte></p>
+                <p class="text-sm text-secondary-gray" data-stay-rate></p>
+              </div>
+              <p class="mt-3 text-sm text-secondary-gray">{d.fields.stayNote}</p>
+            </div>
+
+            <fieldset class="field mt-7" data-field="flexibilidad" aria-describedby="err-flexibilidad">
+              <legend class="field-label">{d.fields.flexibilidad} <span class="text-rausch" aria-hidden="true">*</span></legend>
+              <div class="chips">
+                {(Object.keys(FLEXIBILIDAD) as (keyof typeof FLEXIBILIDAD)[]).map((k) => (
+                  <label class="chip"><input type="radio" name="flexibilidad" value={k} /><span>{d.options.flexibilidad[k]}</span></label>
+                ))}
+              </div>
+              <p class="field-error" id="err-flexibilidad" hidden></p>
+            </fieldset>
+
+            <fieldset class="field mt-7" data-field="compania" aria-describedby="err-compania">
+              <legend class="field-label">{d.fields.compania} <span class="text-rausch" aria-hidden="true">*</span></legend>
+              <div class="chips">
+                {(Object.keys(COMPANIA) as (keyof typeof COMPANIA)[]).map((k) => (
+                  <label class="chip"><input type="radio" name="compania" value={k} /><span>{d.options.compania[k]}</span></label>
+                ))}
+              </div>
+              <p class="field-error" id="err-compania" hidden></p>
+            </fieldset>
+
+            <div class="field mt-5" data-field="acompanantes" data-show-if="compania!=solo" hidden>
+              <label for="acompanantes" class="field-label">{d.fields.acompanantes}</label>
+              <div class="stepper">
+                <button type="button" class="stepper__btn" data-stepper="-1" aria-label="−">−</button>
+                <input type="number" id="acompanantes" name="acompanantes" min="1" max="10" value="1" inputmode="numeric" class="stepper__input" aria-describedby="hint-acompanantes err-acompanantes" />
+                <button type="button" class="stepper__btn" data-stepper="1" aria-label="+">+</button>
+              </div>
+              <p class="field-hint" id="hint-acompanantes">{d.fields.acompanantesHint}</p>
+              <p class="field-error" id="err-acompanantes" hidden></p>
+            </div>
+          </fieldset>
+
+          <!-- Paso 2 · Quién eres -->
+          <fieldset class="step" data-step="1" hidden>
+            <legend class="step__legend" tabindex="-1">
+              <span class="text-2xl md:text-3xl leading-tight tracking-tight font-bold font-display text-near-black block">{d.steps[1].title}</span>
+              <span class="mt-1 block text-secondary-gray">{d.steps[1].subtitle}</span>
+            </legend>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <div class="field sm:col-span-2" data-field="nombre">
+                <label for="nombre" class="field-label">{d.fields.nombre} <span class="text-rausch" aria-hidden="true">*</span></label>
+                <input type="text" id="nombre" name="nombre" required maxlength={LARGOS.nombre} autocomplete="name" class={input} aria-describedby="err-nombre" />
+                <p class="field-error" id="err-nombre" hidden></p>
+              </div>
+              <div class="field" data-field="email">
+                <label for="email" class="field-label">{d.fields.email} <span class="text-rausch" aria-hidden="true">*</span></label>
+                <input type="email" id="email" name="email" required maxlength={LARGOS.email} autocomplete="email" inputmode="email" class={input} aria-describedby="err-email" />
+                <p class="field-error" id="err-email" hidden></p>
+              </div>
+              <div class="field" data-field="telefono">
+                <label for="telefono" class="field-label">{d.fields.telefono} <span class="text-rausch" aria-hidden="true">*</span></label>
+                <input type="tel" id="telefono" name="telefono" required maxlength={LARGOS.telefono} autocomplete="tel" inputmode="tel" placeholder="+57 300 123 4567" class={input} aria-describedby="hint-telefono err-telefono" />
+                <p class="field-hint" id="hint-telefono">{d.fields.telefonoHint}</p>
+                <p class="field-error" id="err-telefono" hidden></p>
+              </div>
+              <div class="field" data-field="pais">
+                <label for="pais" class="field-label">{d.fields.pais} <span class="text-rausch" aria-hidden="true">*</span></label>
+                <input type="text" id="pais" name="pais" required maxlength={LARGOS.pais} autocomplete="country-name" class={input} aria-describedby="err-pais" />
+                <p class="field-error" id="err-pais" hidden></p>
+              </div>
+              <div class="field" data-field="edad">
+                <label for="edad" class="field-label">{d.fields.edad} <span class="text-rausch" aria-hidden="true">*</span></label>
+                <input type="number" id="edad" name="edad" required min={EDAD_MINIMA} max="99" inputmode="numeric" class={input} aria-describedby="err-edad" />
+                <p class="field-error" id="err-edad" hidden></p>
+              </div>
+            </div>
+            <fieldset class="field mt-7" data-field="idiomas" aria-describedby="err-idiomas">
+              <legend class="field-label">{d.fields.idiomas} <span class="text-rausch" aria-hidden="true">*</span></legend>
+              <div class="chips">
+                {(Object.keys(IDIOMAS) as (keyof typeof IDIOMAS)[]).map((k) => (
+                  <label class="chip"><input type="checkbox" name="idiomas" value={k} /><span>{d.options.idiomas[k]}</span></label>
+                ))}
+              </div>
+              <p class="field-error" id="err-idiomas" hidden></p>
+            </fieldset>
+            <div class="field mt-5" data-field="idiomaOtro" data-show-if="idiomas~otro" hidden>
+              <label for="idiomaOtro" class="field-label">{d.fields.idiomaOtro}</label>
+              <input type="text" id="idiomaOtro" name="idiomaOtro" maxlength={LARGOS.red} class={input} aria-describedby="err-idiomaOtro" />
+              <p class="field-error" id="err-idiomaOtro" hidden></p>
+            </div>
+          </fieldset>
+
+          <!-- Paso 3 · Qué traes -->
+          <fieldset class="step" data-step="2" hidden>
+            <legend class="step__legend" tabindex="-1">
+              <span class="text-2xl md:text-3xl leading-tight tracking-tight font-bold font-display text-near-black block">{d.steps[2].title}</span>
+              <span class="mt-1 block text-secondary-gray">{d.steps[2].subtitle}</span>
+            </legend>
+            <fieldset class="field" data-field="areas" aria-describedby="hint-areas err-areas">
+              <legend class="field-label">{d.fields.areas} <span class="text-rausch" aria-hidden="true">*</span></legend>
+              <p class="field-hint -mt-1 mb-3" id="hint-areas">{d.fields.areasHint}</p>
+              <div class="areas">
+                {areaIds.map((k) => {
+                  const Icon = areaIcons[k];
+                  return (
+                    <label class="area">
+                      <input type="checkbox" name="areas" value={k} />
+                      <span class="area__icon"><Icon size={22} /></span>
+                      <span class="area__label">{d.options.areas[k]}</span>
+                      <span class="area__check" aria-hidden="true"><Check size={14} /></span>
+                    </label>
+                  );
+                })}
+              </div>
+              <p class="field-error" id="err-areas" hidden></p>
+            </fieldset>
+
+            <div class="levels mt-6" data-levels hidden>
+              <p class="field-label">{d.fields.nivel}</p>
+              <ul class="divide-y divide-near-black/10 border-y border-near-black/10">
+                {areaIds.map((k) => (
+                  <li class="level-row" data-level-row={k} hidden>
+                    <span class="font-semibold" id={`nivel-label-${k}`}>{d.options.areas[k]}</span>
+                    <span class="segmented" role="radiogroup" aria-labelledby={`nivel-label-${k}`}>
+                      {nivelIds.map((n) => (
+                        <label class="segmented__opt"><input type="radio" name={`nivel-${k}`} value={n} checked={n === 'experiencia'} /><span>{d.options.niveles[n]}</span></label>
+                      ))}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div class="field mt-7" data-field="otrasHabilidades">
+              <label for="otrasHabilidades" class="field-label">{d.fields.otrasHabilidades} <span class="field-optional">({d.optional})</span></label>
+              <input type="text" id="otrasHabilidades" name="otrasHabilidades" maxlength={LARGOS.corto} placeholder={d.fields.otrasHabilidadesPlaceholder} class={input} aria-describedby="err-otrasHabilidades" />
+              <p class="field-error" id="err-otrasHabilidades" hidden></p>
+            </div>
+
+            <fieldset class="field mt-7" data-field="experiencia" aria-describedby="err-experiencia">
+              <legend class="field-label">{d.fields.experiencia} <span class="text-rausch" aria-hidden="true">*</span></legend>
+              <div class="chips">
+                {(['si', 'no'] as const).map((k) => (
+                  <label class="chip"><input type="radio" name="experiencia" value={k} /><span>{d.options.experiencia[k]}</span></label>
+                ))}
+              </div>
+              <p class="field-error" id="err-experiencia" hidden></p>
+            </fieldset>
+            <div class="field mt-5" data-field="experienciaDetalle" data-show-if="experiencia=si" hidden>
+              <label for="experienciaDetalle" class="field-label">{d.fields.experienciaDetalle} <span class="field-optional">({d.optional})</span></label>
+              <input type="text" id="experienciaDetalle" name="experienciaDetalle" maxlength={LARGOS.corto} class={input} aria-describedby="err-experienciaDetalle" />
+              <p class="field-error" id="err-experienciaDetalle" hidden></p>
+            </div>
+          </fieldset>
+
+          <!-- Paso 4 · Por qué Varsana -->
+          <fieldset class="step" data-step="3" hidden>
+            <legend class="step__legend" tabindex="-1">
+              <span class="text-2xl md:text-3xl leading-tight tracking-tight font-bold font-display text-near-black block">{d.steps[3].title}</span>
+              <span class="mt-1 block text-secondary-gray">{d.steps[3].subtitle}</span>
+            </legend>
+            <div class="field" data-field="motivacion">
+              <label for="motivacion" class="field-label">{d.fields.motivacion} <span class="text-rausch" aria-hidden="true">*</span></label>
+              <textarea id="motivacion" name="motivacion" rows={6} required maxlength={LARGOS.motivacion} placeholder={d.fields.motivacionPlaceholder} class={`${input} resize-y`} aria-describedby="counter-motivacion err-motivacion"></textarea>
+              <p class="field-hint flex items-center gap-1.5" id="counter-motivacion" data-counter data-min={MOTIVACION_MIN}></p>
+              <p class="field-error" id="err-motivacion" hidden></p>
+            </div>
+            <div class="field mt-6" data-field="aprender">
+              <label for="aprender" class="field-label">{d.fields.aprender} <span class="field-optional">({d.optional})</span></label>
+              <input type="text" id="aprender" name="aprender" maxlength={LARGOS.corto} class={input} aria-describedby="err-aprender" />
+              <p class="field-error" id="err-aprender" hidden></p>
+            </div>
+
+            <fieldset class="field mt-8" data-field="acuerdos" aria-describedby="hint-acuerdos err-acuerdos">
+              <legend class="field-label">{d.fields.acuerdos} <span class="text-rausch" aria-hidden="true">*</span></legend>
+              <p class="field-hint -mt-1 mb-3" id="hint-acuerdos">{d.fields.acuerdosHint}</p>
+              <div class="space-y-2.5">
+                {(Object.keys(ACUERDOS) as (keyof typeof ACUERDOS)[]).map((k) => (
+                  <label class="agreement">
+                    <input type="checkbox" name="acuerdos" value={k} />
+                    <span class="agreement__box" aria-hidden="true"><Check size={14} /></span>
+                    <span>{d.options.acuerdos[k]}</span>
+                  </label>
+                ))}
+              </div>
+              <p class="field-error" id="err-acuerdos" hidden></p>
+            </fieldset>
+
+            <div class="field mt-8" data-field="salud">
+              <label for="salud" class="field-label">{d.fields.salud} <span class="field-optional">({d.optional})</span></label>
+              <textarea id="salud" name="salud" rows={3} maxlength={LARGOS.corto} class={`${input} resize-y`} aria-describedby="hint-salud err-salud"></textarea>
+              <p class="field-hint" id="hint-salud">{d.fields.saludHint}</p>
+              <p class="field-error" id="err-salud" hidden></p>
+            </div>
+          </fieldset>
+
+          <!-- Paso 5 · Redes y envío -->
+          <fieldset class="step" data-step="4" hidden>
+            <legend class="step__legend" tabindex="-1">
+              <span class="text-2xl md:text-3xl leading-tight tracking-tight font-bold font-display text-near-black block">{d.steps[4].title}</span>
+              <span class="mt-1 block text-secondary-gray">{d.steps[4].subtitle}</span>
+            </legend>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <div class="field" data-field="instagram">
+                <label for="instagram" class="field-label">{d.fields.instagram} <span class="field-optional">({d.optional})</span></label>
+                <input type="text" id="instagram" name="instagram" maxlength={LARGOS.red} autocapitalize="none" placeholder={d.fields.instagramPlaceholder} class={input} aria-describedby="err-instagram" />
+                <p class="field-error" id="err-instagram" hidden></p>
+              </div>
+              <div class="field" data-field="enlace">
+                <label for="enlace" class="field-label">{d.fields.enlace} <span class="field-optional">({d.optional})</span></label>
+                <input type="text" id="enlace" name="enlace" maxlength={LARGOS.enlace} autocapitalize="none" placeholder={d.fields.enlacePlaceholder} class={input} aria-describedby="err-enlace" />
+                <p class="field-error" id="err-enlace" hidden></p>
+              </div>
+            </div>
+            <fieldset class="field mt-7" data-field="canal" aria-describedby="err-canal">
+              <legend class="field-label">{d.fields.canal} <span class="text-rausch" aria-hidden="true">*</span></legend>
+              <div class="chips">
+                {(Object.keys(CANALES) as (keyof typeof CANALES)[]).map((k) => (
+                  <label class="chip"><input type="radio" name="canal" value={k} /><span>{d.options.canal[k]}</span></label>
+                ))}
+              </div>
+              <p class="field-error" id="err-canal" hidden></p>
+            </fieldset>
+            <div class="field mt-5" data-field="canalOtro" data-show-if="canal=otro" hidden>
+              <label for="canalOtro" class="field-label">{d.fields.canalOtro}</label>
+              <input type="text" id="canalOtro" name="canalOtro" maxlength={LARGOS.red} class={input} aria-describedby="err-canalOtro" />
+              <p class="field-error" id="err-canalOtro" hidden></p>
+            </div>
+
+            <section class="mt-9" aria-labelledby="review-title">
+              <h3 id="review-title" class="font-display font-bold text-xl">{d.fields.review}</h3>
+              <dl class="review mt-4" data-review></dl>
+            </section>
+
+            <div class="field mt-7" data-field="consentimiento">
+              <label class="agreement">
+                <input type="checkbox" id="consentimiento" name="consentimiento" aria-describedby="err-consentimiento" />
+                <span class="agreement__box" aria-hidden="true"><Check size={14} /></span>
+                <span class="text-sm">{d.fields.consentimiento}</span>
+              </label>
+              <p class="field-error" id="err-consentimiento" hidden></p>
+            </div>
+          </fieldset>
+
+          <!-- Honeypot anti-spam: oculto para personas, los bots suelen rellenarlo. -->
+          <div class="absolute -left-[9999px] w-px h-px overflow-hidden" aria-hidden="true">
+            <label for="website">{d.honeypotLabel}</label>
+            <input type="text" id="website" name="website" tabindex="-1" autocomplete="off" />
+          </div>
+
+          <p id="form-msg" class="mt-6 text-sm font-bold" role="status" aria-live="polite" tabindex="-1"></p>
+
+          <div class="mt-8 pt-6 border-t border-near-black/10 flex items-center justify-between gap-3">
+            <button type="button" class="btn btn-outline shrink-0 nav-back" data-back hidden aria-label={d.back}>
+              <ArrowLeft size={18} /> <span class="hidden sm:inline">{d.back}</span>
+            </button>
+            <span class="flex-1"></span>
+            <button type="submit" class="btn btn-lg nav-next" data-next>
+              <span data-next-label>{d.next}</span>
+              <span class="inline-flex" data-icon-next><ArrowRight size={18} /></span>
+              <span class="inline-flex" data-icon-send hidden><Send size={18} /></span>
+            </button>
+          </div>
+        </form>
+
+        <!-- Confirmación -->
+        <div id="volunteer-success" class="bg-lotus-white rounded-3xl ring-1 ring-near-black/5 p-8 md:p-12 text-center" hidden tabindex="-1">
+          <span class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-forest/15 text-forest-deep"><Check size={32} /></span>
+          <h2 class="mt-6 text-2xl md:text-3xl leading-tight tracking-tight font-bold font-display text-near-black">{d.success.heading}</h2>
+          <p class="mt-4 text-lg text-secondary-gray leading-relaxed max-w-lg mx-auto" data-success-text></p>
+          <p class="mt-3 text-secondary-gray">{d.success.meanwhile}</p>
+          <div class="mt-8 flex flex-wrap justify-center gap-3">
+            <a href={l('/voluntariado')} class="btn btn-arrow">{d.success.cta}</a>
+            <a href="https://wa.me/573214538242" target="_blank" rel="noopener noreferrer" class="btn btn-outline">
+              <MessageCircle size={18} /> {d.success.whatsapp}
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</Layout>
+
+<script>
+  import { PASOS, checkApplication, estimateAporte, aportePorNoche, nightsBetween, type FieldError } from '@/src/lib/volunteer';
+
+  // Con <ClientRouter /> este módulo se ejecuta una sola vez por sesión:
+  // la inicialización va en `astro:page-load` y el form se marca para no duplicar listeners.
+  const DRAFT_KEY = 'varsana-voluntariado-borrador';
+
+  function initVolunteerForm(): void {
+    const form = document.getElementById('volunteer-form') as HTMLFormElement | null;
+    if (!form || form.dataset.bound === 'true') return;
+    form.dataset.bound = 'true';
+
+    const T = JSON.parse(form.dataset.texts || '{}');
+    const hoy = form.dataset.hoy || new Date().toISOString().slice(0, 10);
+    const steps = [...form.querySelectorAll<HTMLFieldSetElement>('fieldset.step')];
+    const total = steps.length;
+    const msg = document.getElementById('form-msg') as HTMLParagraphElement;
+    const nextBtn = form.querySelector<HTMLButtonElement>('[data-next]')!;
+    const backBtn = form.querySelector<HTMLButtonElement>('[data-back]')!;
+    const nextLabel = form.querySelector<HTMLElement>('[data-next-label]')!;
+    const success = document.getElementById('volunteer-success') as HTMLDivElement;
+    const fmtCOP = (n: number) => new Intl.NumberFormat(T.locale === 'en' ? 'en-US' : 'es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(n);
+    const fmtDate = (iso: string) => new Intl.DateTimeFormat(T.locale === 'en' ? 'en-US' : 'es-CO', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${iso}T12:00:00Z`));
+    const fill = (s: string, vars: Record<string, string | number>) => Object.entries(vars).reduce((acc, [k, v]) => acc.replaceAll(`{${k}}`, String(v)), s);
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let current = 0;
+
+    const el = (name: string) => form.elements.namedItem(name);
+    const value = (name: string) => { const e = el(name); return e && 'value' in e ? String((e as unknown as HTMLInputElement).value) : ''; };
+    const checked = (name: string) => [...form.querySelectorAll<HTMLInputElement>(`input[name="${name}"]:checked`)].map((i) => i.value);
+
+    // ── Datos ────────────────────────────────────────────────────────────
+    function collect() {
+      const areas = checked('areas').map((id) => ({ id, nivel: checked(`nivel-${id}`)[0] ?? 'experiencia' }));
+      return {
+        llegada: value('llegada'), salida: value('salida'),
+        flexibilidad: checked('flexibilidad')[0] ?? '', compania: checked('compania')[0] ?? '', acompanantes: value('acompanantes'),
+        nombre: value('nombre'), email: value('email'), telefono: value('telefono'), pais: value('pais'), edad: value('edad'),
+        idiomas: checked('idiomas'), idiomaOtro: value('idiomaOtro'),
+        areas, otrasHabilidades: value('otrasHabilidades'), experiencia: checked('experiencia')[0] ?? '', experienciaDetalle: value('experienciaDetalle'),
+        motivacion: value('motivacion'), aprender: value('aprender'), acuerdos: checked('acuerdos'), salud: value('salud'),
+        instagram: value('instagram'), enlace: value('enlace'), canal: checked('canal')[0] ?? '', canalOtro: value('canalOtro'),
+        consentimiento: (el('consentimiento') as HTMLInputElement).checked,
+      };
+    }
+
+    function restore(data: Record<string, any>) {
+      for (const [k, v] of Object.entries(data)) {
+        if (k === 'areas' && Array.isArray(v)) {
+          for (const a of v) {
+            const box = form!.querySelector<HTMLInputElement>(`input[name="areas"][value="${CSS.escape(String(a.id))}"]`);
+            if (box) box.checked = true;
+            const lvl = form!.querySelector<HTMLInputElement>(`input[name="nivel-${CSS.escape(String(a.id))}"][value="${CSS.escape(String(a.nivel))}"]`);
+            if (lvl) lvl.checked = true;
+          }
+        } else if (Array.isArray(v)) {
+          for (const item of v) { const box = form!.querySelector<HTMLInputElement>(`input[name="${k}"][value="${CSS.escape(String(item))}"]`); if (box) box.checked = true; }
+        } else if (k !== 'consentimiento') {
+          const radio = form!.querySelector<HTMLInputElement>(`input[type="radio"][name="${k}"][value="${CSS.escape(String(v))}"]`);
+          if (radio) radio.checked = true;
+          else { const e = el(k); if (e && 'value' in e && typeof v === 'string') (e as unknown as HTMLInputElement).value = v; }
+        }
+      }
+    }
+
+    // ── Borrador en este dispositivo (sin datos de salud) ─────────────────
+    const saveDraft = () => {
+      try {
+        const { salud: _salud, consentimiento: _c, ...data } = collect();
+        localStorage.setItem(DRAFT_KEY, JSON.stringify({ data, step: current, at: Date.now() }));
+        form.querySelector<HTMLElement>('[data-draft-clear]')!.hidden = false;
+      } catch { /* almacenamiento no disponible: el formulario sigue funcionando */ }
+    };
+    const clearDraft = () => { try { localStorage.removeItem(DRAFT_KEY); } catch { /* nada */ } };
+    let restoredStep = 0;
+    try {
+      const raw = localStorage.getItem(DRAFT_KEY);
+      const draft = raw ? JSON.parse(raw) : null;
+      if (draft?.data && Date.now() - Number(draft.at || 0) < 30 * 86_400_000) {
+        restore(draft.data);
+        restoredStep = Math.min(Math.max(Number(draft.step) || 0, 0), total - 1);
+        form.querySelector<HTMLElement>('[data-draft-notice]')!.hidden = false;
+        form.querySelector<HTMLElement>('[data-draft-clear]')!.hidden = false;
+      }
+    } catch { /* borrador ilegible o almacenamiento bloqueado */ }
+
+    form.querySelector('[data-draft-clear]')?.addEventListener('click', () => {
+      clearDraft();
+      form.reset();
+      form.querySelector<HTMLElement>('[data-draft-notice]')!.hidden = true;
+      form.querySelector<HTMLElement>('[data-draft-clear]')!.hidden = true;
+      clearErrors();
+      refresh();
+      go(0);
+    });
+
+    // ── Vista: condicionales, estancia, niveles, contador, mapa ───────────
+    function refresh() {
+      const data = collect();
+      for (const node of form!.querySelectorAll<HTMLElement>('[data-show-if]')) {
+        const rule = node.dataset.showIf!;
+        const [, name, op, val] = rule.match(/^(\w+)(!=|=|~)(\w+)$/) ?? [];
+        const cur = (data as Record<string, unknown>)[name];
+        node.hidden = op === '~' ? !(Array.isArray(cur) && cur.includes(val)) : op === '!=' ? !cur || cur === val : cur !== val;
+      }
+
+      // Estancia y aporte estimado
+      const salida = el('salida') as HTMLInputElement;
+      if (data.llegada) {
+        const min = new Date(`${data.llegada}T12:00:00Z`); min.setUTCDate(min.getUTCDate() + 1);
+        salida.min = min.toISOString().slice(0, 10);
+      }
+      const noches = data.llegada && data.salida ? nightsBetween(data.llegada, data.salida) : 0;
+      const full = form!.querySelector<HTMLElement>('[data-stay-full]')!;
+      form!.querySelector<HTMLElement>('[data-stay-empty]')!.hidden = noches > 0;
+      full.hidden = noches <= 0;
+      if (noches > 0) {
+        form!.querySelector('[data-stay-nights]')!.textContent = noches === 1 ? T.fields.stayNight : fill(T.fields.stayNights, { n: noches });
+        form!.querySelector('[data-stay-aporte]')!.textContent = fill(T.fields.stayAporte, { total: fmtCOP(estimateAporte(noches)) });
+        form!.querySelector('[data-stay-rate]')!.textContent = fill(T.fields.stayRate, { rate: fmtCOP(aportePorNoche(noches)) });
+      }
+
+      // Nivel por área elegida
+      const areas = new Set(checked('areas'));
+      form!.querySelector<HTMLElement>('[data-levels]')!.hidden = areas.size === 0;
+      for (const row of form!.querySelectorAll<HTMLElement>('[data-level-row]')) row.hidden = !areas.has(row.dataset.levelRow!);
+
+      // Contador de la motivación
+      const counter = form!.querySelector<HTMLElement>('[data-counter]')!;
+      const min = Number(counter.dataset.min || 80);
+      const len = data.motivacion.trim().length;
+      counter.textContent = len >= min ? `✓ ${T.fields.motivacionReady}` : fill(T.fields.motivacionCounter, { n: len, min });
+      counter.classList.toggle('text-forest-deep', len >= min);
+    }
+
+    function renderReview() {
+      const data = collect();
+      const o = T.options;
+      const noches = data.llegada && data.salida ? nightsBetween(data.llegada, data.salida) : 0;
+      const rows: [string, string, number][] = [
+        [T.reviewLabels.fechas, data.llegada && data.salida
+          ? `${fmtDate(data.llegada)} → ${fmtDate(data.salida)} · ${noches === 1 ? T.fields.stayNight : fill(T.fields.stayNights, { n: noches })} · ${o.flexibilidad[data.flexibilidad] ?? ''}`
+          : '—', 0],
+        [T.reviewLabels.persona, [data.nombre, data.email, data.telefono, data.pais].filter(Boolean).join(' · ') || '—', 1],
+        [T.reviewLabels.capacidades, data.areas.map((a) => `${o.areas[a.id]} (${o.niveles[a.nivel]})`).join(', ') || '—', 2],
+        [T.reviewLabels.motivacion, data.motivacion ? (data.motivacion.length > 180 ? data.motivacion.slice(0, 180) + '…' : data.motivacion) : '—', 3],
+      ];
+      const dl = form!.querySelector<HTMLDListElement>('[data-review]')!;
+      dl.replaceChildren(...rows.map(([label, text, step]) => {
+        const row = document.createElement('div');
+        row.className = 'review__row';
+        const dt = document.createElement('dt'); dt.textContent = label;
+        const dd = document.createElement('dd'); dd.textContent = text;
+        const edit = document.createElement('button');
+        edit.type = 'button'; edit.className = 'review__edit'; edit.textContent = T.edit;
+        edit.setAttribute('aria-label', `${T.edit}: ${label}`);
+        edit.addEventListener('click', () => go(step));
+        row.appendChild(dt); row.appendChild(dd); row.appendChild(edit);
+        return row;
+      }));
+    }
+
+    // ── Errores ───────────────────────────────────────────────────────────
+    function clearErrors(fields?: readonly string[]) {
+      for (const box of form!.querySelectorAll<HTMLElement>('[data-field]')) {
+        const name = box.dataset.field!;
+        if (fields && !fields.includes(name)) continue;
+        const err = document.getElementById(`err-${name}`);
+        if (err) { err.hidden = true; err.textContent = ''; }
+        box.querySelectorAll('input, textarea').forEach((i) => i.removeAttribute('aria-invalid'));
+      }
+    }
+
+    function showErrors(errors: Partial<Record<string, FieldError>>, fields: readonly string[]): boolean {
+      clearErrors(fields);
+      let first: HTMLElement | null = null;
+      for (const name of fields) {
+        const code = errors[name];
+        const box = form!.querySelector<HTMLElement>(`[data-field="${name}"]`);
+        if (!code || !box || box.hidden) continue;
+        const err = document.getElementById(`err-${name}`);
+        if (err) { err.textContent = T.errors[code] ?? T.errors.invalid; err.hidden = false; }
+        const inputs = box.querySelectorAll<HTMLInputElement>('input, textarea');
+        inputs.forEach((i) => i.setAttribute('aria-invalid', 'true'));
+        first ??= inputs[0] ?? null;
+      }
+      if (first) { first.focus({ preventScroll: true }); first.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' }); }
+      return !first;
+    }
+
+    const stepFields = (i: number) => PASOS[i] as readonly string[];
+    const validateStep = (i: number) => showErrors(checkApplication(collect(), hoy).errors, stepFields(i));
+
+    // ── Navegación ────────────────────────────────────────────────────────
+    function go(i: number, focus = true) {
+      current = Math.min(Math.max(i, 0), total - 1);
+      steps.forEach((s, n) => { s.hidden = n !== current; });
+      backBtn.hidden = current === 0;
+      const last = current === total - 1;
+      nextLabel.textContent = last ? T.submit : T.next;
+      form!.querySelector<HTMLElement>('[data-icon-next]')?.toggleAttribute('hidden', last);
+      form!.querySelector<HTMLElement>('[data-icon-send]')?.toggleAttribute('hidden', !last);
+      form!.querySelector('[data-progress-label]')!.textContent = fill(T.progress, { n: current + 1, total });
+      form!.querySelector<HTMLElement>('[data-progress-bar]')!.style.width = `${((current + 1) / total) * 100}%`;
+      form!.querySelector('[role="progressbar"]')!.setAttribute('aria-valuenow', String(current + 1));
+      document.querySelectorAll<HTMLElement>('[data-step-map]').forEach((item) => {
+        const n = Number(item.dataset.stepMap);
+        item.dataset.state = n < current ? 'done' : n === current ? 'current' : 'todo';
+      });
+      if (last) renderReview();
+      msg.textContent = '';
+      if (focus) {
+        document.getElementById('postulacion')?.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' });
+        steps[current].querySelector<HTMLElement>('.step__legend')?.focus({ preventScroll: true });
+      }
+    }
+
+    backBtn.addEventListener('click', () => { go(current - 1); saveDraft(); });
+
+    form.querySelectorAll<HTMLButtonElement>('[data-stepper]').forEach((b) => b.addEventListener('click', () => {
+      const input = el('acompanantes') as HTMLInputElement;
+      input.value = String(Math.min(10, Math.max(1, (Number(input.value) || 1) + Number(b.dataset.stepper))));
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }));
+
+    // Al corregir un campo con error, el mensaje se va en cuanto el dato es válido.
+    // Se hace al escribir y no al salir del campo: borrarlo en `focusout` mueve la
+    // página entre el toque y la liberación, y el toque siguiente cae fuera de la opción.
+    const clearIfValid = (target: EventTarget | null) => {
+      const name = (target as HTMLElement | null)?.closest<HTMLElement>('[data-field]')?.dataset.field;
+      if (!name || document.getElementById(`err-${name}`)?.hidden) return;
+      if (!checkApplication(collect(), hoy).errors[name]) clearErrors([name]);
+    };
+    const onEdit = (e: Event) => {
+      refresh();
+      clearIfValid(e.target);
+      // Sin errores visibles en el paso, el aviso general sobra.
+      if (msg.textContent === T.errors.stepHasErrors && !steps[current].querySelector('.field-error:not([hidden])')) msg.textContent = '';
+      saveDraft();
+    };
+    form.addEventListener('input', onEdit);
+    form.addEventListener('change', onEdit);
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!validateStep(current)) { msg.textContent = T.errors.stepHasErrors; msg.className = 'mt-6 text-sm font-bold text-red-700'; return; }
+      if (current < total - 1) { go(current + 1); saveDraft(); return; }
+
+      // Último paso: revisión completa antes de enviar.
+      const all = checkApplication(collect(), hoy).errors;
+      const bad = steps.findIndex((_, i) => stepFields(i).some((f) => all[f]));
+      if (bad !== -1) { go(bad, false); showErrors(all, stepFields(bad)); return; }
+
+      nextBtn.disabled = true;
+      nextLabel.textContent = T.sending;
+      msg.textContent = '';
+      try {
+        const res = await fetch('/api/volunteer', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...collect(), locale: T.locale, pagina: location.pathname, website: value('website') }),
+        });
+        const data = (await res.json().catch(() => ({}))) as { success?: boolean; code?: string; fields?: Record<string, FieldError> };
+        if (data.success) {
+          clearDraft();
+          (window as any).umami?.track('voluntariado-postulacion', { noches: nightsBetween(value('llegada'), value('salida')) });
+          success.querySelector('[data-success-text]')!.textContent = fill(T.successText, { nombre: value('nombre').split(' ')[0] || '' });
+          form.hidden = true;
+          success.hidden = false;
+          document.querySelectorAll<HTMLElement>('[data-step-map]').forEach((item) => { item.dataset.state = 'done'; });
+          // Salto inmediato: al ocultar el formulario la página se acorta y un desplazamiento suave queda a medias.
+          document.getElementById('postulacion')?.scrollIntoView({ block: 'start', behavior: 'auto' });
+          success.focus({ preventScroll: true });
+          return;
+        }
+        if (data.code === 'invalid_fields' && data.fields) {
+          const step = steps.findIndex((_, i) => stepFields(i).some((f) => data.fields![f]));
+          if (step !== -1) { go(step, false); showErrors(data.fields, stepFields(step)); }
+        }
+        msg.textContent = T.serverErrors[data.code ?? ''] ?? T.serverErrors.server_error;
+        msg.className = 'mt-6 text-sm font-bold text-red-700';
+        msg.focus();
+      } catch {
+        msg.textContent = T.serverErrors.connection;
+        msg.className = 'mt-6 text-sm font-bold text-red-700';
+        msg.focus();
+      } finally {
+        nextBtn.disabled = false;
+        if (!form.hidden) nextLabel.textContent = current === total - 1 ? T.submit : T.next;
+      }
+    });
+
+    refresh();
+    go(restoredStep, false);
+  }
+
+  document.addEventListener('astro:page-load', initVolunteerForm);
+</script>
+
+<style>
+  .step { border: 0; padding: 0; margin: 0; min-width: 0; }
+  .step__legend { display: block; width: 100%; padding: 0; margin-bottom: 1.75rem; outline: none; }
+  .field { border: 0; padding: 0; margin-inline: 0; min-width: 0; }
+  .field-label { display: block; margin-bottom: 0.5rem; font-size: 0.9375rem; font-weight: 600; color: var(--color-near-black); padding: 0; }
+  .field-optional { font-weight: 400; color: var(--color-secondary-gray); }
+  .field-hint { margin-top: 0.5rem; font-size: 0.875rem; color: var(--color-secondary-gray); }
+  .field-error { margin-top: 0.5rem; font-size: 0.875rem; font-weight: 600; color: var(--color-red-700, #b91c1c); }
+
+  /* 16 px y 48 px de alto: sin zoom en iPhone y cómodos para el pulgar. */
+  :global(.field-input) {
+    width: 100%;
+    min-height: 3rem;
+    border-radius: var(--radius-DEFAULT);
+    border: 1px solid rgb(34 34 34 / 0.15);
+    padding: 0.8rem 1rem;
+    font-size: 1rem;
+    background: rgb(250 249 246 / 0.6);
+    color: var(--color-near-black);
+    transition: border-color 0.3s, box-shadow 0.3s;
+  }
+  :global(.field-input::placeholder) { color: var(--color-secondary-gray); }
+  :global(.field-input:focus) { outline: none; border-color: var(--color-forest-dark); box-shadow: 0 0 0 3px rgb(119 155 5 / 0.3); }
+  :global(.field-input[aria-invalid='true']) { border-color: #b91c1c; }
+
+  /* Opciones tipo «chip» (radio o casilla) */
+  .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .chip { position: relative; cursor: pointer; }
+  .chip input, .area input, .segmented__opt input, .agreement input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .chip span {
+    display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.55rem 1.1rem;
+    border-radius: var(--radius-full); border: 1px solid rgb(34 34 34 / 0.15); background: var(--color-sacred-sand);
+    font-weight: 500; transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+  }
+  .chip:hover span { border-color: var(--color-forest-dark); }
+  .chip input:checked + span { background: var(--color-forest-dark); border-color: var(--color-forest-dark); color: #fff; }
+  .chip input:focus-visible + span,
+  .segmented__opt input:focus-visible + span,
+  .agreement input:focus-visible ~ .agreement__box,
+  .area:has(input:focus-visible) { outline: 3px solid var(--color-saffron); outline-offset: 2px; }
+
+  /* Áreas: tarjetas con ícono */
+  .areas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.625rem; }
+  @media (min-width: 640px) { .areas { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .area {
+    position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 0.6rem;
+    padding: 0.9rem; border-radius: var(--radius-DEFAULT); cursor: pointer;
+    border: 1px solid rgb(34 34 34 / 0.12); background: var(--color-sacred-sand);
+    transition: border-color 0.2s, background-color 0.2s, transform 0.2s;
+  }
+  .area:hover { border-color: var(--color-forest-dark); }
+  .area__icon { display: flex; width: 2.5rem; height: 2.5rem; align-items: center; justify-content: center; border-radius: 0.75rem; background: rgb(119 155 5 / 0.12); color: var(--color-forest-deep); }
+  .area__label { font-weight: 600; font-size: 0.9375rem; line-height: 1.25; }
+  .area__check { position: absolute; top: 0.6rem; right: 0.6rem; display: flex; width: 1.4rem; height: 1.4rem; align-items: center; justify-content: center; border-radius: 9999px; background: var(--color-forest-dark); color: #fff; opacity: 0; transform: scale(0.6); transition: opacity 0.2s, transform 0.2s; }
+  .area:has(input:checked) { border-color: var(--color-forest-dark); background: rgb(119 155 5 / 0.08); }
+  .area:has(input:checked) .area__check { opacity: 1; transform: scale(1); }
+
+  /* Nivel por área: control segmentado */
+  .level-row { display: flex; flex-direction: column; gap: 0.6rem; padding-block: 0.9rem; }
+  @media (min-width: 640px) { .level-row { flex-direction: row; align-items: center; justify-content: space-between; } }
+  /* Tres columnas iguales: en el celular no se parte en dos renglones. */
+  .segmented { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.25rem; padding: 0.25rem; border-radius: 1rem; background: var(--color-sand-deep); }
+  @media (min-width: 640px) { .segmented { display: inline-grid; grid-template-columns: repeat(3, auto); border-radius: var(--radius-full); } }
+  .segmented__opt { position: relative; cursor: pointer; }
+  .segmented__opt span { display: flex; height: 100%; min-height: 2.75rem; align-items: center; justify-content: center; text-align: center; line-height: 1.15; padding: 0.4rem 0.5rem; border-radius: 0.8rem; font-size: 0.8125rem; font-weight: 500; transition: background-color 0.2s, color 0.2s; }
+  @media (min-width: 640px) { .segmented__opt span { padding-inline: 0.9rem; font-size: 0.875rem; border-radius: var(--radius-full); } }
+  .segmented__opt input:checked + span { background: var(--color-lotus-white); color: var(--color-forest-deep); font-weight: 700; box-shadow: 0 1px 3px rgb(0 0 0 / 0.12); }
+
+  /* Acuerdos y consentimiento */
+  .agreement { position: relative; display: flex; gap: 0.85rem; align-items: flex-start; padding: 0.9rem 1rem; border-radius: var(--radius-DEFAULT); border: 1px solid rgb(34 34 34 / 0.12); cursor: pointer; transition: border-color 0.2s, background-color 0.2s; }
+  .agreement:hover { border-color: var(--color-forest-dark); }
+  .agreement__box { flex: none; display: flex; width: 1.5rem; height: 1.5rem; margin-top: 0.05rem; align-items: center; justify-content: center; border-radius: 0.45rem; border: 1.5px solid rgb(34 34 34 / 0.3); color: transparent; transition: background-color 0.2s, border-color 0.2s, color 0.2s; }
+  .agreement:has(input:checked) { border-color: var(--color-forest-dark); background: rgb(119 155 5 / 0.06); }
+  .agreement input:checked ~ .agreement__box { background: var(--color-forest-dark); border-color: var(--color-forest-dark); color: #fff; }
+
+  /* Acompañantes */
+  .stepper { display: inline-flex; align-items: center; gap: 0.5rem; }
+  .stepper__btn { width: 2.75rem; height: 2.75rem; border-radius: 9999px; border: 1px solid rgb(34 34 34 / 0.2); font-size: 1.25rem; font-weight: 600; background: var(--color-sacred-sand); }
+  .stepper__btn:hover { border-color: var(--color-forest-dark); }
+  .stepper__input { width: 4rem; min-height: 2.75rem; text-align: center; font-size: 1rem; font-weight: 600; border-radius: var(--radius-DEFAULT); border: 1px solid rgb(34 34 34 / 0.15); background: transparent; }
+
+  /* Resumen de estancia */
+  .stay { padding: 1.1rem 1.25rem; border-radius: var(--radius-DEFAULT); background: var(--color-sand-deep); }
+  .stay__empty { color: var(--color-secondary-gray); }
+
+  /* Progreso */
+  .progress { height: 0.4rem; border-radius: 9999px; background: var(--color-sand-deep); overflow: hidden; }
+  .progress__bar { display: block; height: 100%; border-radius: inherit; background: var(--color-forest-dark); transition: width 0.4s var(--ease-out, ease); }
+
+  /* Mapa de pasos (escritorio) */
+  .step-map { list-style: none; padding: 0; margin: 0; }
+  .step-map__item { display: flex; align-items: center; gap: 0.85rem; padding-block: 0.55rem; color: var(--color-secondary-gray); }
+  .step-map__dot { position: relative; display: flex; width: 2.25rem; height: 2.25rem; align-items: center; justify-content: center; border-radius: 9999px; border: 1.5px solid rgb(34 34 34 / 0.15); background: var(--color-lotus-white); }
+  .step-map__check { display: none; }
+  .step-map__item[data-state='current'] { color: var(--color-near-black); }
+  .step-map__item[data-state='current'] .step-map__dot { border-color: var(--color-forest-dark); color: var(--color-forest-deep); box-shadow: 0 0 0 4px rgb(119 155 5 / 0.15); }
+  .step-map__item[data-state='done'] .step-map__dot { background: var(--color-forest-dark); border-color: var(--color-forest-dark); color: #fff; }
+  .step-map__item[data-state='done'] .step-map__dot > :global(svg) { display: none; }
+  .step-map__item[data-state='done'] .step-map__check { display: block; }
+
+  /* Revisión */
+  .review { border-top: 1px solid rgb(34 34 34 / 0.1); }
+  :global(.review__row) { display: grid; grid-template-columns: 1fr auto; gap: 0.15rem 1rem; padding-block: 0.9rem; border-bottom: 1px solid rgb(34 34 34 / 0.1); }
+  :global(.review__row dt) { grid-column: 1; font-size: 0.8125rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--color-secondary-gray); }
+  :global(.review__row dd) { grid-column: 1; margin: 0; color: var(--color-near-black); overflow-wrap: anywhere; }
+  :global(.review__edit) { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-size: 0.875rem; font-weight: 600; color: var(--color-rausch); min-height: 2.75rem; padding-inline: 0.5rem; }
+  :global(.review__edit:hover) { text-decoration: underline; }
+
+  /* Navegación: «Enviar postulación» en una sola línea también en el celular. */
+  .nav-next { white-space: nowrap; }
+  @media (max-width: 639px) {
+    .nav-next { padding-inline: 1.25rem; font-size: 1rem; }
+    .nav-back { padding-inline: 0; width: 3.25rem; min-height: 3.25rem; justify-content: center; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .progress__bar, .area, .area__check, .chip span, .agreement, .agreement__box { transition: none; }
+  }
+</style>

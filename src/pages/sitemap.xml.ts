@@ -23,6 +23,7 @@ const STATIC_PATHS = [
   '/events',
   '/pasadias',
   '/voluntariado',
+  '/voluntariado/postular',
   '/hospedaje',
   '/alimentacion',
   '/restaurante-campestre',

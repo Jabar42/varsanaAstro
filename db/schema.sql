@@ -46,3 +46,25 @@ CREATE TABLE IF NOT EXISTS contacts (
   created_at TEXT DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_contacts_created ON contacts(created_at);
+
+-- Postulaciones al voluntariado (/voluntariado/postular → /api/volunteer).
+-- Columnas para filtrar; la postulación completa normalizada va en `datos` (JSON),
+-- así una pregunta nueva del formulario no exige migrar la tabla.
+CREATE TABLE IF NOT EXISTS volunteer_applications (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  nombre TEXT NOT NULL,
+  email TEXT NOT NULL,
+  telefono TEXT,
+  pais TEXT,
+  edad INTEGER,
+  llegada TEXT NOT NULL,
+  salida TEXT NOT NULL,
+  noches INTEGER NOT NULL,
+  flexibilidad TEXT,
+  areas TEXT,
+  datos TEXT NOT NULL,
+  locale TEXT,
+  created_at TEXT DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_volunteer_created ON volunteer_applications(created_at);
+CREATE INDEX IF NOT EXISTS idx_volunteer_llegada ON volunteer_applications(llegada);

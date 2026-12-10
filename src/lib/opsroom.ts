@@ -8,10 +8,15 @@
  * - Solicitudes de cambio: OPSROOM_SOLICITUDES_URL + OPSROOM_SOLICITUDES_CLAVE
  * - Ventas y revisiones de Bold: OPSROOM_VENTAS_URL + OPSROOM_VENTAS_CLAVE
  * - Mensajes del formulario de contacto: OPSROOM_CONTACTOS_URL + OPSROOM_CONTACTOS_CLAVE
+ * - Postulaciones al voluntariado: OPSROOM_VOLUNTARIADO_URL + OPSROOM_VOLUNTARIADO_CLAVE
  */
 import { env } from 'cloudflare:workers';
+import {
+  ACUERDOS, CANALES, FLEXIBILIDAD, areaLines, companyLine, copCOP, formatStay, languagesLine,
+  type VolunteerApplication,
+} from '@/src/lib/volunteer';
 
-export type OpsroomFlow = 'SOLICITUDES' | 'VENTAS' | 'CONTACTOS';
+export type OpsroomFlow = 'SOLICITUDES' | 'VENTAS' | 'CONTACTOS' | 'VOLUNTARIADO';
 
 export async function postToOpsroomFlow(
   flow: OpsroomFlow,
@@ -127,5 +132,58 @@ export function buildContactTask(c: { nombre: string; email: string; mensaje: st
     nombre: c.nombre.slice(0, 120),
     correo: c.email.slice(0, 160),
     telefono: '',
+  };
+}
+
+/**
+ * Postulación al voluntariado: tarea con la postulación completa y, si el correo no
+ * existe, lead NUEVO (WEB) con cargo «Postulante a voluntariado» y el país como ciudad
+ * (flujo «Voluntariado del sitio»).
+ */
+export function buildVolunteerTask(a: VolunteerApplication, meta: { locale: string; id?: number | null }) {
+  const bloque = (titulo: string, lineas: string[]) => {
+    const l = lineas.filter(Boolean);
+    return l.length ? ['', `## ${titulo}`, ...l] : [];
+  };
+  const canal = a.canal === 'otro' && a.canalOtro ? `Otro: ${a.canalOtro}` : CANALES[a.canal];
+  const cuerpo = [
+    `Postulación al programa de voluntariado desde el sitio (${meta.locale === 'en' ? 'página en inglés: responder en inglés' : 'página en español'}).`,
+    ...bloque('Fechas', [
+      `Estancia: ${formatStay(a.llegada, a.salida)} · ${a.noches} noche${a.noches === 1 ? '' : 's'} · ${FLEXIBILIDAD[a.flexibilidad]}`,
+      `Llegada ${a.llegada} · salida ${a.salida}`,
+      companyLine(a),
+      `Aporte estimado: ${copCOP(a.aporteEstimado)}`,
+    ]),
+    ...bloque('Persona', [
+      `Nombre: ${a.nombre}`,
+      `Edad: ${a.edad} · País: ${a.pais}`,
+      `Correo: ${a.email}`,
+      `WhatsApp: ${a.telefono}`,
+      `Idiomas: ${languagesLine(a)}`,
+    ]),
+    ...bloque('Capacidades', [
+      ...areaLines(a).map((l) => `- ${l}`),
+      a.otrasHabilidades ? `Otras habilidades: ${a.otrasHabilidades}` : '',
+      a.experiencia === 'si' ? `Experiencia previa en ecoaldeas o voluntariados: sí${a.experienciaDetalle ? ` — ${a.experienciaDetalle}` : ''}` : 'Sin experiencia previa en ecoaldeas o voluntariados.',
+    ]),
+    ...bloque('Motivación', [a.motivacion, a.aprender ? `\nQuiere aprender o llevarse: ${a.aprender}` : '']),
+    ...bloque('Acuerdos de convivencia', [`Aceptó: ${a.acuerdos.map((k) => ACUERDOS[k]).join(' · ')}`]),
+    ...bloque('Salud y alimentación (confidencial)', [a.salud || 'Nada que informar.']),
+    ...bloque('Redes y origen', [
+      a.instagram ? `Instagram: ${a.instagram}` : '',
+      a.enlace ? `Enlace: ${a.enlace}` : '',
+      `Nos conoció por: ${canal}`,
+    ]),
+    '',
+    meta.id ? `Postulación #${meta.id} en D1 (volunteer_applications).` : 'No quedó en D1: esta tarea es la copia de la postulación.',
+  ].join('\n').slice(0, 8000);
+  return {
+    tipo: 'voluntariado',
+    titulo: `Voluntariado · ${a.nombre} · ${formatStay(a.llegada, a.salida)} (${a.noches} noche${a.noches === 1 ? '' : 's'})`.slice(0, 300),
+    cuerpo,
+    nombre: a.nombre.slice(0, 120),
+    correo: a.email.slice(0, 160),
+    telefono: a.telefono.slice(0, 40),
+    pais: a.pais.slice(0, 80),
   };
 }

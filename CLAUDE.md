@@ -61,11 +61,12 @@ Tres colecciones en `src/content/` (Zod + Markdoc):
 | `/api/pasadias` | GET | Lista pasadías (usado por el agente) |
 | `/api/images/[...key]` | GET/POST | Servicio de imágenes desde R2; POST requiere `Authorization: Bearer $IMAGES_UPLOAD_TOKEN` |
 | `/api/contact` | POST | Formulario de contacto → D1 (`contacts`) + Telegram. Honeypot `website`, escape HTML |
+| `/api/volunteer` | POST | Postulación al voluntariado (`/voluntariado/postular`) → D1 (`volunteer_applications`) + Telegram + Opsroom. JSON, honeypot `website` |
 | `/sitemap.xml` | GET | Sitemap dinámico (ambos idiomas) |
 
 ### Database (D1)
 
-**D1** (`varsana-db`) con binding `DB`. Tablas: `inventory` (stock_max, stock_reserved), `orders` (bold_order_id, status, ticket_details) y `contacts` (formulario). Esquema en `db/schema.sql`; aplicar cambios con `wrangler d1 execute varsana-db --remote --file db/schema.sql`.
+**D1** (`varsana-db`) con binding `DB`. Tablas: `inventory` (stock_max, stock_reserved), `orders` (bold_order_id, status, ticket_details), `contacts` (formulario) y `volunteer_applications` (postulaciones al voluntariado: columnas para filtrar + `datos` JSON completo). Esquema en `db/schema.sql`; aplicar cambios con `wrangler d1 execute varsana-db --remote --file db/schema.sql`.
 
 
 El acceso se hace via `import { env } from "cloudflare:workers"` → `env.DB` (D1Database). El wrapper está en `src/lib/d1.ts`. Las operaciones de inventario atómico en `src/lib/db-d1.ts`.
@@ -82,9 +83,13 @@ El sitio usa `@tp3/chat-widget` 0.6.2 (tarball del release de GitHub `Jabar42/ch
 
 Contrato completo en `docs/bold-payments.md`. Venta aprobada: Telegram + correo + tarea y comprador en Opsroom (flujo «Ventas del sitio (Bold)», `OPSROOM_VENTAS_URL` + secret `OPSROOM_VENTAS_CLAVE`). Revisión manual: Telegram + tarea, una vez por orden. Órdenes `pending` de más de 2 h expiran y devuelven cupos en el siguiente checkout de esa fecha. Umami: eventos `checkout` y `pago-aprobado`.
 
-### Formularios públicos (contacto, solicitudes, reserva)
+### Formularios públicos (contacto, voluntariado, solicitudes, reserva)
 
-`src/lib/form-guard.ts` es común a los tres: solo se aceptan envíos con `Origin` del sitio (varsana.com, www, el `*.workers.dev`, localhost), límite por IP con Workers Rate Limiting (`CONTACT_LIMITER` 5/min, `CHECKOUT_LIMITER` 10/min, `CHANGE_REQUEST_LIMITER` 10/min en `wrangler.jsonc`), y errores con `code` estable que cada página traduce (ES/EN). Contacto → D1 + Telegram + Opsroom (flujo «Contactos del sitio»: tarea y lead NUEVO; `OPSROOM_CONTACTOS_URL` + secret `OPSROOM_CONTACTOS_CLAVE`); si D1 falla, el mensaje no se pierde si Opsroom lo recibió. Checkout: `Content-Type: application/json`, máximo 10 cupos por orden, pasadías desde mañana (hora de Colombia) hasta un año, eventos no pasados y preventas vigentes (`getAvailablePrices`), retorno `/en/pago/exito` para quien compra en inglés.
+`src/lib/form-guard.ts` es común a los tres: solo se aceptan envíos con `Origin` del sitio (varsana.com, www, el `*.workers.dev`, localhost), límite por IP con Workers Rate Limiting (`CONTACT_LIMITER` 5/min, `CHECKOUT_LIMITER` 10/min, `CHANGE_REQUEST_LIMITER` 10/min, `VOLUNTEER_LIMITER` 5/min en `wrangler.jsonc`), y errores con `code` estable que cada página traduce (ES/EN). Contacto → D1 + Telegram + Opsroom (flujo «Contactos del sitio»: tarea y lead NUEVO; `OPSROOM_CONTACTOS_URL` + secret `OPSROOM_CONTACTOS_CLAVE`); si D1 falla, el mensaje no se pierde si Opsroom lo recibió. Checkout: `Content-Type: application/json`, máximo 10 cupos por orden, pasadías desde mañana (hora de Colombia) hasta un año, eventos no pasados y preventas vigentes (`getAvailablePrices`), retorno `/en/pago/exito` para quien compra en inglés.
+
+### Postulación al voluntariado → Opsroom
+
+`/voluntariado/postular` (ES/EN) es un formulario de 5 pasos (fechas · quién eres · qué traes · por qué Varsana · redes y envío) con borrador en `localStorage` (sin datos de salud) y revisión final. La validación vive en `src/lib/volunteer.ts` (`checkApplication`, sin dependencias del Worker) y la usan igual la página y `POST /api/volunteer`; los errores son códigos por campo (`fields`) que traduce `i18n/dictionaries/voluntariadoForm.ts`. El aporte estimado usa `APORTE_TIERS`, que una prueba compara con las tarifas publicadas en `/voluntariado`. El endpoint guarda en D1, avisa por Telegram (sin datos de salud) y crea una tarea en Opsroom por el flujo «Voluntariado del sitio» (`OPSROOM_VOLUNTARIADO_URL` + secret `OPSROOM_VOLUNTARIADO_CLAVE`; en el VPS `/root/vs-op/flujo-voluntariado.py`): tarea `Voluntariado · nombre · fechas` y lead NUEVO/WEB con cargo «Postulante a voluntariado» y el país como ciudad. Si D1 falla, se responde éxito solo si Opsroom la recibió.
 
 ### Solicitudes de cambio → Opsroom
 
@@ -105,6 +110,10 @@ OPSROOM_SOLICITUDES_URL   # Webhook del flujo de solicitudes en Opsroom (var en 
 OPSROOM_SOLICITUDES_CLAVE # Clave x-flujo-clave de ese webhook (secret)
 OPSROOM_VENTAS_URL        # Webhook del flujo de ventas Bold en Opsroom (var en wrangler.jsonc)
 OPSROOM_VENTAS_CLAVE      # Clave x-flujo-clave de ese webhook (secret)
+OPSROOM_CONTACTOS_URL     # Webhook del flujo «Contactos del sitio» (var en wrangler.jsonc)
+OPSROOM_CONTACTOS_CLAVE   # Clave x-flujo-clave de ese webhook (secret)
+OPSROOM_VOLUNTARIADO_URL  # Webhook del flujo «Voluntariado del sitio» (var en wrangler.jsonc)
+OPSROOM_VOLUNTARIADO_CLAVE # Clave x-flujo-clave de ese webhook (secret)
 PUBLIC_HERMES_WS_URL      # Chat web: wss://…/e/varsana/chatweb (var en wrangler.jsonc)
 IMAGES_UPLOAD_TOKEN     # Token Bearer para POST /api/images (secret; sin él la subida queda deshabilitada)
 PUBLIC_DONATION_URL     # URL de donación (var en wrangler.jsonc)

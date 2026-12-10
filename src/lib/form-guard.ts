@@ -1,6 +1,6 @@
 /**
  * Defensas y validaciones compartidas por los formularios públicos
- * (contacto, solicitudes de cambio y reserva/pago).
+ * (contacto, voluntariado, solicitudes de cambio y reserva/pago).
  *
  * - Origen: solo se aceptan envíos hechos desde el propio sitio. Un POST sin
  *   cabecera Origin (curl, bots) o desde otro dominio se rechaza.
@@ -29,7 +29,7 @@ export function isAllowedOrigin(request: Request): boolean {
   }
 }
 
-export type LimiterName = 'CONTACT_LIMITER' | 'CHECKOUT_LIMITER' | 'CHANGE_REQUEST_LIMITER';
+export type LimiterName = 'CONTACT_LIMITER' | 'CHECKOUT_LIMITER' | 'CHANGE_REQUEST_LIMITER' | 'VOLUNTEER_LIMITER';
 
 /** true si el envío está dentro del límite. Nunca lanza: si el limitador falla, deja pasar. */
 export async function withinRateLimit(name: LimiterName, request: Request): Promise<boolean> {
