@@ -110,3 +110,15 @@ test('scroll mode: desktop with mouse only, never with reduced motion, with skip
   assert.match(source, /const allItems = \[openingSlide, \.\.\.dynamicSlides, \.\.\.staticSlides\]/);
   assert.match(source, /openingSlide[\s\S]*?hero\.slides\.templo\.title/);
 });
+
+test('no dark flash or jump on load: light stage, pre-paint sizing and first photo fade-in', () => {
+  const css = source.match(/<style>([\s\S]*?)<\/style>/)![1];
+  assert.doesNotMatch(css.match(/\.hero__stage\s*\{[^}]*\}/)![0], /forest-night/);
+  assert.doesNotMatch(css.match(/\.hero-banner\s*\{[^}]*\}/)![0], /forest-night/);
+  const inline = source.match(/<script is:inline>([\s\S]*?)<\/script>/)![1];
+  assert.match(inline, /--hero-offset/);
+  assert.match(inline, /hero--scroll/);
+  assert.match(inline, /is-ready/);
+  // Solo se oculta la foto si hay JS (html.js); sin JS se ve como siempre.
+  assert.match(css, /:global\(html\.js\) \.hero:not\(\.is-ready\) \.hero-banner__image/);
+});
