@@ -57,8 +57,8 @@ Tres colecciones en `src/content/` (Zod + Markdoc):
 | `/api/webhook/bold` | POST | Recibe webhooks de Bold (HMAC-SHA256) |
 | `/api/verify-payment` | POST | Sólo consulta estado D1; ignora estado del redirect, nunca confirma pagos |
 | `/api/order-status` | GET | Consulta estado de orden en D1 |
-| `/api/events` | GET | Lista eventos futuros (usado por el agente) |
-| `/api/pasadias` | GET | Lista pasadías (usado por el agente) |
+| `/api/events` | GET | Próximos eventos (máx. 5; `?slug=` uno). Para agentes: `url`/`url_en`, `tarifas_texto`, `detalle` (texto plano) y `cupos_disponibles` (D1; `null` si falla) |
+| `/api/pasadias` | GET | Pasadías (`[collection].ts`) con `url`/`url_en`, `tarifas_texto` y `detalle`; `?slug=…&fecha=AAAA-MM-DD` agrega `cupos_disponibles` de ese día |
 | `/api/images/[...key]` | GET/POST | Servicio de imágenes desde R2; POST requiere `Authorization: Bearer $IMAGES_UPLOAD_TOKEN` |
 | `/api/contact` | POST | Formulario de contacto → D1 (`contacts`) + Telegram. Honeypot `website`, escape HTML |
 | `/api/volunteer` | POST | Postulación al voluntariado (`/voluntariado/postular`) → D1 (`volunteer_applications`) + Telegram + Opsroom. JSON, honeypot `website` |
@@ -135,7 +135,7 @@ Tailwind v4 con tokens en `src/styles/design-tokens.css`:
 
 ### Tool-calling del agente
 
-Los endpoints `/api/events` y `/api/pasadias` siguen publicados (los usaba el agente Hermes retirado). El agente de Opsroom responde desde las notas del vault de su espacio.
+`/api/events` y `/api/pasadias` están pensados para agentes (`src/lib/agent-api.ts`: texto plano, tarifas legibles con el total del mínimo, enlaces). El agente de Opsroom todavía responde desde las notas del vault de su espacio: tras publicar o cambiar un evento, regenerar con `npx tsx scripts/export-agent-knowledge.ts --notas > notas.json`, copiarlo a `/root/vs-op/notas.json` en `vpskynet` y correr `python3 /root/vs-op/actualizar-notas.py` (solo cambia las notas que difieren).
 
 ### Agregar un evento nuevo
 

@@ -15,8 +15,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { parse } from 'yaml';
 import { es as hospedaje } from '../src/i18n/dictionaries/hospedajePage';
 import { es as contacto } from '../src/i18n/dictionaries/contactoPage';
-
-const SITE = 'https://varsana.com';
+import { SITE, plainText as plain, pricesText as prices } from '../src/lib/agent-api';
 const root = new URL('../src/content/', import.meta.url);
 
 type Entry = { slug: string; data: Record<string, any>; text: string };
@@ -36,20 +35,6 @@ function load(dir: string): Entry[] {
     .filter((e) => (e.data.locale ?? 'es') === 'es');
 }
 
-function plain(html: string): string {
-  return html
-    .replace(/<\/(h[1-6]|p|li|ul|ol|div)>/gi, '\n')
-    .replace(/<li[^>]*>/gi, '- ')
-    .replace(/<[^>]+>/g, '')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/[ \t]+/g, ' ')
-    .split('\n').map((l) => l.trim().replace(/^- •\s*/, '- ')).filter(Boolean).join('\n');
-}
-
-const cop = (n: number) => `$${n.toLocaleString('es-CO')} COP`;
-const prices = (p: any[] = []) =>
-  p.map((x) => `${x.label}: ${cop(x.amount)}${x.min_quantity ? ` (desde ${x.min_quantity} personas)` : ''}`).join(' · ');
 const today = new Date().toISOString().slice(0, 10);
 const out: string[] = [];
 
@@ -148,7 +133,8 @@ function notas(): Nota[] {
   }
   const ev: string[] = [];
   if (!upcoming.length) ev.push('No hay eventos próximos publicados. Si preguntan, ofrece pasadías u hospedaje y sugiere escribir por WhatsApp para conocer la próxima fecha.', '');
-  for (const e of events) {
+  // Primero los próximos (el agente los ofrece); al final los pasados, solo como referencia.
+  for (const e of [...upcoming, ...events.filter((x) => !upcoming.includes(x))]) {
     const d = e.data;
     const date = d.event_start ? new Date(d.event_start).toISOString().slice(0, 10) : 'sin fecha';
     const past = date !== 'sin fecha' && date < today;
