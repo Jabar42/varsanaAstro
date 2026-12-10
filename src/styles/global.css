@@ -337,8 +337,16 @@
 
   /* Cúpula: la sección oscura no empieza con un corte recto sino con una
      curva que se monta sobre la sección anterior. */
-  .dome-top {
+  :root {
     --dome: clamp(1.75rem, 6vw, 5.5rem);
+  }
+  /* La curva se monta sobre el final de la sección anterior: esa sección
+     reserva su altura con un separador sobre su propio fondo, para que la
+     curva nunca tape contenido (tarjetas, botones, textos, fotos). */
+  :not(.mandala-corner):has(+ .dome-top)::after {
+    content: "";
+    display: block;
+    height: var(--dome);
   }
   .dome-top,
   .mandala-corner {
