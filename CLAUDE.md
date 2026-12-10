@@ -135,7 +135,9 @@ Tailwind v4 con tokens en `src/styles/design-tokens.css`:
 
 ### Tool-calling del agente
 
-`/api/events` y `/api/pasadias` están pensados para agentes (`src/lib/agent-api.ts`: texto plano, tarifas legibles con el total del mínimo, enlaces). El agente de Opsroom todavía responde desde las notas del vault de su espacio: tras publicar o cambiar un evento, regenerar con `npx tsx scripts/export-agent-knowledge.ts --notas > notas.json`, copiarlo a `/root/vs-op/notas.json` en `vpskynet` y correr `python3 /root/vs-op/actualizar-notas.py` (solo cambia las notas que difieren).
+`/api/events` y `/api/pasadias` están pensados para agentes (`src/lib/agent-api.ts`: texto plano, tarifas legibles con el total del mínimo, enlaces, cupos). El sitio los declara en `public/.well-known/opsroom.json`: el paquete «Sitio web» (`sitio-web`) de Opsroom Varsana lee ese catálogo y Ananda los consulta en vivo con `sitio_consultar` (desde el 10-dic-2026). Una fuente nueva para el agente = un endpoint JSON + su entrada en `opsroom.json`.
+
+Respaldo mientras tanto: la nota generada «Eventos y temazcales» del vault del espacio. Tras publicar o cambiar un evento, regenerar con `npx tsx scripts/export-agent-knowledge.ts --notas > notas.json`, copiarlo a `/root/vs-op/notas.json` en `vpskynet` y correr `python3 /root/vs-op/actualizar-notas.py` (solo cambia las notas que difieren).
 
 ### Agregar un evento nuevo
 
