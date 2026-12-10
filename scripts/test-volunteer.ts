@@ -174,7 +174,10 @@ test('if D1 fails the application is not lost when Opsroom received it; error on
 test('the volunteer page links to the form, and the form validates with the shared rules', () => {
   const info = readFileSync(new URL('../src/pages/voluntariado.astro', import.meta.url), 'utf8');
   assert.doesNotMatch(info, /l\('\/contacto'\)/);
-  assert.equal(info.match(/l\('\/voluntariado\/postular'\)/g)?.length, 2);
+  assert.match(info, /const applyUrl = l\('\/voluntariado\/postular'\)/);
+  // Franja inicial, introducción, actividades, aporte, preguntas, cierre y barra fija.
+  assert.ok((info.match(/href=\{applyUrl\}/g)?.length ?? 0) >= 7);
+  assert.match(info, /data-apply-sticky/);
   const page = readFileSync(new URL('../src/pages/voluntariado/postular.astro', import.meta.url), 'utf8');
   assert.match(page, /from '@\/src\/lib\/volunteer'/);
   assert.match(page, /checkApplication\(collect\(\), hoy\)/);

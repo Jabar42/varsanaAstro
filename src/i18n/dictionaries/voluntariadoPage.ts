@@ -6,8 +6,22 @@ export const es = {
   bannerSubtitle: 'Una experiencia de desconexión',
   breadcrumbHome: 'Inicio',
   breadcrumbVoluntariado: 'Voluntariado',
-  ctaInscribe: 'Inscribirme ahora',
+  ctaInscribe: 'Postularme ahora',
   ctaActivities: 'Ver actividades',
+  cta: {
+    apply: 'Postularme',
+    hint: '5 pasos · unos 4 minutos',
+    facts: [
+      { value: '4 h', label: 'de servicio al día' },
+      { value: '3', label: 'comidas vegetarianas diarias' },
+      { value: '{price}', label: 'por noche en estancias largas' },
+    ],
+    activities: '¿Te ves en alguna de estas labores? Cuéntanos en qué quieres aportar.',
+    aporte: 'Al elegir tus fechas, el formulario calcula tu aporte.',
+    faq: '¿Te quedó una pregunta? Escríbenos por WhatsApp, o postúlate y la resolvemos contigo.',
+    whatsapp: 'Preguntar por WhatsApp',
+    sticky: 'Postúlate al voluntariado',
+  },
   introHeading: 'Vive el ritmo de una ecoaldea',
   introImageAlt: 'Voluntarios compartiendo la vida cotidiana en Varsana',
   introParagraphs: [
@@ -114,7 +128,7 @@ export const es = {
   final: {
     heading: '¿Listo para vivir la experiencia?',
     text: 'Únete al programa de voluntariado y descubre el ritmo de la vida consciente en la ecoaldea.',
-    cta: 'Inscribirme ahora',
+    cta: 'Postularme ahora',
   },
   legalNote: '* Cada persona es responsable del cuidado de sus objetos personales de valor. Las reservas de nuestros servicios no tienen devolución de dinero.',
 };
@@ -126,8 +140,22 @@ export const en = {
   bannerSubtitle: 'An experience of disconnection',
   breadcrumbHome: 'Home',
   breadcrumbVoluntariado: 'Volunteering',
-  ctaInscribe: 'Sign up now',
+  ctaInscribe: 'Apply now',
   ctaActivities: 'See activities',
+  cta: {
+    apply: 'Apply',
+    hint: '5 steps · about 4 minutes',
+    facts: [
+      { value: '4 h', label: 'of service a day' },
+      { value: '3', label: 'vegetarian meals a day' },
+      { value: '{price}', label: 'per night for long stays' },
+    ],
+    activities: 'Can you see yourself in any of these tasks? Tell us where you want to help.',
+    aporte: 'Once you pick your dates, the form calculates your contribution.',
+    faq: 'Still have a question? Write to us on WhatsApp, or apply and we will sort it out with you.',
+    whatsapp: 'Ask on WhatsApp',
+    sticky: 'Apply to volunteer',
+  },
   introHeading: 'Live the rhythm of an eco-village',
   introImageAlt: 'Volunteers sharing daily life at Varsana',
   introParagraphs: [
@@ -234,7 +262,7 @@ export const en = {
   final: {
     heading: 'Ready to live the experience?',
     text: 'Join the volunteer program and discover the rhythm of conscious living in the eco-village.',
-    cta: 'Sign up now',
+    cta: 'Apply now',
   },
   legalNote: '* Each person is responsible for the care of their personal valuables. Bookings for our services are non-refundable.',
 } satisfies typeof es;
