@@ -1,0 +1,26 @@
+{
+  "opsroom": 1,
+  "sitio": "Varsana Eco Yoga Aldea",
+  "descripcion": "Ecoaldea en Granada, Cundinamarca (Colombia): eventos, temazcales, pasadías y hospedaje. Precios en pesos colombianos.",
+  "fuentes": [
+    {
+      "id": "eventos",
+      "nombre": "Próximos eventos",
+      "descripcion": "Eventos y temazcales con fecha que todavía no han pasado (máximo 5). Cada uno trae fecha (event_start), tarifas_texto, detalle (itinerario, qué incluye, qué traer), cupos_disponibles y url de reserva. Con slug, un solo evento.",
+      "ruta": "/api/events",
+      "parametros": {
+        "slug": { "descripcion": "Identificador de un evento (el campo slug del listado)", "patron": "^[a-z0-9-]{1,80}$" }
+      }
+    },
+    {
+      "id": "pasadias",
+      "nombre": "Pasadías",
+      "descripcion": "Planes de un día que se pueden reservar cualquier fecha. Cada uno trae tarifas_texto, duración, detalle y url de reserva. Con slug y fecha (AAAA-MM-DD) trae también los cupos_disponibles de ese día.",
+      "ruta": "/api/pasadias",
+      "parametros": {
+        "slug": { "descripcion": "Identificador de una pasadía (el campo slug del listado)", "patron": "^[a-z0-9-]{1,80}$" },
+        "fecha": { "descripcion": "Día a consultar, AAAA-MM-DD (solo junto con slug)", "patron": "^\\d{4}-\\d{2}-\\d{2}$" }
+      }
+    }
+  ]
+}
