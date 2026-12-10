@@ -77,3 +77,22 @@ test('pasadías get the same fields and per-date availability; other collections
   // El script de notas del agente usa las mismas funciones.
   assert.match(readFileSync(new URL('./export-agent-knowledge.ts', import.meta.url), 'utf8'), /from '\.\.\/src\/lib\/agent-api'/);
 });
+
+test('voluntariado: program for agents from the page texts, form rules and the application link', async () => {
+  const { programa } = await import('../src/pages/api/voluntariado');
+  const es = programa('es');
+  assert.equal(es.postular.url, 'https://varsana.com/voluntariado/postular');
+  assert.equal(es.requisitos.edad_minima, 18);
+  assert.equal(es.requisitos.acuerdos_de_convivencia.length, 4);
+  assert.equal(es.aporte.tramos.length, 3);
+  assert.match(es.aporte.tarifas_texto, /1 a 3 días: \$50\.000 COP por noche · 4 a 14 días: \$45\.000 COP por noche · 15 días a 1 mes: \$38\.000 COP por noche/);
+  assert.ok(es.actividades.labores.length > 3 && es.incluye.length > 3 && es.preguntas_frecuentes.length > 0);
+  assert.match(es.postular.como, /5 pasos.*Tus fechas → Quién eres → Qué traes → Por qué Varsana → Redes y envío/);
+  const en = programa('en');
+  assert.equal(en.nombre, 'Volunteer Program');
+  assert.match(en.aporte.calculo, /nights/);
+  const manifiesto = JSON.parse(readFileSync(new URL('../public/.well-known/opsroom.json', import.meta.url), 'utf8'));
+  const fuente = manifiesto.fuentes.find((f: any) => f.id === 'voluntariado');
+  assert.equal(fuente.ruta, '/api/voluntariado');
+  assert.ok(new RegExp(fuente.parametros.locale.patron).test('en'));
+});
