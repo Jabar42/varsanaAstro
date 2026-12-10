@@ -32,10 +32,10 @@ CREATE TABLE IF NOT EXISTS orders (
 );
 
 -- Índices
-CREATE INDEX idx_inventory_lookup ON inventory(content_type, content_id, event_date);
-CREATE INDEX idx_orders_bold_id ON orders(bold_order_id);
-CREATE INDEX idx_orders_status ON orders(status);
-CREATE INDEX idx_orders_email ON orders(customer_email);
+CREATE INDEX IF NOT EXISTS idx_inventory_lookup ON inventory(content_type, content_id, event_date);
+CREATE INDEX IF NOT EXISTS idx_orders_bold_id ON orders(bold_order_id);
+CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
+CREATE INDEX IF NOT EXISTS idx_orders_email ON orders(customer_email);
 
 -- Tabla de contactos (formulario /contacto → POST /api/contact)
 CREATE TABLE IF NOT EXISTS contacts (

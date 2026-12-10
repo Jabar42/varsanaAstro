@@ -66,7 +66,7 @@ Tres colecciones en `src/content/` (Zod + Markdoc):
 
 ### Database (D1)
 
-**D1** (`varsana-db`) con binding `DB`. Tablas: `inventory` (stock_max, stock_reserved), `orders` (bold_order_id, status, ticket_details), `contacts` (formulario) y `volunteer_applications` (postulaciones al voluntariado: columnas para filtrar + `datos` JSON completo). Esquema en `db/schema.sql`; aplicar cambios con `wrangler d1 execute varsana-db --remote --file db/schema.sql`.
+**D1** (`varsana-db`) con binding `DB`. Tablas: `inventory` (stock_max, stock_reserved), `orders` (bold_order_id, status, ticket_details), `contacts` (formulario) y `volunteer_applications` (postulaciones al voluntariado: columnas para filtrar + `datos` JSON completo). Esquema en `db/schema.sql`, idempotente (todo `IF NOT EXISTS`: se puede aplicar entero las veces que haga falta); aplicar con `wrangler d1 execute varsana-db --remote --file db/schema.sql`. `change_requests` y sus cambios viven aparte, en `db/migrations/`.
 
 
 El acceso se hace via `import { env } from "cloudflare:workers"` → `env.DB` (D1Database). El wrapper está en `src/lib/d1.ts`. Las operaciones de inventario atómico en `src/lib/db-d1.ts`.
