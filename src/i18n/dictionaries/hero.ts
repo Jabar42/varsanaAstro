@@ -8,6 +8,8 @@ export const es = {
   reserve: 'Reservar',
   read: 'Leer',
   viewMore: 'Ver más',
+  skip: 'Saltar',
+  skipLabel: 'Saltar el carrusel y bajar al contenido',
   slides: {
     bienvenida: {
       title: 'Bienvenidos a Varsana',
@@ -43,6 +45,8 @@ export const en = {
   reserve: 'Book now',
   read: 'Read',
   viewMore: 'See more',
+  skip: 'Skip',
+  skipLabel: 'Skip the carousel and go to the content',
   slides: {
     bienvenida: {
       title: 'Welcome to Varsana',

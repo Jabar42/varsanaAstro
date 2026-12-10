@@ -98,3 +98,15 @@ test('the pause button stops autoplay until pressed again (WCAG 2.2.2), with its
   f.toggle.emit('click');
   assert.equal(f.timers.size, 1); assert.equal(f.toggle.attrs.get('aria-pressed'), 'false'); assert.equal(f.toggle.attrs.get('aria-label'), 'Pausar');
 });
+
+test('scroll mode: desktop with mouse only, never with reduced motion, with skip and cleanup', () => {
+  assert.match(source, /matchMedia\('\(min-width: 1024px\) and \(pointer: fine\) and \(prefers-reduced-motion: no-preference\)'\)/);
+  assert.match(source, /data-hero-skip/);
+  assert.match(source, /data-hero-progress/);
+  assert.match(source, /pause\('scroll'\)/);
+  assert.match(source, /window\.removeEventListener\('scroll', onScroll\)/);
+  assert.match(source, /position: sticky;\s*top: var\(--hh/);
+  // «Visita nuestro Yoga Planetario» abre siempre, antes que los destacados.
+  assert.match(source, /const allItems = \[openingSlide, \.\.\.dynamicSlides, \.\.\.staticSlides\]/);
+  assert.match(source, /openingSlide[\s\S]*?hero\.slides\.templo\.title/);
+});

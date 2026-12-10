@@ -145,6 +145,17 @@ const hasMultiple = allItems.length > 1;
       </button>
     </div>
   )}
+
+  {hasMultiple && (
+    <>
+      <!-- Modo scroll (escritorio): el scroll recorre las tarjetas. Ocultos fuera de ese modo. -->
+      <div class="hero-banner__progress" aria-hidden="true"><span data-hero-progress></span></div>
+      <button type="button" class="hero-banner__skip" data-hero-skip aria-label={t('hero.skipLabel')}>
+        {t('hero.skip')}
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
+      </button>
+    </>
+  )}
 </section>
 </div>
 </div>
@@ -236,8 +247,8 @@ const hasMultiple = allItems.length > 1;
       toggle?.querySelector('[data-icon-play]')?.classList.toggle('hidden', !paused);
     };
     toggle?.addEventListener('click', onToggle);
-    const onPrev = () => { show(current - 1); startTimer(); };
-    const onNext = () => { show(current + 1); startTimer(); };
+    const onPrev = () => { if (scrollMode) { scrollToSlide(current - 1); return; } show(current - 1); startTimer(); };
+    const onNext = () => { if (scrollMode) { scrollToSlide(current + 1); return; } show(current + 1); startTimer(); };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         e.preventDefault();
@@ -245,7 +256,7 @@ const hasMultiple = allItems.length > 1;
       }
     };
     const dotHandlers = dots.map((dot, i) => {
-      const fn = () => { show(i); startTimer(); };
+      const fn = () => { if (scrollMode) { scrollToSlide(i); return; } show(i); startTimer(); };
       dot.addEventListener('click', fn);
       return fn;
     });
@@ -304,12 +315,78 @@ const hasMultiple = allItems.length > 1;
     el.addEventListener('touchcancel', onTouchCancel, { passive: true });
     el.addEventListener('click', onClick, true);
 
+    // ── Modo scroll ──────────────────────────────────────────────────────
+    // En escritorio con mouse, el escenario queda fijo bajo el header y el scroll
+    // recorre las tarjetas (un tramo por tarjeta); después de la última la página
+    // sigue. Sin autoplay en ese modo. Táctil, pantallas angostas y «reducir
+    // movimiento» conservan el carrusel automático.
+    const scrollQuery = window.matchMedia('(min-width: 1024px) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+    const progressBar = el.querySelector<HTMLElement>('[data-hero-progress]');
+    const skip = el.querySelector<HTMLButtonElement>('[data-hero-skip]');
+    let scrollMode = false;
+    let scrollFrame = 0;
+    const range = () => {
+      // Recorrido en px durante el que el escenario está fijo.
+      if (!root) return { start: 0, length: 1, top: 0 };
+      const stage = root.querySelector<HTMLElement>('.hero__stage');
+      const top = parseFloat(getComputedStyle(stage ?? root).top) || 0;
+      const start = root.getBoundingClientRect().top + window.scrollY - top;
+      const length = Math.max(1, root.offsetHeight - (stage?.offsetHeight ?? 0));
+      return { start, length, top };
+    };
+    const onScroll = () => {
+      if (scrollFrame) return;
+      scrollFrame = requestAnimationFrame(() => {
+        scrollFrame = 0;
+        const { start, length } = range();
+        const p = Math.min(1, Math.max(0, (window.scrollY - start) / length));
+        if (progressBar) progressBar.style.transform = `scaleX(${p})`;
+        const index = Math.min(total - 1, Math.floor(p * total));
+        if (index !== current) show(index);
+      });
+    };
+    const scrollToSlide = (i: number) => {
+      const { start, length } = range();
+      const target = start + ((Math.max(0, Math.min(total - 1, i)) + 0.5) / total) * length;
+      window.scrollTo({ top: Math.round(target), behavior: 'smooth' });
+    };
+    const onSkip = () => {
+      if (!root) return;
+      const { start, length } = range();
+      window.scrollTo({ top: Math.round(start + length + (root.querySelector<HTMLElement>('.hero__stage')?.offsetHeight ?? 0)), behavior: 'smooth' });
+    };
+    skip?.addEventListener('click', onSkip);
+    const applyMode = () => {
+      const on = scrollQuery.matches;
+      if (on === scrollMode) return;
+      scrollMode = on;
+      root?.classList.toggle('hero--scroll', on);
+      root?.style.setProperty('--hero-steps', String(total));
+      if (on) {
+        pause('scroll');
+        window.addEventListener('scroll', onScroll, { passive: true });
+        onScroll();
+      } else {
+        window.removeEventListener('scroll', onScroll);
+        cancelAnimationFrame(scrollFrame);
+        scrollFrame = 0;
+        resume('scroll');
+      }
+    };
+    scrollQuery.addEventListener('change', applyMode);
+
     show(0);
     startTimer();
+    applyMode();
 
     return () => {
       stopTimer();
       stopLayout();
+      scrollQuery.removeEventListener('change', applyMode);
+      window.removeEventListener('scroll', onScroll);
+      cancelAnimationFrame(scrollFrame);
+      skip?.removeEventListener('click', onSkip);
+      root?.classList.remove('hero--scroll');
       prev?.removeEventListener('click', onPrev);
       next?.removeEventListener('click', onNext);
       toggle?.removeEventListener('click', onToggle);
@@ -607,6 +684,65 @@ const hasMultiple = allItems.length > 1;
     .hero-banner__desc { font-size: 0.875rem; margin-bottom: 0.5rem; -webkit-line-clamp: 2; }
     .hero-banner__date { margin-bottom: 0.25rem; font-size: 0.6875rem; }
   }
+
+  /* ── Modo scroll (lo activa el script solo en escritorio con mouse y sin
+     «reducir movimiento»): la raíz se alarga un tramo por tarjeta y el
+     escenario queda fijo bajo el header mientras se recorre. */
+  .hero-banner__progress,
+  .hero-banner__skip { display: none; }
+
+  :global(.hero--scroll) {
+    height: calc(100svh - var(--hh, 6.5rem) + var(--hero-steps, 4) * 66svh);
+  }
+  :global(.hero--scroll) .hero__stage {
+    position: sticky;
+    top: var(--hh, 6.5rem);
+    height: calc(100svh - var(--hh, 6.5rem));
+    max-height: none;
+  }
+  /* Sin autoplay no hay nada que pausar. */
+  :global(.hero--scroll) [data-hero-toggle] { display: none; }
+
+  :global(.hero--scroll) .hero-banner__progress {
+    display: block;
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 10;
+    height: 4px;
+    background: rgb(255 255 255 / 0.18);
+  }
+  .hero-banner__progress span {
+    display: block;
+    height: 100%;
+    background: var(--color-saffron);
+    transform: scaleX(0);
+    transform-origin: left center;
+  }
+
+  :global(.hero--scroll) .hero-banner__skip {
+    display: inline-flex;
+    position: absolute;
+    top: 1.5rem;
+    right: 5rem;
+    z-index: 10;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 44px;
+    padding: 0.5rem 1.1rem;
+    border-radius: var(--radius-full);
+    border: 1px solid rgb(255 255 255 / 0.35);
+    background: rgb(23 35 15 / 0.35);
+    backdrop-filter: blur(6px);
+    color: white;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.3s var(--ease-out), color 0.3s var(--ease-out);
+  }
+  .hero-banner__skip:hover { background: white; color: var(--color-forest-night); }
+  .hero-banner__skip:focus-visible { outline: 2px solid white; outline-offset: 3px; }
 
   @media (prefers-reduced-motion: reduce) {
     .hero-banner__slide,
