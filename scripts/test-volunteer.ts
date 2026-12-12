@@ -155,6 +155,20 @@ test('health data never goes to Telegram, only to the Opsroom task', async () =>
   assert.match(String(h.opsroom[0].payload.cuerpo), /Alergia al maní/);
 });
 
+test('the task is only the action: who to answer, urgency and health; the application lives in the lead', async () => {
+  const h = harness();
+  await h.send({ ...valid, salud: 'Alergia al maní', llegada: HOY, salida: '2026-12-13' });
+  const tarea = String(h.opsroom[0].payload.tarea);
+  assert.match(tarea, /^URGENTE: la persona quiere llegar HOY/);
+  assert.match(tarea, /Revisar la postulación de Valeria Prueba/);
+  assert.match(tarea, /está en su ficha del CRM/);
+  assert.match(tarea, /Alergia al maní/);
+  assert.doesNotMatch(tarea, /Fotografía, video y redes sociales/);
+  const sinSalud = harness();
+  await sinSalud.send(valid);
+  assert.doesNotMatch(String(sinSalud.opsroom[0].payload.tarea), /salud|URGENTE/i);
+});
+
 test('the lead note carries the whole application except health, which stays in the task', async () => {
   const h = harness();
   await h.send({ ...valid, salud: 'Alergia al maní' });

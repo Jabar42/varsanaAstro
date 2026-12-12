@@ -90,6 +90,7 @@ export function buildSaleTask(o: SaleForOpsroom) {
     titulo: `Venta Bold · ${o.content_title} · ${o.event_date} · ${o.quantity} cupo${o.quantity === 1 ? '' : 's'}`.slice(0, 300),
     cuerpo,
     nota: cuerpo,
+    tarea: `Preparar la reserva de ${o.customer_name}. Lo que compró (fecha, cupos, total y orden de Bold) está en su ficha del CRM.`.slice(0, 8000),
     nombre: o.customer_name.slice(0, 120),
     correo: o.customer_email.slice(0, 160),
     telefono: (o.customer_phone ?? '').slice(0, 40),
@@ -132,6 +133,7 @@ export function buildContactTask(c: { nombre: string; email: string; mensaje: st
     titulo: `Contacto web · ${c.nombre}`.slice(0, 300),
     cuerpo,
     nota: cuerpo,
+    tarea: `Responder a ${c.nombre} en ${c.email}${c.locale === 'en' ? ' (en inglés)' : ''}. Su mensaje está en su ficha del CRM.`.slice(0, 8000),
     nombre: c.nombre.slice(0, 120),
     correo: c.email.slice(0, 160),
     telefono: '',
@@ -184,11 +186,19 @@ export function buildVolunteerTask(a: VolunteerApplication, meta: { locale: stri
   const cuerpo = partes(bloque('Salud y alimentación (confidencial)', [a.salud || 'Nada que informar.']));
   // La nota va al lead, que ve más gente que la tarea: la salud se queda solo en la tarea.
   const nota = partes(a.salud ? ['', 'Indicó información de salud o alimentación: está en la tarea de la postulación (confidencial).'] : []);
+  // La tarea es solo la acción: la postulación vive en la ficha del lead. Lo único que va aquí es la salud y la
+  // alimentación, que no deben quedar en el lead.
+  const tarea = [
+    ...(meta.llegaHoy ? ['URGENTE: la persona quiere llegar HOY. Responder cuanto antes por WhatsApp.', ''] : []),
+    `Revisar la postulación de ${a.nombre} y responderle por WhatsApp (${a.telefono}) o correo (${a.email})${meta.locale === 'en' ? ', en inglés' : ''}. La postulación completa está en su ficha del CRM.`,
+    ...(a.salud ? ['', '## Salud y alimentación (confidencial)', a.salud] : []),
+  ].join('\n').slice(0, 8000);
   return {
     tipo: 'voluntariado',
     titulo: `${meta.llegaHoy ? 'URGENTE · llega hoy · ' : ''}Voluntariado · ${a.nombre} · ${formatStay(a.llegada, a.salida)} (${a.noches} noche${a.noches === 1 ? '' : 's'})`.slice(0, 300),
     cuerpo,
     nota,
+    tarea,
     nombre: a.nombre.slice(0, 120),
     correo: a.email.slice(0, 160),
     telefono: a.telefono.slice(0, 40),
