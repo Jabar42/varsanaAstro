@@ -125,6 +125,7 @@ test('email retains recipient, subject, template fields and Resend idempotency k
     assert.deepEqual(JSON.parse(JSON.stringify(payload)), {
       from: dummy.RESEND_FROM_EMAIL, to: [order.customer_email],
       subject: 'Confirmación de tu reserva: Retiro', html: '<html>dummy-rendered-template</html>',
+      replyTo: 'contacto@varsana.com',
     });
     assert.equal(options.idempotencyKey, `order-confirmation/${order.bold_order_id}`);
   }
@@ -273,6 +274,7 @@ test('real Resend SDK and real React Email template use abort signal, runtime ke
     assert.equal(headers.get('idempotency-key'), `order-confirmation/${order.bold_order_id}`);
     assert.ok(init.signal instanceof AbortSignal);
     const body = JSON.parse(init.body as string);
+    assert.equal(body.reply_to, 'contacto@varsana.com', 'replies reach the contacto@ mailbox, not the mailbox-less reservas@');
     for (const text of ['Cliente', 'Retiro', 'General', 'notification-order-1', 'Tu reserva ha sido confirmada']) {
       assert.ok(body.html.includes(text), `rendered HTML contains ${text}`);
     }

@@ -31,8 +31,8 @@ interface OrderEmailData {
 const EMAIL_TIMEOUT_MS = 10_000;
 const EMAIL_FAILURE = 'Order confirmation email unavailable';
 const ACK_FAILURE = 'Acknowledgement email unavailable';
-/** Las respuestas al acuse llegan al buzón contacto@ de Opsroom. */
-export const ACK_REPLY_TO = 'contacto@varsana.com';
+/** Las respuestas a cualquier correo del sitio llegan al buzón contacto@ de Opsroom (reservas@ no tiene buzón). */
+export const REPLY_TO = 'contacto@varsana.com';
 
 // Resend's send options do not expose AbortSignal. Its public fetchRequest
 // method is the transport hook: keep cancellation local to this client/request.
@@ -137,6 +137,7 @@ export async function sendOrderConfirmationEmail(order: OrderEmailData): Promise
       currency: order.currency,
       orderId: order.bold_order_id,
     })),
+    replyTo: REPLY_TO,
     idempotencyKey: `order-confirmation/${order.bold_order_id}`,
   }, EMAIL_FAILURE, 'Confirmation');
 }
@@ -152,7 +153,7 @@ export async function sendAcknowledgementEmail(
     to,
     subject: acknowledgementCopy(props).subject,
     html: () => render(AcknowledgementEmail(props)),
-    replyTo: ACK_REPLY_TO,
+    replyTo: REPLY_TO,
     idempotencyKey: id ? `acuse/${props.kind}/${id}` : undefined,
   }, ACK_FAILURE, 'Acknowledgement');
 }
