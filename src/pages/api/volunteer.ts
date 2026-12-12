@@ -29,9 +29,10 @@ const ok = () => new Response(JSON.stringify({ success: true, message: 'Postulac
   status: 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
 });
 
-function telegramMessage(a: VolunteerApplication, locale: string, guardado: boolean): string {
+function telegramMessage(a: VolunteerApplication, locale: string, guardado: boolean, llegaHoy: boolean): string {
   const digits = a.telefono.replace(/\D/g, '');
   const lines = [
+    ...(llegaHoy ? ['🚨 <b>URGENTE: llega HOY</b> — responder cuanto antes por WhatsApp.', ''] : []),
     `🌱 <b>Nueva postulación de voluntariado</b>${locale === 'en' ? ' (EN)' : ''}`,
     '',
     `<b>${escapeHTML(a.nombre)}</b> · ${a.edad} años · ${escapeHTML(a.pais)}`,
@@ -71,7 +72,9 @@ export const POST: APIRoute = async ({ request }) => {
   // Honeypot: oculto para personas; si llega lleno es un bot. Éxito falso para no dar pistas.
   if (String(raw.website ?? '').trim()) return ok();
 
-  const { data, errors } = checkApplication(raw, todayInBogota());
+  const hoy = todayInBogota();
+  const { data, errors } = checkApplication(raw, hoy);
+  const llegaHoy = data.llegada === hoy;
   if (Object.keys(errors).length) {
     return errorJSON('invalid_fields', 'Hay campos por corregir', 400, { fields: errors });
   }
@@ -94,8 +97,8 @@ export const POST: APIRoute = async ({ request }) => {
   const guardado = id !== null;
 
   const [, opsroom] = await Promise.allSettled([
-    sendTelegramMessage(telegramMessage(data, locale, guardado)),
-    postToOpsroomFlow('VOLUNTARIADO', buildVolunteerTask(data, { locale, id })),
+    sendTelegramMessage(telegramMessage(data, locale, guardado, llegaHoy)),
+    postToOpsroomFlow('VOLUNTARIADO', buildVolunteerTask(data, { locale, id, llegaHoy })),
   ]);
   const enOpsroom = opsroom.status === 'fulfilled' && opsroom.value === true;
 

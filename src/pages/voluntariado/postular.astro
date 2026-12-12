@@ -18,7 +18,7 @@ const l = (p: string) => localizePath(locale, p);
 const d = locale === 'en' ? formEn : formEs;
 
 const hoy = todayInBogota();
-const minLlegada = addDays(hoy, 1);
+const minLlegada = hoy;
 const maxLlegada = addDays(hoy, 365);
 
 const areaIcons = {

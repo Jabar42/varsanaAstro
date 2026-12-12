@@ -152,10 +152,9 @@ export function checkApplication(raw: Record<string, unknown>, hoy: string): {
   // Paso 1 · fechas
   const llegada = str(raw.llegada);
   const salida = str(raw.salida);
-  const manana = addDaysISO(hoy, 1);
   if (!llegada) errors.llegada = 'required';
   else if (!FECHA_RE.test(llegada) || Number.isNaN(Date.parse(llegada))) errors.llegada = 'invalid';
-  else if (llegada < manana) errors.llegada = 'date_past';
+  else if (llegada < hoy) errors.llegada = 'date_past';
   else if (llegada > addDaysISO(hoy, 365)) errors.llegada = 'date_far';
   if (!salida) errors.salida = 'required';
   else if (!FECHA_RE.test(salida) || Number.isNaN(Date.parse(salida))) errors.salida = 'invalid';

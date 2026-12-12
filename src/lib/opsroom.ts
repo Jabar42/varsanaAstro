@@ -140,13 +140,14 @@ export function buildContactTask(c: { nombre: string; email: string; mensaje: st
  * existe, lead NUEVO (WEB) con cargo «Postulante a voluntariado» y el país como ciudad
  * (flujo «Voluntariado del sitio»).
  */
-export function buildVolunteerTask(a: VolunteerApplication, meta: { locale: string; id?: number | null }) {
+export function buildVolunteerTask(a: VolunteerApplication, meta: { locale: string; id?: number | null; llegaHoy?: boolean }) {
   const bloque = (titulo: string, lineas: string[]) => {
     const l = lineas.filter(Boolean);
     return l.length ? ['', `## ${titulo}`, ...l] : [];
   };
   const canal = a.canal === 'otro' && a.canalOtro ? `Otro: ${a.canalOtro}` : CANALES[a.canal];
   const cuerpo = [
+    ...(meta.llegaHoy ? ['URGENTE: la persona quiere llegar HOY. Responder cuanto antes por WhatsApp.', ''] : []),
     `Postulación al programa de voluntariado desde el sitio (${meta.locale === 'en' ? 'página en inglés: responder en inglés' : 'página en español'}).`,
     ...bloque('Fechas', [
       `Estancia: ${formatStay(a.llegada, a.salida)} · ${a.noches} noche${a.noches === 1 ? '' : 's'} · ${FLEXIBILIDAD[a.flexibilidad]}`,
@@ -179,7 +180,7 @@ export function buildVolunteerTask(a: VolunteerApplication, meta: { locale: stri
   ].join('\n').slice(0, 8000);
   return {
     tipo: 'voluntariado',
-    titulo: `Voluntariado · ${a.nombre} · ${formatStay(a.llegada, a.salida)} (${a.noches} noche${a.noches === 1 ? '' : 's'})`.slice(0, 300),
+    titulo: `${meta.llegaHoy ? 'URGENTE · llega hoy · ' : ''}Voluntariado · ${a.nombre} · ${formatStay(a.llegada, a.salida)} (${a.noches} noche${a.noches === 1 ? '' : 's'})`.slice(0, 300),
     cuerpo,
     nombre: a.nombre.slice(0, 120),
     correo: a.email.slice(0, 160),

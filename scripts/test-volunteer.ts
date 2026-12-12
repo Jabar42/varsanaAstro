@@ -45,9 +45,10 @@ test('the price tiers match the amounts published on /voluntariado (ES and EN)',
   assert.deepEqual(volEn.aporte.tiers.map((t) => t.amount), amounts);
 });
 
-test('dates: from tomorrow (Colombia), up to a year, departure after arrival, at most 90 nights', () => {
+test('dates: from today (Colombia), up to a year, departure after arrival, at most 90 nights', () => {
   const err = (o: Record<string, unknown>) => volunteer.checkApplication({ ...valid, ...o }, HOY).errors;
-  assert.equal(err({ llegada: HOY }).llegada, 'date_past');
+  assert.equal(err({ llegada: '2026-12-09', salida: '2026-12-12' }).llegada, 'date_past');
+  assert.equal(err({ llegada: HOY, salida: '2026-12-12' }).llegada, undefined);
   assert.equal(err({ llegada: '2027-12-11', salida: '2027-12-20' }).llegada, 'date_far');
   assert.equal(err({ salida: '2027-01-10' }).salida, 'stay_order');
   assert.equal(err({ salida: '2027-05-01' }).salida, 'stay_long');
@@ -127,6 +128,23 @@ test('a valid application goes to D1, Telegram and the Opsroom volunteer flow', 
   assert.match(String(task.titulo), /^Voluntariado · Valeria Prueba · 10 ene → 25 ene 2027 \(15 noches\)/);
   assert.match(String(task.cuerpo), /Fotografía, video y redes sociales \(puede enseñar\)/);
   assert.match(String(task.cuerpo), /Postulación #7 en D1/);
+});
+
+test('arriving today is accepted and flagged as urgent in Telegram and Opsroom', async () => {
+  const h = harness();
+  const r = await h.send({ ...valid, llegada: HOY, salida: '2026-12-13' });
+  assert.equal(r.status, 200);
+  assert.match(h.telegram[0], /^🚨 <b>URGENTE: llega HOY<\/b>/);
+  assert.match(String(h.opsroom[0].payload.titulo), /^URGENTE · llega hoy · Voluntariado · /);
+  assert.match(String(h.opsroom[0].payload.cuerpo), /^URGENTE: la persona quiere llegar HOY/);
+});
+
+test('a later arrival is not flagged as urgent', async () => {
+  const h = harness();
+  await h.send(valid);
+  assert.doesNotMatch(h.telegram[0], /URGENTE/);
+  assert.match(h.telegram[0], /^🌱/);
+  assert.doesNotMatch(String(h.opsroom[0].payload.titulo), /URGENTE/);
 });
 
 test('health data never goes to Telegram, only to the Opsroom task', async () => {
