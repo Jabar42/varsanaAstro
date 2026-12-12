@@ -155,6 +155,19 @@ test('health data never goes to Telegram, only to the Opsroom task', async () =>
   assert.match(String(h.opsroom[0].payload.cuerpo), /Alergia al maní/);
 });
 
+test('the lead note carries the whole application except health, which stays in the task', async () => {
+  const h = harness();
+  await h.send({ ...valid, salud: 'Alergia al maní' });
+  const nota = String(h.opsroom[0].payload.nota);
+  assert.doesNotMatch(nota, /maní/);
+  assert.match(nota, /está en la tarea de la postulación/);
+  assert.match(nota, /Fotografía, video y redes sociales/);
+  assert.match(nota, /Postulación #7 en D1/);
+  const sinSalud = harness();
+  await sinSalud.send(valid);
+  assert.doesNotMatch(String(sinSalud.opsroom[0].payload.nota), /salud/i);
+});
+
 test('only from the site, rate limited, JSON only', async () => {
   assert.equal((await harness().send(valid, { origin: 'https://evil.example' })).body.code, 'forbidden_origin');
   assert.equal((await harness().send(valid, { origin: null })).body.code, 'forbidden_origin');

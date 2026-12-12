@@ -20,6 +20,7 @@ const sale = {
 
 test('la venta lleva comprador para el CRM y una tarea legible', () => {
   const t = mod.buildSaleTask(sale);
+  assert.equal(t.nota, t.cuerpo, 'la nota del lead lleva el detalle de la compra');
   assert.equal(t.tipo, 'venta');
   assert.equal(t.titulo, 'Venta Bold · Pasadía Básico · 2027-01-10 · 2 cupos');
   assert.deepEqual([t.nombre, t.correo, t.telefono], ['Ana Pérez', 'ana@example.invalid', '+57 3001234567']);

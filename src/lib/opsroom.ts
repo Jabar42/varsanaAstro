@@ -84,10 +84,12 @@ export function buildSaleTask(o: SaleForOpsroom) {
     `Orden: ${o.bold_order_id}`,
     'El cliente ya recibió el correo de confirmación (si falló, hay aviso en Telegram).',
   ];
+  const cuerpo = lines.filter((l, i) => l !== '' || lines[i - 1] !== '').join('\n').slice(0, 8000);
   return {
     tipo: 'venta',
     titulo: `Venta Bold · ${o.content_title} · ${o.event_date} · ${o.quantity} cupo${o.quantity === 1 ? '' : 's'}`.slice(0, 300),
-    cuerpo: lines.filter((l, i) => l !== '' || lines[i - 1] !== '').join('\n').slice(0, 8000),
+    cuerpo,
+    nota: cuerpo,
     nombre: o.customer_name.slice(0, 120),
     correo: o.customer_email.slice(0, 160),
     telefono: (o.customer_phone ?? '').slice(0, 40),
@@ -129,6 +131,7 @@ export function buildContactTask(c: { nombre: string; email: string; mensaje: st
     tipo: 'contacto',
     titulo: `Contacto web · ${c.nombre}`.slice(0, 300),
     cuerpo,
+    nota: cuerpo,
     nombre: c.nombre.slice(0, 120),
     correo: c.email.slice(0, 160),
     telefono: '',
@@ -146,7 +149,7 @@ export function buildVolunteerTask(a: VolunteerApplication, meta: { locale: stri
     return l.length ? ['', `## ${titulo}`, ...l] : [];
   };
   const canal = a.canal === 'otro' && a.canalOtro ? `Otro: ${a.canalOtro}` : CANALES[a.canal];
-  const cuerpo = [
+  const partes = (salud: string[]) => [
     ...(meta.llegaHoy ? ['URGENTE: la persona quiere llegar HOY. Responder cuanto antes por WhatsApp.', ''] : []),
     `Postulación al programa de voluntariado desde el sitio (${meta.locale === 'en' ? 'página en inglés: responder en inglés' : 'página en español'}).`,
     ...bloque('Fechas', [
@@ -169,7 +172,7 @@ export function buildVolunteerTask(a: VolunteerApplication, meta: { locale: stri
     ]),
     ...bloque('Motivación', [a.motivacion, a.aprender ? `\nQuiere aprender o llevarse: ${a.aprender}` : '']),
     ...bloque('Acuerdos de convivencia', [`Aceptó: ${a.acuerdos.map((k) => ACUERDOS[k]).join(' · ')}`]),
-    ...bloque('Salud y alimentación (confidencial)', [a.salud || 'Nada que informar.']),
+    ...salud,
     ...bloque('Redes y origen', [
       a.instagram ? `Instagram: ${a.instagram}` : '',
       a.enlace ? `Enlace: ${a.enlace}` : '',
@@ -178,10 +181,14 @@ export function buildVolunteerTask(a: VolunteerApplication, meta: { locale: stri
     '',
     meta.id ? `Postulación #${meta.id} en D1 (volunteer_applications).` : 'No quedó en D1: esta tarea es la copia de la postulación.',
   ].join('\n').slice(0, 8000);
+  const cuerpo = partes(bloque('Salud y alimentación (confidencial)', [a.salud || 'Nada que informar.']));
+  // La nota va al lead, que ve más gente que la tarea: la salud se queda solo en la tarea.
+  const nota = partes(a.salud ? ['', 'Indicó información de salud o alimentación: está en la tarea de la postulación (confidencial).'] : []);
   return {
     tipo: 'voluntariado',
     titulo: `${meta.llegaHoy ? 'URGENTE · llega hoy · ' : ''}Voluntariado · ${a.nombre} · ${formatStay(a.llegada, a.salida)} (${a.noches} noche${a.noches === 1 ? '' : 's'})`.slice(0, 300),
     cuerpo,
+    nota,
     nombre: a.nombre.slice(0, 120),
     correo: a.email.slice(0, 160),
     telefono: a.telefono.slice(0, 40),
