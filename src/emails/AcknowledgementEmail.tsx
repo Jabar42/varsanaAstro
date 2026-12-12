@@ -1,0 +1,167 @@
+import {
+  Html,
+  Head,
+  Preview,
+  Body,
+  Container,
+  Section,
+  Heading,
+  Text,
+  Hr,
+  Tailwind,
+  pixelBasedPreset,
+} from 'react-email';
+
+/**
+ * Acuse de recibo inmediato para quien escribe por /contacto o se postula al
+ * voluntariado. Solo repite el nombre y, en la postulación, las fechas: nunca el
+ * mensaje libre (el formulario no debe servir para mandar texto ajeno desde
+ * varsana.com) ni datos de salud.
+ */
+export type AcknowledgementKind = 'contacto' | 'voluntariado';
+export type AcknowledgementLocale = 'es' | 'en';
+
+export interface AcknowledgementEmailProps {
+  kind: AcknowledgementKind;
+  locale: AcknowledgementLocale;
+  nombre: string;
+  /** Solo voluntariado: fechas ISO y noches. */
+  llegada?: string;
+  salida?: string;
+  noches?: number;
+  llegaHoy?: boolean;
+}
+
+function formatDate(iso: string, locale: AcknowledgementLocale): string {
+  return new Intl.DateTimeFormat(locale === 'en' ? 'en-US' : 'es-CO', {
+    day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
+  }).format(new Date(`${iso}T12:00:00Z`));
+}
+
+/** Asunto, vista previa y párrafos del acuse, en el idioma de quien escribió. */
+export function acknowledgementCopy(p: AcknowledgementEmailProps): { subject: string; preview: string; parrafos: string[]; pie: string } {
+  const en = p.locale === 'en';
+  if (p.kind === 'contacto') {
+    return en
+      ? {
+        subject: 'We received your message — Varsana',
+        preview: 'Thank you for writing to Varsana Eco Yoga Village',
+        parrafos: [
+          'Thank you for writing to us. We received your message and will reply to this email as soon as we can.',
+          'If you want to add something, just reply to this email.',
+        ],
+        pie: 'This is an automatic email sent because you wrote to us through varsana.com.',
+      }
+      : {
+        subject: 'Recibimos tu mensaje — Varsana',
+        preview: 'Gracias por escribir a Varsana Eco Yoga Aldea',
+        parrafos: [
+          'Gracias por escribirnos. Recibimos tu mensaje y te responderemos a este correo lo antes posible.',
+          'Si quieres agregar algo, solo responde a este correo.',
+        ],
+        pie: 'Este es un correo automático porque nos escribiste desde varsana.com.',
+      };
+  }
+  const estancia = p.llegada && p.salida
+    ? en
+      ? ` from ${formatDate(p.llegada, 'en')} to ${formatDate(p.salida, 'en')}${p.noches ? ` (${p.noches} night${p.noches === 1 ? '' : 's'})` : ''}`
+      : ` del ${formatDate(p.llegada, 'es')} al ${formatDate(p.salida, 'es')}${p.noches ? ` (${p.noches} noche${p.noches === 1 ? '' : 's'})` : ''}`
+    : '';
+  return en
+    ? {
+      subject: 'We received your volunteer application — Varsana',
+      preview: 'Thank you for applying to volunteer at Varsana',
+      parrafos: [
+        `Thank you for applying to volunteer at Varsana. We received your application${estancia}.`,
+        p.llegaHoy
+          ? 'Since you are arriving today, we will contact you on WhatsApp as soon as possible.'
+          : 'We will review it and contact you on WhatsApp or by email to confirm the details.',
+        'This email does not confirm your place yet. If you want to add something, just reply to this email.',
+      ],
+      pie: 'This is an automatic email sent because you applied through varsana.com.',
+    }
+    : {
+      subject: 'Recibimos tu postulación al voluntariado — Varsana',
+      preview: 'Gracias por postularte al voluntariado en Varsana',
+      parrafos: [
+        `Gracias por postularte al voluntariado en Varsana. Recibimos tu postulación${estancia}.`,
+        p.llegaHoy
+          ? 'Como llegas hoy, te contactaremos por WhatsApp lo antes posible.'
+          : 'La revisaremos y te escribiremos por WhatsApp o por correo para confirmar los detalles.',
+        'Este correo todavía no confirma tu cupo. Si quieres agregar algo, solo responde a este correo.',
+      ],
+      pie: 'Este es un correo automático porque te postulaste desde varsana.com.',
+    };
+}
+
+export default function AcknowledgementEmail(props: AcknowledgementEmailProps) {
+  const { preview, parrafos, pie } = acknowledgementCopy(props);
+  const saludo = props.locale === 'en' ? 'Hello' : 'Hola';
+  return (
+    <Html lang={props.locale}>
+      <Tailwind
+        config={{
+          presets: [pixelBasedPreset],
+          theme: {
+            extend: {
+              colors: {
+                rausch: '#52185B',
+                saffron: '#F7941E',
+                'sacred-sand': '#FAF9F6',
+              },
+            },
+          },
+        }}
+      >
+        <Head />
+        <Preview>{preview}</Preview>
+        <Body className="bg-sacred-sand font-sans">
+          <Container className="max-w-xl mx-auto py-8 px-4">
+            <Section className="text-center mb-8">
+              <Heading className="text-2xl text-rausch m-0 font-bold tracking-wide">
+                VARSANA
+              </Heading>
+              <Text className="text-sm text-gray-500 m-0 mt-1">
+                {props.locale === 'en' ? 'Eco Yoga Village' : 'Eco Yoga Aldea'}
+              </Text>
+            </Section>
+
+            <Hr className="border-saffron border-solid my-6" />
+
+            <Text className="text-lg text-gray-800 m-0 mb-4">
+              {saludo} {props.nombre},
+            </Text>
+            {parrafos.map((p, i) => (
+              <Text key={i} className="text-base text-gray-600 m-0 mb-4">
+                {p}
+              </Text>
+            ))}
+
+            <Hr className="border-gray-200 border-solid my-6" />
+
+            <Section className="text-center">
+              <Text className="text-sm text-gray-500 m-0 mb-1">
+                Varsana Eco Yoga {props.locale === 'en' ? 'Village' : 'Aldea'}
+              </Text>
+              <Text className="text-xs text-gray-400 m-0 mb-4">
+                Granada, Cundinamarca, Colombia
+              </Text>
+              <Text className="text-xs text-gray-400 m-0">{pie}</Text>
+            </Section>
+          </Container>
+        </Body>
+      </Tailwind>
+    </Html>
+  );
+}
+
+AcknowledgementEmail.PreviewProps = {
+  kind: 'voluntariado',
+  locale: 'es',
+  nombre: 'María García',
+  llegada: '2027-03-03',
+  salida: '2027-03-18',
+  noches: 15,
+} satisfies AcknowledgementEmailProps;
+
+export { AcknowledgementEmail };

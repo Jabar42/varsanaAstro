@@ -1,8 +1,9 @@
 /**
  * POST /api/contact — formulario de /contacto (ES/EN).
  *
- * Guarda en D1 (`contacts`), avisa por Telegram y crea en Opsroom Varsana una
- * tarea y el lead (flujo «Contactos del sitio»). Solo desde el propio sitio
+ * Guarda en D1 (`contacts`), avisa por Telegram, crea en Opsroom Varsana una
+ * tarea y el lead (flujo «Contactos del sitio») y manda a quien escribió un acuse
+ * de recibo en su idioma (sin repetir su mensaje). Solo desde el propio sitio
  * (Origin), con límite de envíos por IP y honeypot `website`.
  *
  * Los errores llevan un `code` estable que la página traduce:
@@ -16,6 +17,7 @@ import { env } from 'cloudflare:workers';
 import { EMAIL_RE, LIMITS, errorJSON, isAllowedOrigin, withinRateLimit } from '@/src/lib/form-guard';
 import { escapeHTML, sendTelegramMessage } from '@/src/lib/telegram';
 import { buildContactTask, postToOpsroomFlow } from '@/src/lib/opsroom';
+import { sendAcknowledgementEmail } from '@/src/lib/email';
 
 export const prerender = false;
 
@@ -57,10 +59,12 @@ export const POST: APIRoute = async ({ request }) => {
 
   const creado = new Date().toISOString();
   let guardado = false;
+  let id: number | null = null;
   try {
-    await env.DB.prepare('INSERT INTO contacts (nombre, email, mensaje, created_at) VALUES (?, ?, ?, ?)')
+    const res = await env.DB.prepare('INSERT INTO contacts (nombre, email, mensaje, created_at) VALUES (?, ?, ?, ?)')
       .bind(nombre, email, mensaje, creado).run();
     guardado = true;
+    id = Number(res?.meta?.last_row_id ?? 0) || null;
   } catch {
     console.error('[contact] D1 insert failed');
   }
@@ -78,6 +82,8 @@ export const POST: APIRoute = async ({ request }) => {
   const [, opsroom] = await Promise.allSettled([
     sendTelegramMessage(aviso),
     postToOpsroomFlow('CONTACTOS', buildContactTask({ nombre, email, mensaje, locale, pagina })),
+    // Un acuse que no sale no invalida el mensaje: el equipo igual lo tiene.
+    sendAcknowledgementEmail(email, { kind: 'contacto', locale, nombre }, id),
   ]);
   const enOpsroom = opsroom.status === 'fulfilled' && opsroom.value === true;
 

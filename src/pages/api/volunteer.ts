@@ -1,10 +1,10 @@
 /**
  * POST /api/volunteer — postulación al voluntariado desde /voluntariado/postular (ES/EN).
  *
- * Guarda en D1 (`volunteer_applications`), avisa por Telegram y crea en Opsroom
- * Varsana una tarea con la postulación completa y el lead (flujo «Voluntariado del
- * sitio»). Solo desde el propio sitio (Origin), con límite de envíos por IP y
- * honeypot `website`. Cuerpo JSON; la validación es la misma que hace la página
+ * Guarda en D1 (`volunteer_applications`), avisa por Telegram, crea en Opsroom
+ * Varsana la tarea y el lead (flujo «Voluntariado del sitio») y manda a quien se
+ * postuló un acuse de recibo en su idioma. Solo desde el propio sitio (Origin),
+ * con límite de envíos por IP y honeypot `website`. Cuerpo JSON; la validación es la misma que hace la página
  * (`checkApplication` de src/lib/volunteer.ts).
  *
  * Errores con `code` estable que la página traduce:
@@ -18,6 +18,7 @@ import { env } from 'cloudflare:workers';
 import { errorJSON, isAllowedOrigin, todayInBogota, withinRateLimit } from '@/src/lib/form-guard';
 import { escapeHTML, sendTelegramMessage } from '@/src/lib/telegram';
 import { buildVolunteerTask, postToOpsroomFlow } from '@/src/lib/opsroom';
+import { sendAcknowledgementEmail } from '@/src/lib/email';
 import {
   FLEXIBILIDAD, areaLines, checkApplication, companyLine, copCOP, formatStay, languagesLine,
   type VolunteerApplication,
@@ -99,6 +100,11 @@ export const POST: APIRoute = async ({ request }) => {
   const [, opsroom] = await Promise.allSettled([
     sendTelegramMessage(telegramMessage(data, locale, guardado, llegaHoy)),
     postToOpsroomFlow('VOLUNTARIADO', buildVolunteerTask(data, { locale, id, llegaHoy })),
+    // Un acuse que no sale no invalida la postulación: el equipo igual la tiene.
+    sendAcknowledgementEmail(data.email, {
+      kind: 'voluntariado', locale, nombre: data.nombre,
+      llegada: data.llegada, salida: data.salida, noches: data.noches, llegaHoy,
+    }, id),
   ]);
   const enOpsroom = opsroom.status === 'fulfilled' && opsroom.value === true;
 

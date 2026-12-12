@@ -81,9 +81,10 @@ test('every field of every step has a translated error and every option a label 
   }
 });
 
-function harness({ d1Fails = false, limited = false, opsroomOk = true } = {}) {
+function harness({ d1Fails = false, limited = false, opsroomOk = true, ackFails = false } = {}) {
   const inserts: unknown[][] = [];
   const telegram: string[] = [];
+  const acks: { to: string; props: Record<string, unknown>; id: number | null }[] = [];
   const opsroom: { flow: string; payload: Record<string, unknown> }[] = [];
   const env = {
     DB: { prepare: () => ({ bind: (...v: unknown[]) => ({ run: async () => { if (d1Fails) throw new Error('D1 down'); inserts.push(v); return { meta: { last_row_id: 7 } }; } }) }) },
@@ -100,6 +101,11 @@ function harness({ d1Fails = false, limited = false, opsroomOk = true } = {}) {
       postToOpsroomFlow: async (flow: string, payload: Record<string, unknown>) => { opsroom.push({ flow, payload }); return opsroomOk; },
     },
     '@/src/lib/volunteer': volunteer,
+    '@/src/lib/email': {
+      sendAcknowledgementEmail: async (to: string, props: Record<string, unknown>, id: number | null) => {
+        acks.push({ to, props, id }); if (ackFails) throw new Error('Acknowledgement email unavailable');
+      },
+    },
   }) as { POST: (c: { request: Request }) => Promise<Response> };
   const send = async (body: unknown, { origin = 'https://varsana.com' as string | null, type = 'application/json' } = {}) => {
     const headers: Record<string, string> = { 'Content-Type': type };
@@ -107,7 +113,7 @@ function harness({ d1Fails = false, limited = false, opsroomOk = true } = {}) {
     const res = await api.POST({ request: new Request('https://varsana.com/api/volunteer', { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body), headers }) });
     return { status: res.status, body: await res.json() as Record<string, any> };
   };
-  return { send, inserts, telegram, opsroom };
+  return { send, inserts, telegram, opsroom, acks };
 }
 
 test('a valid application goes to D1, Telegram and the Opsroom volunteer flow', async () => {
@@ -197,14 +203,34 @@ test('invalid fields come back by name and nothing is stored or sent', async () 
   assert.equal(r.status, 400); assert.equal(r.body.code, 'invalid_fields');
   assert.equal(r.body.fields.email, 'invalid_email');
   assert.equal(r.body.fields.acuerdos, 'agreements');
-  assert.equal(h.inserts.length + h.telegram.length + h.opsroom.length, 0);
+  assert.equal(h.inserts.length + h.telegram.length + h.opsroom.length + h.acks.length, 0);
 });
 
 test('honeypot: fake success and nothing is stored or sent', async () => {
   const h = harness();
   const r = await h.send({ ...valid, website: 'http://spam' });
   assert.equal(r.body.success, true);
-  assert.equal(h.inserts.length + h.telegram.length + h.opsroom.length, 0);
+  assert.equal(h.inserts.length + h.telegram.length + h.opsroom.length + h.acks.length, 0);
+});
+
+test('the applicant gets an acknowledgement in their language with the dates, never health data', async () => {
+  const h = harness();
+  await h.send({ ...valid, locale: 'en' });
+  assert.equal(h.acks.length, 1);
+  assert.equal(h.acks[0].to, 'valeria@example.com'); assert.equal(h.acks[0].id, 7);
+  assert.deepEqual(JSON.parse(JSON.stringify(h.acks[0].props)), {
+    kind: 'voluntariado', locale: 'en', nombre: 'Valeria Prueba',
+    llegada: valid.llegada, salida: valid.salida, noches: 15, llegaHoy: false,
+  });
+  const hoy = harness();
+  await hoy.send({ ...valid, llegada: HOY, salida: '2026-12-13' });
+  assert.equal(hoy.acks[0].props.llegaHoy, true); assert.equal(hoy.acks[0].props.locale, 'es');
+});
+
+test('a failed acknowledgement does not fail the application', async () => {
+  const h = harness({ ackFails: true });
+  const r = await h.send(valid);
+  assert.equal(r.status, 200); assert.equal(h.inserts.length, 1); assert.equal(h.opsroom.length, 1);
 });
 
 test('if D1 fails the application is not lost when Opsroom received it; error only if nobody did', async () => {

@@ -71,6 +71,7 @@ function harness(config: Record<string, unknown> = {}, realSDK = false, realRend
         return realRender ? nativeRequire(id).render(tree) : state.render(tree);
       }};
       if (id === '@/src/emails/OrderConfirmationEmail') return load('src/emails/OrderConfirmationEmail.tsx');
+      if (id === '@/src/emails/AcknowledgementEmail') return load('src/emails/AcknowledgementEmail.tsx');
       if (id === 'react/jsx-runtime') return nativeRequire(id);
       throw new Error(`Unexpected import: ${id}`);
     };
@@ -277,4 +278,48 @@ test('real Resend SDK and real React Email template use abort signal, runtime ke
     }
     h.safe();
   } finally {globalThis.fetch = original;}
+});
+
+const ackFailure = 'Acknowledgement email unavailable';
+const volunteerAck = {
+  kind: 'voluntariado' as const, locale: 'es' as const, nombre: 'Valeria',
+  llegada: '2027-03-03', salida: '2027-03-18', noches: 15, llegaHoy: false,
+};
+test('acknowledgement: reply goes to contacto@, keyed to the D1 row, subject in the person\'s language', async () => {
+  const h = harness();
+  await h.email.sendAcknowledgementEmail('ana@example.invalid', {kind: 'contacto', locale: 'en', nombre: 'Ana'}, 3);
+  assert.deepEqual(JSON.parse(JSON.stringify(h.sends[0].payload)), {
+    from: dummy.RESEND_FROM_EMAIL, to: ['ana@example.invalid'], subject: 'We received your message — Varsana',
+    html: '<html>dummy-rendered-template</html>', replyTo: 'contacto@varsana.com',
+  });
+  assert.equal(h.sends[0].options.idempotencyKey, 'acuse/contacto/3');
+  await h.email.sendAcknowledgementEmail('v@example.invalid', volunteerAck, null);
+  assert.equal(h.sends[1].payload.subject, 'Recibimos tu postulación al voluntariado — Varsana');
+  assert.equal(h.sends[1].options, undefined, 'without a D1 row there is no idempotency key');
+  h.safe();
+});
+test('acknowledgement fails closed and quietly, with its own message', async () => {
+  const h = harness();
+  h.state.send = async () => ({data: null, error: {message: `${dummy.RESEND_API_KEY} rejected`}});
+  await assert.rejects(h.email.sendAcknowledgementEmail('a@example.invalid', volunteerAck, 1), {message: ackFailure});
+  assert.ok(h.logs.includes('[email] Acknowledgement failed'));
+  h.safe();
+  const sinConfig = harness({RESEND_FROM_EMAIL: ''});
+  await assert.rejects(sinConfig.email.sendAcknowledgementEmail('a@example.invalid', volunteerAck, 1), {message: ackFailure});
+  assert.equal(sinConfig.sends.length, 0);
+});
+test('real acknowledgement template: dates and urgency in each language, no promise of a place', async () => {
+  const h = harness({}, false, true);
+  const html = async (props: object) => {
+    await h.email.sendAcknowledgementEmail('a@example.invalid', props, 9);
+    return String(h.sends.at(-1)!.payload.html).replace(/<!-- -->/g, '');
+  };
+  const es = await html(volunteerAck);
+  assert.match(es, /Hola Valeria/); assert.match(es, /del 3 de marzo de 2027 al 18 de marzo de 2027 \(15 noches\)/);
+  assert.match(es, /todavía no confirma tu cupo/);
+  const en = await html({...volunteerAck, locale: 'en', llegaHoy: true});
+  assert.match(en, /Hello Valeria/); assert.match(en, /from March 3, 2027 to March 18, 2027 \(15 nights\)/);
+  assert.match(en, /arriving today, we will contact you on WhatsApp/);
+  const contacto = await html({kind: 'contacto', locale: 'es', nombre: 'Ana'});
+  assert.match(contacto, /Recibimos tu mensaje y te responderemos a este correo/);
 });

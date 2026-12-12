@@ -1,11 +1,14 @@
 /**
- * Confirmaciones transaccionales con bindings runtime y clave de idempotencia
+ * Confirmaciones y acuses transaccionales con bindings runtime y clave de idempotencia
  * estable por orden. Los fallos se propagan sin datos del proveedor/secretos.
  */
 import { env } from 'cloudflare:workers';
 import { Resend } from 'resend';
 import { render } from 'react-email';
 import OrderConfirmationEmail from '@/src/emails/OrderConfirmationEmail';
+import AcknowledgementEmail, {
+  acknowledgementCopy, type AcknowledgementEmailProps,
+} from '@/src/emails/AcknowledgementEmail';
 
 interface TicketDetail {
   label: string;
@@ -27,6 +30,9 @@ interface OrderEmailData {
 
 const EMAIL_TIMEOUT_MS = 10_000;
 const EMAIL_FAILURE = 'Order confirmation email unavailable';
+const ACK_FAILURE = 'Acknowledgement email unavailable';
+/** Las respuestas al acuse llegan al buzón contacto@ de Opsroom. */
+export const ACK_REPLY_TO = 'contacto@varsana.com';
 
 // Resend's send options do not expose AbortSignal. Its public fetchRequest
 // method is the transport hook: keep cancellation local to this client/request.
@@ -52,13 +58,25 @@ function normalizeTickets(raw: unknown): TicketDetail[] {
   });
 }
 
-export async function sendOrderConfirmationEmail(order: OrderEmailData): Promise<void> {
+interface Delivery {
+  to: string;
+  subject: string;
+  html: () => Promise<string>;
+  replyTo?: string;
+  idempotencyKey?: string;
+}
+
+/**
+ * Envía por Resend con la clave y el remitente leídos en cada llamada y un plazo
+ * de EMAIL_TIMEOUT_MS. Cualquier fallo se reduce a `failure`, sin datos del proveedor.
+ */
+async function deliver(mail: Delivery, failure: string, label: string): Promise<void> {
   // Read per call: isolates may survive a binding/secret rotation.
   const apiKey = env.RESEND_API_KEY;
   const from = env.RESEND_FROM_EMAIL;
   if (typeof apiKey !== 'string' || !apiKey.trim() || typeof from !== 'string' || !from.trim()) {
     console.error('[email] Configuration unavailable');
-    throw new Error(EMAIL_FAILURE);
+    throw new Error(failure);
   }
 
   const controller = new AbortController();
@@ -67,48 +85,74 @@ export async function sendOrderConfirmationEmail(order: OrderEmailData): Promise
     const deadline = new Promise<never>((_, reject) => {
       timeout = setTimeout(() => {
         controller.abort();
-        reject(new Error(EMAIL_FAILURE));
+        reject(new Error(failure));
       }, EMAIL_TIMEOUT_MS);
     });
     await Promise.race([
       deadline,
       (async () => {
         const resend = new RequestBoundResend(apiKey, controller.signal);
-        let tickets = normalizeTickets(order.ticket_details);
-        if (tickets.length === 0) {
-          tickets = [{ label: 'Reserva', amount: order.amount, quantity: 1 }];
-        }
-        const prefix = order.content_type === 'event'
-          ? 'Confirmación de tu reserva'
-          : 'Confirmación de tu pasadía';
-        const html = await render(OrderConfirmationEmail({
-          customerName: order.customer_name,
-          contentTitle: order.content_title,
-          contentType: order.content_type,
-          eventDate: order.event_date,
-          tickets,
-          totalAmount: order.amount,
-          currency: order.currency,
-          orderId: order.bold_order_id,
-        }));
+        const html = await mail.html();
         // A slow renderer must not initiate delivery after our deadline.
-        if (controller.signal.aborted) throw new Error(EMAIL_FAILURE);
+        if (controller.signal.aborted) throw new Error(failure);
         const { data, error } = await resend.emails.send({
           from,
-          to: [order.customer_email],
-          subject: `${prefix}: ${order.content_title}`,
+          to: [mail.to],
+          subject: mail.subject,
           html,
-        }, { idempotencyKey: `order-confirmation/${order.bold_order_id}` });
-        if (error || !data?.id) throw new Error(EMAIL_FAILURE);
+          ...(mail.replyTo ? { replyTo: mail.replyTo } : {}),
+        }, mail.idempotencyKey ? { idempotencyKey: mail.idempotencyKey } : undefined);
+        if (error || !data?.id) throw new Error(failure);
       })(),
     ]);
-    console.log('[email] Confirmation sent');
+    console.log(`[email] ${label} sent`);
   } catch {
     // Provider errors may contain credentials or customer data. Never forward
     // their body/message/cause to logs, callers, or the Telegram error alert.
-    console.error('[email] Confirmation failed');
-    throw new Error(EMAIL_FAILURE);
+    console.error(`[email] ${label} failed`);
+    throw new Error(failure);
   } finally {
     clearTimeout(timeout);
   }
+}
+
+export async function sendOrderConfirmationEmail(order: OrderEmailData): Promise<void> {
+  let tickets = normalizeTickets(order.ticket_details);
+  if (tickets.length === 0) {
+    tickets = [{ label: 'Reserva', amount: order.amount, quantity: 1 }];
+  }
+  const prefix = order.content_type === 'event'
+    ? 'Confirmación de tu reserva'
+    : 'Confirmación de tu pasadía';
+  await deliver({
+    to: order.customer_email,
+    subject: `${prefix}: ${order.content_title}`,
+    html: () => render(OrderConfirmationEmail({
+      customerName: order.customer_name,
+      contentTitle: order.content_title,
+      contentType: order.content_type,
+      eventDate: order.event_date,
+      tickets,
+      totalAmount: order.amount,
+      currency: order.currency,
+      orderId: order.bold_order_id,
+    })),
+    idempotencyKey: `order-confirmation/${order.bold_order_id}`,
+  }, EMAIL_FAILURE, 'Confirmation');
+}
+
+/**
+ * Acuse inmediato a quien escribió por /contacto o se postuló al voluntariado.
+ * `id` es la fila de D1: si existe, un reintento no manda el acuse dos veces.
+ */
+export async function sendAcknowledgementEmail(
+  to: string, props: AcknowledgementEmailProps, id: number | null,
+): Promise<void> {
+  await deliver({
+    to,
+    subject: acknowledgementCopy(props).subject,
+    html: () => render(AcknowledgementEmail(props)),
+    replyTo: ACK_REPLY_TO,
+    idempotencyKey: id ? `acuse/${props.kind}/${id}` : undefined,
+  }, ACK_FAILURE, 'Acknowledgement');
 }

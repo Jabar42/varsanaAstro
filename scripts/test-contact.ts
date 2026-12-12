@@ -14,12 +14,13 @@ function load(path: string, deps: Record<string, unknown>) {
   return exports;
 }
 
-function harness({ d1Fails = false, limited = false, opsroomOk = true } = {}) {
+function harness({ d1Fails = false, limited = false, opsroomOk = true, ackFails = false } = {}) {
   const inserts: unknown[][] = [];
+  const acks: { to: string; props: Record<string, unknown>; id: number | null }[] = [];
   const telegram: string[] = [];
   const opsroom: Record<string, unknown>[] = [];
   const env = {
-    DB: { prepare: () => ({ bind: (...v: unknown[]) => ({ run: async () => { if (d1Fails) throw new Error('D1 down'); inserts.push(v); return {}; } }) }) },
+    DB: { prepare: () => ({ bind: (...v: unknown[]) => ({ run: async () => { if (d1Fails) throw new Error('D1 down'); inserts.push(v); return { meta: { last_row_id: 3 } }; } }) }) },
     CONTACT_LIMITER: { limit: async () => ({ success: !limited }) },
   };
   const guard = load('../src/lib/form-guard.ts', { 'cloudflare:workers': { env } });
@@ -31,6 +32,11 @@ function harness({ d1Fails = false, limited = false, opsroomOk = true } = {}) {
       buildContactTask: (c: Record<string, unknown>) => ({ tipo: 'contacto', ...c }),
       postToOpsroomFlow: async (_f: string, p: Record<string, unknown>) => { opsroom.push(p); return opsroomOk; },
     },
+    '@/src/lib/email': {
+      sendAcknowledgementEmail: async (to: string, props: Record<string, unknown>, id: number | null) => {
+        acks.push({ to, props, id }); if (ackFails) throw new Error('Acknowledgement email unavailable');
+      },
+    },
   }) as { POST: (c: { request: Request }) => Promise<Response> };
   const send = async (body: Record<string, string>, origin: string | null = 'https://varsana.com') => {
     const fd = new FormData();
@@ -38,7 +44,7 @@ function harness({ d1Fails = false, limited = false, opsroomOk = true } = {}) {
     const res = await api.POST({ request: new Request('https://varsana.com/api/contact', { method: 'POST', body: fd, headers: origin ? { Origin: origin } : {} }) });
     return { status: res.status, body: await res.json() as Record<string, any> };
   };
-  return { send, inserts, telegram, opsroom };
+  return { send, inserts, telegram, opsroom, acks };
 }
 
 const valid = { nombre: 'Ana', email: 'ana@example.com', mensaje: 'Hola, ¿hay cupo el sábado?', locale: 'en', pagina: '/en/contacto' };
@@ -64,14 +70,29 @@ test('validation answers with codes the page translates; message is required', a
   assert.equal((await h.send({ ...valid, mensaje: '  ' })).body.code, 'missing_fields');
   assert.equal((await h.send({ ...valid, email: 'no-es-correo' })).body.code, 'invalid_email');
   assert.equal((await h.send({ ...valid, mensaje: 'x'.repeat(2001) })).body.code, 'too_long');
-  assert.equal(h.inserts.length + h.telegram.length + h.opsroom.length, 0);
+  assert.equal(h.inserts.length + h.telegram.length + h.opsroom.length + h.acks.length, 0);
 });
 
 test('honeypot: fake success and nothing is stored or sent', async () => {
   const h = harness();
   const r = await h.send({ ...valid, website: 'http://spam' });
   assert.equal(r.body.success, true);
-  assert.equal(h.inserts.length + h.telegram.length + h.opsroom.length, 0);
+  assert.equal(h.inserts.length + h.telegram.length + h.opsroom.length + h.acks.length, 0);
+});
+
+test('the person gets an acknowledgement in their language, keyed to the D1 row, without their message', async () => {
+  const h = harness();
+  await h.send(valid);
+  assert.deepEqual(JSON.parse(JSON.stringify(h.acks)), [{ to: 'ana@example.com', props: { kind: 'contacto', locale: 'en', nombre: 'Ana' }, id: 3 }]);
+  const sinD1 = harness({ d1Fails: true });
+  await sinD1.send({ ...valid, locale: 'es' });
+  assert.equal(sinD1.acks[0].id, null); assert.equal(sinD1.acks[0].props.locale, 'es');
+});
+
+test('a failed acknowledgement does not fail the message', async () => {
+  const h = harness({ ackFails: true });
+  const r = await h.send(valid);
+  assert.equal(r.status, 200); assert.equal(h.inserts.length, 1); assert.equal(h.opsroom.length, 1);
 });
 
 test('if D1 fails the message is not lost when Opsroom received it; error only if nobody did', async () => {
