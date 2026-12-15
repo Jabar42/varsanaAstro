@@ -10,8 +10,8 @@ Jaime autorizó redactar y publicar las políticas para revisión posterior de u
 - Privacidad: `/politica-de-privacidad`.
 - Términos: `/terminos-y-condiciones`.
 - Visita: `/normas-de-visita`.
-- Modelos separados de autorizaciones: `/autorizaciones` (leerlos no recoge consentimiento).
-- Contenido completo ES/EN, versión fechada y aviso visible de revisión jurídica. Sin indexación mientras se revisan; enlazados desde footer e índice HTML.
+- Información al visitante sobre autorizaciones: `/autorizaciones` (leerla no recoge consentimiento).
+- Contenido completo ES/EN y versión fechada. Los avisos de revisión y checklists del abogado son material privado, nunca contenido público. Sin indexación mientras se revisan; enlazados desde footer e índice HTML.
 - Enlaces contextuales antes de compra y en contacto/voluntariado/hospedaje; no fingir aceptación o captura de consentimientos no implementadas.
 - Eliminar contradicciones de cancelaciones publicadas. No cambiar mascotas/horarios vigentes para imitar el WordPress antiguo.
 

@@ -33,7 +33,7 @@ for (const slug of expected) {
     for (const doc of [es, en]) {
       assert.ok(doc.summary.length >= 40);
       assert.ok(doc.sections.length >= 5);
-      assert.ok(doc.reviewPoints.length > 0);
+      assert.ok(!Object.hasOwn(doc, 'reviewPoints'), 'el módulo público no contiene notas internas');
       assert.equal(new Set(doc.sections.map((s) => s.id)).size, doc.sections.length);
       for (const section of doc.sections) {
         assert.match(section.id, /^[a-z0-9-]+$/);
@@ -66,14 +66,14 @@ test('privacidad: hechos técnicos y datos sensibles reconocidos, sin NIT invent
   for (const name of ['Cloudflare', 'Bold', 'Resend', 'Opsroom', 'Umami', 'varsana_locale']) assert.ok(text.includes(name), name);
   assert.match(text, /salud/i);
   assert.match(text, /sensible/i);
-  assert.match(text, /razón social|identidad jurídica|identificación jurídica/i);
-  assert.match(text, /validación|verificación|comprobar|pendiente/i);
+  assert.match(text, /contacto@varsana.com/);
+  assert.doesNotMatch(text, /860047755|IGLESIA VAISNAVA|SPICK/, 'no inventar identidad jurídica a partir del histórico');
   assert.match(text, /suprimir|supresión/i);
 });
 
-test('autorizaciones: modelos, no consentimiento por navegar o pagar', () => {
+test('autorizaciones: información al visitante, sin fingir consentimiento por navegar o pagar', () => {
   const text = textOf('autorizaciones');
-  assert.match(text, /modelo/i);
+  assert.match(text, /informativa|aquí se explican/i);
   assert.match(text, /publicidad|comunicaciones comerciales/i);
   assert.match(text, /imagen/i);
   assert.match(text, /salud/i);
@@ -82,16 +82,25 @@ test('autorizaciones: modelos, no consentimiento por navegar o pagar', () => {
   assert.match(text, /opcional|voluntari/i);
 });
 
-test('renderer seguro: sin HTML crudo, revisión visible, noindex y enlaces localizados', () => {
+test('renderer seguro: sin HTML crudo ni notas internas, noindex y enlaces localizados', () => {
   const template = read('src/components/LegalDocument.astro');
-  assert.match(template, /Versión inicial en revisión jurídica/);
+  assert.doesNotMatch(template, /revisión jurídica|legal review|reviewPoints|pendientes-revision|data-legal-review/);
   assert.match(template, /noindex/);
   assert.doesNotMatch(template, /set:html/);
   assert.match(template, /localizePath/);
   assert.match(template, /LEGAL_VERSION/);
-  assert.match(template, /reviewPoints/);
+  assert.doesNotMatch(read('src/components/LegalNotice.astro'), /revisión jurídica|legal review|consent models|Modelos de autorizaciones/);
   // Son documentos provisionales: no ofrecerlos a buscadores mientras se revisan.
   for (const slug of expected) assert.ok(!read('src/pages/sitemap.xml.ts').includes(`'/${slug}'`));
+});
+
+test('las diez páginas públicas no contienen instrucciones editoriales ni checklists del abogado', () => {
+  for (const locale of ['es', 'en'] as const) {
+    for (const doc of legalDocuments[locale]) {
+      const publicText = [doc.title, doc.summary, textOf(doc.slug, locale)].join('\n');
+      assert.doesNotMatch(publicText, /revisión jurídica|legal review|puntos para revisión|points for legal|Texto propuesto|Proposed text|verificación documental|documentary verification|requieren validación|requires validation|propuestas para revisión|proposals for review/i, `${locale}/${doc.slug}`);
+    }
+  }
 });
 
 test('navegación: footer e índice HTML enlazan todos los documentos; avisos antes de formularios', () => {
