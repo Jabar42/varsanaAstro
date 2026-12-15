@@ -229,6 +229,8 @@ export function buildVolunteerTask(a: VolunteerApplication, meta: { locale: stri
     correo: a.email.slice(0, 160),
     telefono: a.telefono.slice(0, 40),
     pais: a.pais.slice(0, 80),
+    // la plantilla «Formulario del sitio» de Opsroom crea la tarea si es urgente, aunque el acuse haya salido
+    ...(meta.llegaHoy ? { urgente: 'llega hoy' } : {}),
     ...etapaPorAcuse(meta.acuse),
   };
 }
