@@ -17,7 +17,7 @@ import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
 import { errorJSON, isAllowedOrigin, todayInBogota, withinRateLimit } from '@/src/lib/form-guard';
 import { escapeHTML, sendTelegramMessage } from '@/src/lib/telegram';
-import { buildVolunteerTask, postToOpsroomFlow } from '@/src/lib/opsroom';
+import { acuseDe, buildVolunteerTask, postToOpsroomFlow } from '@/src/lib/opsroom';
 import { sendAcknowledgementEmail } from '@/src/lib/email';
 import {
   FLEXIBILIDAD, areaLines, checkApplication, companyLine, copCOP, formatStay, languagesLine,
@@ -99,12 +99,12 @@ export const POST: APIRoute = async ({ request }) => {
 
   const [, opsroom] = await Promise.allSettled([
     sendTelegramMessage(telegramMessage(data, locale, guardado, llegaHoy)),
-    postToOpsroomFlow('VOLUNTARIADO', buildVolunteerTask(data, { locale, id, llegaHoy })),
+    // El acuse sale antes del aviso a Opsroom para que la nota del lead diga si salió.
     // Un acuse que no sale no invalida la postulación: el equipo igual la tiene.
-    sendAcknowledgementEmail(data.email, {
+    acuseDe(sendAcknowledgementEmail(data.email, {
       kind: 'voluntariado', locale, nombre: data.nombre,
       llegada: data.llegada, salida: data.salida, noches: data.noches, llegaHoy,
-    }, id),
+    }, id)).then((acuse) => postToOpsroomFlow('VOLUNTARIADO', buildVolunteerTask(data, { locale, id, llegaHoy, acuse }))),
   ]);
   const enOpsroom = opsroom.status === 'fulfilled' && opsroom.value === true;
 

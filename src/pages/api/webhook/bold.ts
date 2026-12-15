@@ -4,7 +4,7 @@ import { getDB } from '@/src/lib/d1';
 import { getEntry } from 'astro:content';
 import { sendOrderConfirmationEmail } from '@/src/lib/email';
 import { sendTelegramMessage, buildSaleMessage, buildEmailErrorMessage, buildPaymentReviewMessage } from '@/src/lib/telegram';
-import { postToOpsroomFlow, buildSaleTask, buildReviewTask } from '@/src/lib/opsroom';
+import { postToOpsroomFlow, buildSaleTask, buildReviewTask, type Acuse } from '@/src/lib/opsroom';
 import {
   boldJSON, getBoldWebhookSecret, isBoldSale, isNonEmptyString, isRecord, verifyBoldSignature,
 } from '@/src/lib/bold';
@@ -57,8 +57,9 @@ async function notifyApproval(orderId: string, order: OrderRow): Promise<void> {
     // A Telegram outage must not suppress the customer confirmation.
     console.error('[bold-webhook] Sale notification failed');
   }
+  let confirmacion: Acuse = { enviado: false };
   try {
-    await sendOrderConfirmationEmail(orderData);
+    confirmacion = { enviado: true, asunto: await sendOrderConfirmationEmail(orderData) };
   } catch {
     console.error('[bold-webhook] Confirmation email failed');
     try {
@@ -70,7 +71,7 @@ async function notifyApproval(orderId: string, order: OrderRow): Promise<void> {
   // Opsroom Varsana: tarea «Venta Bold» y comprador en el CRM. Nunca lanza.
   await postToOpsroomFlow('VENTAS', buildSaleTask({
     ...orderData, customer_phone: order.customer_phone, quantity: order.quantity,
-  }));
+  }, confirmacion));
 }
 
 /**

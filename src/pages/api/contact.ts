@@ -16,7 +16,7 @@ import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
 import { EMAIL_RE, LIMITS, errorJSON, isAllowedOrigin, withinRateLimit } from '@/src/lib/form-guard';
 import { escapeHTML, sendTelegramMessage } from '@/src/lib/telegram';
-import { buildContactTask, postToOpsroomFlow } from '@/src/lib/opsroom';
+import { acuseDe, buildContactTask, postToOpsroomFlow } from '@/src/lib/opsroom';
 import { sendAcknowledgementEmail } from '@/src/lib/email';
 
 export const prerender = false;
@@ -81,9 +81,10 @@ export const POST: APIRoute = async ({ request }) => {
 
   const [, opsroom] = await Promise.allSettled([
     sendTelegramMessage(aviso),
-    postToOpsroomFlow('CONTACTOS', buildContactTask({ nombre, email, mensaje, locale, pagina })),
+    // El acuse sale antes del aviso a Opsroom para que la nota del lead diga si salió.
     // Un acuse que no sale no invalida el mensaje: el equipo igual lo tiene.
-    sendAcknowledgementEmail(email, { kind: 'contacto', locale, nombre }, id),
+    acuseDe(sendAcknowledgementEmail(email, { kind: 'contacto', locale, nombre }, id)).then((acuse) =>
+      postToOpsroomFlow('CONTACTOS', buildContactTask({ nombre, email, mensaje, locale, pagina, acuse }))),
   ]);
   const enOpsroom = opsroom.status === 'fulfilled' && opsroom.value === true;
 

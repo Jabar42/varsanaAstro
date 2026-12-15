@@ -24,17 +24,20 @@ function harness({ d1Fails = false, limited = false, opsroomOk = true, ackFails 
     CONTACT_LIMITER: { limit: async () => ({ success: !limited }) },
   };
   const guard = load('../src/lib/form-guard.ts', { 'cloudflare:workers': { env } });
+  const opsroomLib = load('../src/lib/opsroom.ts', { 'cloudflare:workers': { env }, '@/src/lib/volunteer': {} });
   const api = load('../src/pages/api/contact.ts', {
     'cloudflare:workers': { env },
     '@/src/lib/form-guard': guard,
     '@/src/lib/telegram': { escapeHTML: (s: string) => s.replace(/</g, '&lt;'), sendTelegramMessage: async (t: string) => { telegram.push(t); } },
     '@/src/lib/opsroom': {
+      acuseDe: opsroomLib.acuseDe,
       buildContactTask: (c: Record<string, unknown>) => ({ tipo: 'contacto', ...c }),
-      postToOpsroomFlow: async (_f: string, p: Record<string, unknown>) => { opsroom.push(p); return opsroomOk; },
+      postToOpsroomFlow: async (_f: string, p: Record<string, unknown>) => { opsroom.push({ ...p, acusesAntes: acks.length }); return opsroomOk; },
     },
     '@/src/lib/email': {
       sendAcknowledgementEmail: async (to: string, props: Record<string, unknown>, id: number | null) => {
         acks.push({ to, props, id }); if (ackFails) throw new Error('Acknowledgement email unavailable');
+        return 'Recibimos tu mensaje — Varsana';
       },
     },
   }) as { POST: (c: { request: Request }) => Promise<Response> };
@@ -93,6 +96,14 @@ test('a failed acknowledgement does not fail the message', async () => {
   const h = harness({ ackFails: true });
   const r = await h.send(valid);
   assert.equal(r.status, 200); assert.equal(h.inserts.length, 1); assert.equal(h.opsroom.length, 1);
+  assert.deepEqual(JSON.parse(JSON.stringify(h.opsroom[0].acuse)), { enviado: false });
+});
+
+test('Opsroom hears about the message after the acknowledgement, and learns whether it went out', async () => {
+  const h = harness();
+  await h.send(valid);
+  assert.equal(h.opsroom[0].acusesAntes, 1);
+  assert.deepEqual(JSON.parse(JSON.stringify(h.opsroom[0].acuse)), { enviado: true, asunto: 'Recibimos tu mensaje — Varsana' });
 });
 
 test('if D1 fails the message is not lost when Opsroom received it; error only if nobody did', async () => {

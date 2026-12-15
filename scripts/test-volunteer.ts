@@ -85,7 +85,7 @@ function harness({ d1Fails = false, limited = false, opsroomOk = true, ackFails 
   const inserts: unknown[][] = [];
   const telegram: string[] = [];
   const acks: { to: string; props: Record<string, unknown>; id: number | null }[] = [];
-  const opsroom: { flow: string; payload: Record<string, unknown> }[] = [];
+  const opsroom: { flow: string; payload: Record<string, unknown>; acusesAntes: number }[] = [];
   const env = {
     DB: { prepare: () => ({ bind: (...v: unknown[]) => ({ run: async () => { if (d1Fails) throw new Error('D1 down'); inserts.push(v); return { meta: { last_row_id: 7 } }; } }) }) },
     VOLUNTEER_LIMITER: { limit: async () => ({ success: !limited }) },
@@ -97,13 +97,15 @@ function harness({ d1Fails = false, limited = false, opsroomOk = true, ackFails 
     '@/src/lib/form-guard': { ...guard, todayInBogota: () => HOY },
     '@/src/lib/telegram': { escapeHTML: (s: string) => s.replace(/</g, '&lt;'), sendTelegramMessage: async (t: string) => { telegram.push(t); } },
     '@/src/lib/opsroom': {
+      acuseDe: opsroomLib.acuseDe,
       buildVolunteerTask: opsroomLib.buildVolunteerTask,
-      postToOpsroomFlow: async (flow: string, payload: Record<string, unknown>) => { opsroom.push({ flow, payload }); return opsroomOk; },
+      postToOpsroomFlow: async (flow: string, payload: Record<string, unknown>) => { opsroom.push({ flow, payload, acusesAntes: acks.length }); return opsroomOk; },
     },
     '@/src/lib/volunteer': volunteer,
     '@/src/lib/email': {
       sendAcknowledgementEmail: async (to: string, props: Record<string, unknown>, id: number | null) => {
         acks.push({ to, props, id }); if (ackFails) throw new Error('Acknowledgement email unavailable');
+        return 'Recibimos tu postulación al voluntariado — Varsana';
       },
     },
   }) as { POST: (c: { request: Request }) => Promise<Response> };
@@ -231,6 +233,16 @@ test('a failed acknowledgement does not fail the application', async () => {
   const h = harness({ ackFails: true });
   const r = await h.send(valid);
   assert.equal(r.status, 200); assert.equal(h.inserts.length, 1); assert.equal(h.opsroom.length, 1);
+  assert.match(String(h.opsroom[0].payload.nota), /No se pudo enviar el acuse automático: la persona no sabe que recibimos su postulación\.$/);
+  assert.match(String(h.opsroom[0].payload.tarea), /No le llegó el acuse automático: escríbele tú\./);
+});
+
+test('the lead note says the acknowledgement went out, because it is sent before Opsroom hears', async () => {
+  const h = harness();
+  await h.send(valid);
+  assert.equal(h.opsroom[0].acusesAntes, 1);
+  assert.match(String(h.opsroom[0].payload.nota), /Acuse automático enviado desde el sitio: «Recibimos tu postulación al voluntariado — Varsana»\. Es automático, no una respuesta del equipo\.$/);
+  assert.doesNotMatch(String(h.opsroom[0].payload.tarea), /acuse/);
 });
 
 test('if D1 fails the application is not lost when Opsroom received it; error only if nobody did', async () => {
