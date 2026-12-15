@@ -1,0 +1,40 @@
+{
+  "event_slug": "volver-a-la-raiz-circulos-de-sanacion",
+  "source": "Texto e imagen aportados por Jaime en Telegram; capacidad confirmada explícitamente en 40 personas.",
+  "date": "2026-12-20",
+  "schedule_local": "08:30–16:00 America/Bogota",
+  "stock_max": 40,
+  "prices_cop": {
+    "individual_total": 180000,
+    "couple_total": 350000,
+    "couple_per_person": 175000,
+    "couple_min_quantity": 2
+  },
+  "image": {
+    "source_sha256": "d9f52f35f24a346e1b5fe9a8927ed56f1c4ff05f879f9fe19712b4876ee5fe10",
+    "published_path": "/images/eventos/volver-a-la-raiz-20261220.webp",
+    "published_sha256": "ffe20685a18b74e41713aba070c48694e8fa954f543e385e4cc7a6ae29d8b052",
+    "dimensions": [1280, 720],
+    "bytes": 107202,
+    "transformation": "WebP calidad 85; proporción original, sin ampliación, sin generación ni alteración del contenido."
+  },
+  "editorial_changes": [
+    "Texto ordenado y depurado sin inventar actividades, facilitadores ni condiciones.",
+    "Se conserva el nombre del encuentro inspirado en el solsticio, sin afirmar que el solsticio astronómico ocurre el 20 de diciembre.",
+    "Se eliminan llave de transferencia, teléfono repetido, solicitud manual de datos personales e instrucciones de enviar comprobantes.",
+    "Reservas mediante el flujo existente del sitio.",
+    "Contenido completo en español e inglés."
+  ],
+  "local_verification": {
+    "tests_passed": 371,
+    "tests_failed": 0,
+    "lint_errors": 0,
+    "lint_warnings": 0,
+    "lint_existing_hints": 53,
+    "design_lint": "pass",
+    "build": "pass",
+    "browser": ["ES 1440x1000", "ES 390x844", "EN 390x844"],
+    "browser_assertions": ["Imagen cargada", "Sin desbordamiento horizontal", "Fecha y horario", "40 personas", "Total de 350000 COP al seleccionar dos personas"],
+    "payment_created": false
+  }
+}
