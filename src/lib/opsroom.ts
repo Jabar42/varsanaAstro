@@ -66,6 +66,11 @@ const lineasAcuse = (a: Acuse | undefined, que: string) => !a ? [] : a.enviado
   ? ['', `Acuse automático enviado desde el sitio: «${a.asunto}». Es automático, no una respuesta del equipo.`]
   : ['', `No se pudo enviar el acuse automático: la persona no sabe que recibimos su ${que}.`];
 const tareaSinAcuse = (a: Acuse | undefined) => a && !a.enviado ? ' No le llegó el acuse automático: escríbele tú.' : '';
+/**
+ * El acuse cuenta como primer contacto (decisión del 15 dic): el flujo crea el lead en CONTACTADO si salió y en
+ * NUEVO si no, para que el aviso de «sin primer contacto» salte solo cuando nadie le ha escrito. Sin acuse no se manda.
+ */
+const etapaPorAcuse = (a: Acuse | undefined) => a ? { etapa: a.enviado ? 'CONTACTADO' : 'NUEVO' } : {};
 
 export interface SaleForOpsroom {
   bold_order_id: string;
@@ -156,6 +161,7 @@ export function buildContactTask(c: { nombre: string; email: string; mensaje: st
     nombre: c.nombre.slice(0, 120),
     correo: c.email.slice(0, 160),
     telefono: '',
+    ...etapaPorAcuse(c.acuse),
   };
 }
 
@@ -223,5 +229,6 @@ export function buildVolunteerTask(a: VolunteerApplication, meta: { locale: stri
     correo: a.email.slice(0, 160),
     telefono: a.telefono.slice(0, 40),
     pais: a.pais.slice(0, 80),
+    ...etapaPorAcuse(meta.acuse),
   };
 }

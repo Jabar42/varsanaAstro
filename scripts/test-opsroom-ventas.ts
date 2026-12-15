@@ -50,6 +50,13 @@ test('el mensaje de contacto anota el acuse en la nota del lead', () => {
   assert.match(mal.tarea, /escríbele tú\.$/);
 });
 
+test('el acuse cuenta como primer contacto: CONTACTADO si salió, NUEVO si no, nada si no hubo acuse', () => {
+  const c = { nombre: 'Ana', email: 'ana@example.invalid', mensaje: 'Hola', locale: 'es' };
+  assert.equal(mod.buildContactTask({ ...c, acuse: { enviado: true, asunto: 'x' } }).etapa, 'CONTACTADO');
+  assert.equal(mod.buildContactTask({ ...c, acuse: { enviado: false } }).etapa, 'NUEVO');
+  assert.equal('etapa' in mod.buildContactTask(c), false);
+});
+
 test('acuseDe nunca lanza: reduce el envío a enviado o no', async () => {
   assert.deepEqual(JSON.parse(JSON.stringify(await mod.acuseDe(Promise.resolve('Asunto')))), { enviado: true, asunto: 'Asunto' });
   assert.deepEqual(JSON.parse(JSON.stringify(await mod.acuseDe(Promise.reject(new Error('Resend caído'))))), { enviado: false });
