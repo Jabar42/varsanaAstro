@@ -51,6 +51,22 @@ export async function postToOpsroomFlow(
 
 const cop = (n: number) => '$' + n.toLocaleString('es-CO') + ' COP';
 
+/**
+ * Qué pasó con el correo automático a la persona (acuse o confirmación). El sitio lo manda
+ * por Resend, fuera del Correo de Opsroom: si no va en la nota del lead, el CRM no lo sabe.
+ */
+export type Acuse = { enviado: true; asunto: string } | { enviado: false };
+
+/** Espera el envío y lo reduce a un Acuse. Nunca lanza. */
+export function acuseDe(envio: Promise<string>): Promise<Acuse> {
+  return envio.then((asunto): Acuse => ({ enviado: true, asunto }), (): Acuse => ({ enviado: false }));
+}
+
+const lineasAcuse = (a: Acuse | undefined, que: string) => !a ? [] : a.enviado
+  ? ['', `Acuse automático enviado desde el sitio: «${a.asunto}». Es automático, no una respuesta del equipo.`]
+  : ['', `No se pudo enviar el acuse automático: la persona no sabe que recibimos su ${que}.`];
+const tareaSinAcuse = (a: Acuse | undefined) => a && !a.enviado ? ' No le llegó el acuse automático: escríbele tú.' : '';
+
 export interface SaleForOpsroom {
   bold_order_id: string;
   customer_name: string;
@@ -65,7 +81,7 @@ export interface SaleForOpsroom {
 }
 
 /** Venta aprobada: tarea para preparar la reserva y datos del comprador para el CRM. */
-export function buildSaleTask(o: SaleForOpsroom) {
+export function buildSaleTask(o: SaleForOpsroom, confirmacion?: Acuse) {
   const tipo = o.content_type === 'event' ? 'Evento' : 'Pasadía';
   const tickets = Array.isArray(o.ticket_details) ? o.ticket_details as { label?: string; quantity?: number; amount?: number }[] : [];
   const lines = [
@@ -82,7 +98,9 @@ export function buildSaleTask(o: SaleForOpsroom) {
     o.customer_phone ? `Teléfono: ${o.customer_phone}` : '',
     '',
     `Orden: ${o.bold_order_id}`,
-    'El cliente ya recibió el correo de confirmación (si falló, hay aviso en Telegram).',
+    !confirmacion ? 'El cliente ya recibió el correo de confirmación (si falló, hay aviso en Telegram).'
+      : confirmacion.enviado ? `Confirmación enviada desde el sitio: «${confirmacion.asunto}».`
+        : 'No se pudo enviar el correo de confirmación (hay aviso en Telegram): el cliente no la tiene.',
   ];
   const cuerpo = lines.filter((l, i) => l !== '' || lines[i - 1] !== '').join('\n').slice(0, 8000);
   return {
@@ -90,7 +108,7 @@ export function buildSaleTask(o: SaleForOpsroom) {
     titulo: `Venta Bold · ${o.content_title} · ${o.event_date} · ${o.quantity} cupo${o.quantity === 1 ? '' : 's'}`.slice(0, 300),
     cuerpo,
     nota: cuerpo,
-    tarea: `Preparar la reserva de ${o.customer_name}. Lo que compró (fecha, cupos, total y orden de Bold) está en su ficha del CRM.`.slice(0, 8000),
+    tarea: `Preparar la reserva de ${o.customer_name}. Lo que compró (fecha, cupos, total y orden de Bold) está en su ficha del CRM.${confirmacion && !confirmacion.enviado ? ' No le llegó la confirmación: escríbele tú.' : ''}`.slice(0, 8000),
     nombre: o.customer_name.slice(0, 120),
     correo: o.customer_email.slice(0, 160),
     telefono: (o.customer_phone ?? '').slice(0, 40),
@@ -116,7 +134,7 @@ export function buildReviewTask(boldOrderId: string, motivo: string, detalle: Re
 }
 
 /** Mensaje del formulario de contacto: tarea para responder y lead NUEVO (WEB) si el correo no existe. */
-export function buildContactTask(c: { nombre: string; email: string; mensaje: string; locale: string; pagina?: string }) {
+export function buildContactTask(c: { nombre: string; email: string; mensaje: string; locale: string; pagina?: string; acuse?: Acuse }) {
   const cuerpo = [
     `Mensaje del formulario de contacto del sitio (${c.locale === 'en' ? 'página en inglés' : 'página en español'}).`,
     '',
@@ -127,13 +145,14 @@ export function buildContactTask(c: { nombre: string; email: string; mensaje: st
     c.mensaje,
     '',
     `Responder a ${c.email}${c.locale === 'en' ? ' (en inglés)' : ''}.`,
+    ...lineasAcuse(c.acuse, 'mensaje'),
   ].filter((l, i, a) => l !== '' || a[i - 1] !== '').join('\n').slice(0, 8000);
   return {
     tipo: 'contacto',
     titulo: `Contacto web · ${c.nombre}`.slice(0, 300),
     cuerpo,
     nota: cuerpo,
-    tarea: `Responder a ${c.nombre} en ${c.email}${c.locale === 'en' ? ' (en inglés)' : ''}. Su mensaje está en su ficha del CRM.`.slice(0, 8000),
+    tarea: `Responder a ${c.nombre} en ${c.email}${c.locale === 'en' ? ' (en inglés)' : ''}. Su mensaje está en su ficha del CRM.${tareaSinAcuse(c.acuse)}`.slice(0, 8000),
     nombre: c.nombre.slice(0, 120),
     correo: c.email.slice(0, 160),
     telefono: '',
@@ -145,7 +164,7 @@ export function buildContactTask(c: { nombre: string; email: string; mensaje: st
  * existe, lead NUEVO (WEB) con cargo «Postulante a voluntariado» y el país como ciudad
  * (flujo «Voluntariado del sitio»).
  */
-export function buildVolunteerTask(a: VolunteerApplication, meta: { locale: string; id?: number | null; llegaHoy?: boolean }) {
+export function buildVolunteerTask(a: VolunteerApplication, meta: { locale: string; id?: number | null; llegaHoy?: boolean; acuse?: Acuse }) {
   const bloque = (titulo: string, lineas: string[]) => {
     const l = lineas.filter(Boolean);
     return l.length ? ['', `## ${titulo}`, ...l] : [];
@@ -182,6 +201,7 @@ export function buildVolunteerTask(a: VolunteerApplication, meta: { locale: stri
     ]),
     '',
     meta.id ? `Postulación #${meta.id} en D1 (volunteer_applications).` : 'No quedó en D1: esta tarea es la copia de la postulación.',
+    ...lineasAcuse(meta.acuse, 'postulación'),
   ].join('\n').slice(0, 8000);
   const cuerpo = partes(bloque('Salud y alimentación (confidencial)', [a.salud || 'Nada que informar.']));
   // La nota va al lead, que ve más gente que la tarea: la salud se queda solo en la tarea.
@@ -190,7 +210,7 @@ export function buildVolunteerTask(a: VolunteerApplication, meta: { locale: stri
   // alimentación, que no deben quedar en el lead.
   const tarea = [
     ...(meta.llegaHoy ? ['URGENTE: la persona quiere llegar HOY. Responder cuanto antes por WhatsApp.', ''] : []),
-    `Revisar la postulación de ${a.nombre} y responderle por WhatsApp (${a.telefono}) o correo (${a.email})${meta.locale === 'en' ? ', en inglés' : ''}. La postulación completa está en su ficha del CRM.`,
+    `Revisar la postulación de ${a.nombre} y responderle por WhatsApp (${a.telefono}) o correo (${a.email})${meta.locale === 'en' ? ', en inglés' : ''}. La postulación completa está en su ficha del CRM.${tareaSinAcuse(meta.acuse)}`,
     ...(a.salud ? ['', '## Salud y alimentación (confidencial)', a.salud] : []),
   ].join('\n').slice(0, 8000);
   return {

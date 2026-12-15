@@ -30,6 +30,31 @@ test('la venta lleva comprador para el CRM y una tarea legible', () => {
   assert.match(t.cuerpo, /Orden: pasadia-1234/);
 });
 
+test('la nota dice si la confirmación salió; si no, la tarea pide escribirle', () => {
+  const ok = mod.buildSaleTask(sale, { enviado: true, asunto: 'Confirmación de tu pasadía: Pasadía Básico' });
+  assert.match(ok.nota, /Confirmación enviada desde el sitio: «Confirmación de tu pasadía: Pasadía Básico»\./);
+  assert.doesNotMatch(ok.nota, /ya recibió/);
+  assert.doesNotMatch(ok.tarea, /escríbele/);
+  const mal = mod.buildSaleTask(sale, { enviado: false });
+  assert.match(mal.nota, /No se pudo enviar el correo de confirmación/);
+  assert.match(mal.tarea, /No le llegó la confirmación: escríbele tú\.$/);
+});
+
+test('el mensaje de contacto anota el acuse en la nota del lead', () => {
+  const c = { nombre: 'Ana', email: 'ana@example.invalid', mensaje: 'Hola', locale: 'es' };
+  assert.doesNotMatch(mod.buildContactTask(c).nota, /acuse/i);
+  const ok = mod.buildContactTask({ ...c, acuse: { enviado: true, asunto: 'Recibimos tu mensaje — Varsana' } });
+  assert.match(ok.nota, /Acuse automático enviado desde el sitio: «Recibimos tu mensaje — Varsana»/);
+  const mal = mod.buildContactTask({ ...c, acuse: { enviado: false } });
+  assert.match(mal.nota, /la persona no sabe que recibimos su mensaje/);
+  assert.match(mal.tarea, /escríbele tú\.$/);
+});
+
+test('acuseDe nunca lanza: reduce el envío a enviado o no', async () => {
+  assert.deepEqual(JSON.parse(JSON.stringify(await mod.acuseDe(Promise.resolve('Asunto')))), { enviado: true, asunto: 'Asunto' });
+  assert.deepEqual(JSON.parse(JSON.stringify(await mod.acuseDe(Promise.reject(new Error('Resend caído'))))), { enviado: false });
+});
+
 test('sin teléfono no aparece la línea ni falla', () => {
   const t = mod.buildSaleTask({ ...sale, customer_phone: null, quantity: 1 });
   assert.equal(t.telefono, '');

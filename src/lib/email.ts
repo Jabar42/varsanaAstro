@@ -116,7 +116,8 @@ async function deliver(mail: Delivery, failure: string, label: string): Promise<
   }
 }
 
-export async function sendOrderConfirmationEmail(order: OrderEmailData): Promise<void> {
+/** Devuelve el asunto que salió, para anotarlo en la ficha del comprador en Opsroom. */
+export async function sendOrderConfirmationEmail(order: OrderEmailData): Promise<string> {
   let tickets = normalizeTickets(order.ticket_details);
   if (tickets.length === 0) {
     tickets = [{ label: 'Reserva', amount: order.amount, quantity: 1 }];
@@ -124,9 +125,10 @@ export async function sendOrderConfirmationEmail(order: OrderEmailData): Promise
   const prefix = order.content_type === 'event'
     ? 'Confirmación de tu reserva'
     : 'Confirmación de tu pasadía';
+  const subject = `${prefix}: ${order.content_title}`;
   await deliver({
     to: order.customer_email,
-    subject: `${prefix}: ${order.content_title}`,
+    subject,
     html: () => render(OrderConfirmationEmail({
       customerName: order.customer_name,
       contentTitle: order.content_title,
@@ -140,20 +142,24 @@ export async function sendOrderConfirmationEmail(order: OrderEmailData): Promise
     replyTo: REPLY_TO,
     idempotencyKey: `order-confirmation/${order.bold_order_id}`,
   }, EMAIL_FAILURE, 'Confirmation');
+  return subject;
 }
 
 /**
  * Acuse inmediato a quien escribió por /contacto o se postuló al voluntariado.
  * `id` es la fila de D1: si existe, un reintento no manda el acuse dos veces.
+ * Devuelve el asunto que salió, para anotarlo en la ficha del lead en Opsroom.
  */
 export async function sendAcknowledgementEmail(
   to: string, props: AcknowledgementEmailProps, id: number | null,
-): Promise<void> {
+): Promise<string> {
+  const subject = acknowledgementCopy(props).subject;
   await deliver({
     to,
-    subject: acknowledgementCopy(props).subject,
+    subject,
     html: () => render(AcknowledgementEmail(props)),
     replyTo: REPLY_TO,
     idempotencyKey: id ? `acuse/${props.kind}/${id}` : undefined,
   }, ACK_FAILURE, 'Acknowledgement');
+  return subject;
 }
