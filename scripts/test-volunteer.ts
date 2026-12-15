@@ -227,6 +227,8 @@ test('the applicant gets an acknowledgement in their language with the dates, ne
   const hoy = harness();
   await hoy.send({ ...valid, llegada: HOY, salida: '2026-12-13' });
   assert.equal(hoy.acks[0].props.llegaHoy, true); assert.equal(hoy.acks[0].props.locale, 'es');
+  assert.equal(hoy.opsroom[0].payload.urgente, 'llega hoy', 'Opsroom crea la tarea aunque el acuse haya salido');
+  assert.equal('urgente' in h.opsroom[0].payload, false);
 });
 
 test('a failed acknowledgement does not fail the application', async () => {
