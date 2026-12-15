@@ -33,6 +33,7 @@
     "resend": "^6.12.4"
   },
   "devDependencies": {
+    "@astrojs/compiler": "^2.13.1",
     "@cloudflare/workers-types": "^4.20260611.1",
     "@react-email/ui": "^6.5.0",
     "@types/node": "^22.14.0",
