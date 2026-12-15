@@ -235,6 +235,7 @@ test('a failed acknowledgement does not fail the application', async () => {
   assert.equal(r.status, 200); assert.equal(h.inserts.length, 1); assert.equal(h.opsroom.length, 1);
   assert.match(String(h.opsroom[0].payload.nota), /No se pudo enviar el acuse automático: la persona no sabe que recibimos su postulación\.$/);
   assert.match(String(h.opsroom[0].payload.tarea), /No le llegó el acuse automático: escríbele tú\./);
+  assert.equal(h.opsroom[0].payload.etapa, 'NUEVO');
 });
 
 test('the lead note says the acknowledgement went out, because it is sent before Opsroom hears', async () => {
@@ -243,6 +244,7 @@ test('the lead note says the acknowledgement went out, because it is sent before
   assert.equal(h.opsroom[0].acusesAntes, 1);
   assert.match(String(h.opsroom[0].payload.nota), /Acuse automático enviado desde el sitio: «Recibimos tu postulación al voluntariado — Varsana»\. Es automático, no una respuesta del equipo\.$/);
   assert.doesNotMatch(String(h.opsroom[0].payload.tarea), /acuse/);
+  assert.equal(h.opsroom[0].payload.etapa, 'CONTACTADO', 'el acuse cuenta como primer contacto');
 });
 
 test('if D1 fails the application is not lost when Opsroom received it; error only if nobody did', async () => {
