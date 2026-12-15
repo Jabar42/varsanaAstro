@@ -130,7 +130,7 @@ export const es = {
     text: 'Únete al programa de voluntariado y descubre el ritmo de la vida consciente en la ecoaldea.',
     cta: 'Postularme ahora',
   },
-  legalNote: '* Cada persona es responsable del cuidado de sus objetos personales de valor. Las reservas de nuestros servicios no tienen devolución de dinero.',
+  legalNote: 'Cuida tus objetos personales y comunica cualquier incidente al equipo; esta recomendación no excluye responsabilidades legales. Consulta la Política de pagos y reservaciones: los cambios y devoluciones se gestionan según las condiciones contratadas y los derechos legales aplicables.',
 };
 
 export const en = {
@@ -264,5 +264,5 @@ export const en = {
     text: 'Join the volunteer program and discover the rhythm of conscious living in the eco-village.',
     cta: 'Apply now',
   },
-  legalNote: '* Each person is responsible for the care of their personal valuables. Bookings for our services are non-refundable.',
+  legalNote: 'Look after your belongings and report incidents to the team; this advice does not exclude legal responsibilities. Read the Payment and reservation policy: changes and refunds are handled under the agreed conditions and applicable legal rights.',
 } satisfies typeof es;

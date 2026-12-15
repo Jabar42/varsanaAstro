@@ -194,6 +194,13 @@ export default function OrderConfirmationEmail({
 
             {/* Footer */}
             <Section className="text-center">
+              <Text className="text-sm text-gray-600">
+                <a href="https://varsana.com/politica-de-pagos-y-reservaciones">Pagos, reservas y cancelaciones</a>
+                {' · '}
+                <a href="https://varsana.com/terminos-y-condiciones">Términos y condiciones</a>
+                {' · '}
+                <a href="https://varsana.com/politica-de-privacidad">Privacidad</a>
+              </Text>
               <Text className="text-sm text-gray-500 m-0 mb-1">
                 Varsana Eco Yoga Aldea
               </Text>

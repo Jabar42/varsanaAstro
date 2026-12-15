@@ -1,5 +1,6 @@
 ---
 import Layout from '@/src/layouts/Layout.astro';
+import LegalNotice from '@/src/components/LegalNotice.astro';
 import PageBanner from '@/src/components/PageBanner.astro';
 import { getLocale, useTranslations, localizePath } from '@/src/i18n/utils';
 import {
@@ -180,6 +181,7 @@ const l = (p: string) => localizePath(locale, p);
           <input type="text" id="website" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
         </div>
 
+        <LegalNotice />
         <p id="form-msg" class="min-h-0 text-sm font-bold text-center" role="status" aria-live="polite" tabindex="-1"></p>
         <button
           type="submit"

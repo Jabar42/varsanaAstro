@@ -502,7 +502,7 @@ export const translations: Record<Locale, TranslationDict> = {
         },
         {
           question: '¿Cuál es la política de cancelación?',
-          answer: 'Reembolso completo si cancelas con más de 7 días de anticipación. Con 3 a 6 días, reembolsamos el 50 %. Las cancelaciones con menos de 48 horas no tienen reembolso.',
+          answer: 'Consulta la Política de pagos, reservas y cancelaciones del sitio. Los cambios y devoluciones se gestionan según las condiciones contratadas y los derechos legales aplicables.',
         },
         {
           question: '¿Cómo llegar a Varsana desde Bogotá?',
@@ -993,7 +993,7 @@ export const translations: Record<Locale, TranslationDict> = {
         },
         {
           question: 'What is the cancellation policy?',
-          answer: 'Full refund if you cancel more than 7 days in advance. With 3 to 6 days, we refund 50%. Cancellations with less than 48 hours are non-refundable.',
+          answer: 'Read the site’s Payments, bookings and cancellations policy. Changes and refunds are handled under the agreed booking conditions and applicable legal rights.',
         },
         {
           question: 'How to get to Varsana from Bogotá?',

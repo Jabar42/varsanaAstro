@@ -2,6 +2,7 @@
 import { getLocale, useTranslations, localizePath, formatCOP } from '@/src/i18n/utils';
 
 import Layout from '@/src/layouts/Layout.astro';
+import LegalNotice from '@/src/components/LegalNotice.astro';
 import { render } from 'astro:content';
 import { getLocalizedEntry } from '@/src/lib/content-locale';
 import { Check, Users, Clock, AlertTriangle, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -147,6 +148,7 @@ const host_name = 'Varsana';
             </div>
           </div>
 
+          <LegalNotice booking />
           <a href={l('/contacto')} class="btn btn-lg btn-block btn-arrow">
             {t('hospedajeDetail.price.cta')}
           </a>

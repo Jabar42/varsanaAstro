@@ -1,0 +1,73 @@
+---
+import Layout from '@/src/layouts/Layout.astro';
+import { getLocale, localizePath } from '@/src/i18n/utils';
+import { legalDocuments, LEGAL_VERSION, LEGAL_UPDATED } from '@/src/lib/legal-documents';
+
+interface Props { slug: string }
+const { slug } = Astro.props;
+const locale = getLocale(Astro);
+const documents = legalDocuments[locale];
+const doc = documents.find((entry) => entry.slug === slug);
+if (!doc) throw new Error(`Unknown legal document: ${slug}`);
+const l = (path: string) => localizePath(locale, path);
+const en = locale === 'en';
+---
+
+<Layout title={`${doc.title} | Varsana`} description={doc.summary} noindex>
+  <article class="legal-document max-w-5xl mx-auto px-6 md:px-12 py-12 md:py-20">
+    <header class="space-y-6 mb-10">
+      <p class="eyebrow">{en ? 'Information for visitors' : 'Información para visitantes'}</p>
+      <h1 class="display-lg font-display font-bold text-near-black">{doc.title}</h1>
+      <p class="text-lg text-secondary-gray leading-relaxed">{doc.summary}</p>
+      <p class="text-sm text-secondary-gray">
+        {en ? 'Version' : 'Versión'} {LEGAL_VERSION} · {en ? 'Updated' : 'Actualizado'} <time datetime={LEGAL_UPDATED}>{LEGAL_UPDATED}</time>
+      </p>
+      <aside class="rounded-3xl border border-saffron-deep/30 bg-sand-deep p-6 space-y-3" aria-label={en ? 'Legal review notice' : 'Aviso de revisión jurídica'} data-legal-review>
+        <p class="font-semibold text-near-black">{en ? 'Initial version under legal review' : 'Versión inicial en revisión jurídica'}</p>
+        <p class="text-sm leading-relaxed">{en
+          ? 'Published for consultation and professional review. This version has not yet been reviewed by a lawyer. Mandatory consumer and data protection rights remain unaffected. Updates will not retroactively restrict rights or alter existing bookings.'
+          : 'Publicada para consulta y revisión profesional. Esta versión todavía no ha sido revisada por un abogado. Se mantienen los derechos obligatorios de protección al consumidor y de datos personales. Las actualizaciones no restringirán derechos retroactivamente ni modificarán reservas ya contratadas.'}</p>
+      </aside>
+    </header>
+
+    <nav class="mb-12 rounded-3xl border border-near-black/10 p-6" aria-label={en ? 'Document contents' : 'Contenido del documento'}>
+      <h2 class="text-xl font-display font-bold mb-4">{en ? 'In this document' : 'En este documento'}</h2>
+      <ul class="space-y-2">
+        {doc.sections.map((section) => <li><a class="text-rausch underline underline-offset-4" href={`#${section.id}`}>{section.title}</a></li>)}
+      </ul>
+    </nav>
+
+    <div class="space-y-12">
+      {doc.sections.map((section) => (
+        <section id={section.id} class="scroll-mt-32 space-y-4" aria-labelledby={`${section.id}-titulo`}>
+          <h2 id={`${section.id}-titulo`} class="text-2xl md:text-3xl font-display font-bold text-near-black">{section.title}</h2>
+          {section.paragraphs.map((paragraph) => <p class="leading-relaxed text-near-black">{paragraph}</p>)}
+          {section.items && <ul class="list-disc pl-6 space-y-3 leading-relaxed">{section.items.map((item) => <li>{item}</li>)}</ul>}
+        </section>
+      ))}
+    </div>
+
+    <aside class="mt-14 border-t border-near-black/15 pt-8 space-y-4" aria-labelledby="pendientes-revision">
+      <h2 id="pendientes-revision" class="text-2xl font-display font-bold">{en ? 'Points for legal review' : 'Puntos para revisión jurídica'}</h2>
+      <ul class="list-disc pl-6 space-y-3 text-secondary-gray leading-relaxed">{doc.reviewPoints.map((point) => <li>{point}</li>)}</ul>
+    </aside>
+
+    <footer class="mt-12 border-t border-near-black/15 pt-8 space-y-5">
+      <h2 class="text-xl font-display font-bold">{en ? 'Related documents and enquiries' : 'Documentos relacionados y consultas'}</h2>
+      <ul class="space-y-3">{documents.filter((entry) => entry.slug !== slug).map((entry) => <li><a href={l(`/${entry.slug}`)} class="text-rausch underline underline-offset-4">{entry.title}</a></li>)}</ul>
+      <p><a href="mailto:contacto@varsana.com" class="text-rausch underline underline-offset-4">contacto@varsana.com</a> · +57 321 4538242</p>
+      <p><a href={l('/contacto')} class="text-rausch underline underline-offset-4">{en ? 'Contact Varsana' : 'Contactar a Varsana'}</a></p>
+    </footer>
+  </article>
+</Layout>
+
+<style>
+  .legal-document { overflow-wrap: anywhere; }
+  @media print {
+    :global(body > header), :global(body > footer), :global(.grain-overlay), :global(hermes-chat-widget) { display: none !important; }
+    .legal-document { max-width: none; padding: 0; }
+    .legal-document nav { display: none; }
+    .legal-document section { break-inside: avoid; }
+    .legal-document a { color: inherit; }
+  }
+</style>

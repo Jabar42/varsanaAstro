@@ -70,7 +70,7 @@ export const es = {
       {
         question: '¿Cuál es la política de cancelación?',
         answer:
-          'No hacemos devoluciones de dinero por reservas de hospedaje u otros servicios. (NO SHOW). Te damos un plazo de 15 días para consumir el pago realizado en caso de la no asistencia que se contarán a partir del día en que tenías planeada tu llegada a la Eco Yoga Aldea el cual puedes usar en cualquier actividad realizada por nosotros mismos, en servicios como: Restaurante, Boutique, Terapias, Clases de Yoga online o presencial, Pasadías, Retiros o Eventos. La cancelación o cambio de la reserva se podrá realizar con una anticipación de 3 días antes de la fecha programada, en el caso de reservas individuales. Cuando se trate de reservas de grupos (reservas de más de 10 personas) la cancelación o modificación deberá realizarse con 15 días de anticipación a la fecha de ingreso, de lo contrario se tomará como si hubieses asistido.',
+          'Consulta nuestra Política de pagos, reservas y cancelaciones, enlazada en esta sección. Allí se explican los plazos para cambios, los saldos a favor y las devoluciones que correspondan, sin limitar tus derechos legales. Las reservas anteriores conservan las condiciones con las que fueron contratadas.',
       },
       {
         question: '¿Cómo llegar a Varsana desde Bogotá?',
@@ -162,7 +162,7 @@ export const en = {
       {
         question: 'What is the cancellation policy?',
         answer:
-          'We do not issue refunds for lodging reservations or other services (NO SHOW). In case of non-attendance, you have 15 days to use the payment made, counted from the day you had planned to arrive at the Eco Yoga Village. You may use it for any activity run by us, in services such as: Restaurant, Boutique, Therapies, online or in-person Yoga Classes, Day Passes, Retreats or Events. For individual reservations, cancellations or changes may be made up to 3 days before the scheduled date. For group reservations (more than 10 people), cancellations or changes must be made 15 days before the arrival date; otherwise it will be treated as if you had attended.',
+          'Read our Payments, bookings and cancellations policy, linked in this section. It explains change deadlines, credit balances and applicable refunds without limiting your legal rights. Earlier bookings retain the conditions under which they were made.',
       },
       {
         question: 'How do I get to Varsana from Bogotá?',

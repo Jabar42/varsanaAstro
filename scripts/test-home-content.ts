@@ -55,15 +55,18 @@ test('partner logos link to the sites Gopi sent (VC-261209-01), only https and o
     assert.match(file, /rel="noopener noreferrer"/);
   }
 });
-test('footer links only existing destinations and leaves unapproved legal labels non-interactive', () => {
+test('footer links existing destinations and explicitly published legal documents', () => {
   const footer = read('src/components/Footer.astro');
   for (const path of ['/alimentacion#huerta', '/nuestra-historia#origen', '/nuestra-historia', '/practica-espiritual', '/hospedaje#faq', '/contacto']) {
     assert.ok(footer.includes(`l('${path}')`), path);
   }
   assert.match(footer, /href="mailto:contacto@varsana.com"/);
   assert.match(footer, /href="https:\/\/wa.me\/573214538242"/);
-  assert.match(footer, /<span>\{t\('footer.privacy'\)\}<\/span>/);
-  assert.match(footer, /<span>\{t\('footer.terms'\)\}<\/span>/);
+  // Jaime autorizó publicar los documentos iniciales para revisión jurídica.
+  // El contrato sigue siendo no inventar destinos: todos se resuelven a rutas reales.
+  assert.match(footer, /legalDocuments\[locale\]\.map/);
+  assert.match(footer, /href=\{l\(`\/\$\{doc.slug\}`\)\}/);
+  assert.match(footer, /<li>\{t\('footer.gallery'\)\}<\/li>/);
   assert.doesNotMatch(footer, /<li class="[^"]*cursor-pointer|href="#"|l\('\/(privacidad|condiciones|galeria)'\)/);
   assert.match(read('src/pages/nuestra-historia.astro'), /id="origen"/);
 });

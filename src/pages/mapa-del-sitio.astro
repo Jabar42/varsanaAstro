@@ -1,5 +1,6 @@
 ---
 import Layout from '@/src/layouts/Layout.astro';
+import { legalDocuments } from '@/src/lib/legal-documents';
 import { getLocale, useTranslations, localizePath } from '@/src/i18n/utils';
 import { es as sitemapEs, en as sitemapEn } from '@/src/i18n/dictionaries/sitemapPage';
 import {
@@ -54,6 +55,10 @@ const groups = (locale === 'en' ? sitemapEn : sitemapEs).groups.map((group, gi) 
     .filter(({ meta }) => !HIDDEN.has(meta.href))
     .map(({ link, meta }) => ({ ...link, href: l(meta.href), icon: meta.icon })),
 }));
+groups.push({
+  heading: locale === 'en' ? 'Policies and visitor information' : 'Políticas e información para visitantes',
+  links: legalDocuments[locale].map((doc) => ({ label: doc.title, description: doc.summary, href: l(`/${doc.slug}`), icon: Info })),
+});
 ---
 
 <Layout title={t('sitemap.title')} description={t('sitemap.subtitle')}>

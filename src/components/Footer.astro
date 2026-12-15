@@ -1,5 +1,6 @@
 ---
 import { Globe } from 'lucide-react';
+import { legalDocuments } from '@/src/lib/legal-documents';
 import { useTranslations, getLocale, localizePath, type Locale } from '@/src/i18n/utils';
 
 const locale = getLocale(Astro);
@@ -52,11 +53,12 @@ const switchUrl = localizePath(otherLocale, Astro.originPathname + Astro.url.sea
       <div class="flex flex-wrap justify-center gap-2 text-secondary-gray">
         <span>{t('footer.copyright', { year: new Date().getFullYear() })}</span>
         <span>·</span>
-        <!-- No hay documentos legales aprobados; no inventar destinos ni políticas. -->
-        <span>{t('footer.privacy')}</span>
-        <span>·</span>
-        <span>{t('footer.terms')}</span>
-        <span>·</span>
+        {legalDocuments[locale].map((doc) => (
+          <>
+            <a href={l(`/${doc.slug}`)} class="hover:text-forest-deep hover:underline transition-colors">{doc.title}</a>
+            <span aria-hidden="true">·</span>
+          </>
+        ))}
         <a href={l('/mapa-del-sitio')} class="hover:text-forest-deep hover:underline cursor-pointer transition-colors">{t('footer.sitemap')}</a>
       </div>
 

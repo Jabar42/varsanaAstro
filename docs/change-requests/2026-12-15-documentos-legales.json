@@ -1,0 +1,63 @@
+{
+  "version": "2026-12-15.1",
+  "date": "2026-12-15",
+  "documents": [
+    {
+      "slug": "politica-de-pagos-y-reservaciones",
+      "sections": 9,
+      "review_points": 5
+    },
+    {
+      "slug": "politica-de-privacidad",
+      "sections": 10,
+      "review_points": 6
+    },
+    {
+      "slug": "terminos-y-condiciones",
+      "sections": 9,
+      "review_points": 5
+    },
+    {
+      "slug": "normas-de-visita",
+      "sections": 9,
+      "review_points": 5
+    },
+    {
+      "slug": "autorizaciones",
+      "sections": 10,
+      "review_points": 6
+    }
+  ],
+  "locales": [
+    "es",
+    "en"
+  ],
+  "tests": {
+    "tests": 384,
+    "pass": 384,
+    "fail": 0,
+    "skipped": 0
+  },
+  "source": "WordPress histórico por SSH (wp_posts 673; privacy 3) y contrato actual de pagos del repo. Publicación inicial autorizada por Jaime antes de revisión profesional.",
+  "known_open_items": [
+    "Identidad jurídica y NIT actuales no comprobados; se señala expresamente.",
+    "Revisión jurídica profesional pendiente.",
+    "Modelos de autorizaciones publicados como textos, no captura de consentimientos ni prueba de aceptación implementada.",
+    "Cambios, saldos y devoluciones se gestionan por equipo, no se automatizaron."
+  ],
+  "checks": {
+    "local_pages": 10,
+    "locales": [
+      "es",
+      "en"
+    ],
+    "lint_errors": 0,
+    "lint_warnings": 0,
+    "existing_hints": 53,
+    "design_lint": "PASS",
+    "build": "PASS",
+    "unrelated_local_build_warning": "Inspector 9229 ocupado por preview; Vite usó 9230.",
+    "navigation": "Footer, índice HTML, compra, contacto, hospedaje, voluntariado, correo de reserva",
+    "search_indexing": "noindex,nofollow mientras revisión; fuera de sitemap XML"
+  }
+}

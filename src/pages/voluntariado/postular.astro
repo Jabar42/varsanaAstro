@@ -4,6 +4,7 @@
  * La validación de cada paso es la misma que hace el servidor (src/lib/volunteer.ts).
  */
 import Layout from '@/src/layouts/Layout.astro';
+import LegalNotice from '@/src/components/LegalNotice.astro';
 import { getLocale, localizePath } from '@/src/i18n/utils';
 import { es as formEs, en as formEn } from '@/src/i18n/dictionaries/voluntariadoForm';
 import { addDays, todayInBogota } from '@/src/lib/form-guard';
@@ -386,6 +387,7 @@ const input = 'field-input';
               <dl class="review mt-4" data-review></dl>
             </section>
 
+            <LegalNotice />
             <div class="field mt-7" data-field="consentimiento">
               <label class="agreement">
                 <input type="checkbox" id="consentimiento" name="consentimiento" aria-describedby="err-consentimiento" />
