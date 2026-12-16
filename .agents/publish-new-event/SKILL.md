@@ -6,6 +6,17 @@ description: Step-by-step instructions for publishing a new event in the Astro c
 
 Events are managed through **content collections**. Each event is a `.mdoc` file in `src/content/events/`. The filename is the entry ID (URL slug, `content_id` in payment orders). The body is written in **HTML with Tailwind classes**; the formatting guide is at [`event-content-formatting`](../event-content-formatting/SKILL.md).
 
+## Criterio editorial obligatorio: adaptar a la infraestructura real
+
+El mensaje crudo del equipo de Varsana es un insumo, no el texto final: sus autores pueden desconocer la infraestructura del sitio.
+
+- Conservar fecha, horarios, precios, inclusiones, recomendaciones y capacidad confirmados. No inventar datos ni promesas médicas.
+- Quitar emojis, ALL CAPS promocionales, repeticiones, relleno e instrucciones de operación internas.
+- **Reserva y pago únicamente por la página, con su checkout Bold.** Eliminar llaves Bre-B, cuentas, transferencias, cobro por WhatsApp, envío de comprobantes y solicitudes de datos personales por chat. No ofrecerlos como alternativa, aunque estén en el original. Sólo una nueva orden explícita de Jaime cambia este criterio.
+- Aplicar la limpieza antes de mostrar un borrador y a las versiones ES/EN, APIs y conocimiento del agente. Añadir/verificar regresiones antes de publicar.
+- En precios por pareja `amount` es **por persona**: $400.000 por pareja = `amount: 200000`, `min_quantity: 2`; nunca cobrar $400.000 por cada persona.
+- Usar fotos reales autorizadas; nunca placeholders ni imágenes de banco para rellenar.
+
 ## Workflow with the user
 
 When a user asks you to publish an event in natural language (e.g. *"publica un retiro de yoga el 20 de julio, 20 cupos, 180 lucas"*), follow this process:
@@ -21,7 +32,7 @@ Map what the user said directly to fields:
 | "180 lucas" / "350.000 por persona" | `amount` → `180000` |
 | "preventa hasta el 1 de julio" | `deadline` |
 | "retiro de yoga y meditación" | `title` → `"Retiro de Yoga y Meditación"` |
-| "precio por pareja 600.000" | Separate price tier with higher `amount` |
+| "precio por pareja 600.000" | Tarifa con `amount: 300000` por persona y `min_quantity: 2` |
 
 ### 2. Apply smart defaults
 
@@ -29,7 +40,7 @@ Fields the user didn't mention that you can **infer without asking**:
 
 | Field | Default | When to use |
 |-------|---------|-------------|
-| `image` | `https://picsum.photos/seed/<slug>/1600/1000` | Always, unless the user provides a URL |
+| `image` | Foto real autorizada | Si falta, pedirla; nunca publicar un placeholder |
 | `location` | `"Granada, Cundinamarca"` | Unless the user specifies another location |
 | `host_name` | `"Varsana"` | Unless specified otherwise |
 | `host_tagline` | `"Comunidad intencional · 15 años de sabiduría"` | Unless specified otherwise |
@@ -56,11 +67,11 @@ Before creating the file, show the user a summary of what you understood:
 > - *Date: July 20, 2026*
 > - *Price: $180.000 General*
 > - *Capacity: 20*
-> - *Image: picsum placeholder*
+> - *Image: foto real proporcionada por el usuario*
 >
 > *Create it?"*
 
-Only write the file once the user confirms.
+Si el usuario ya ordenó publicar y los datos están completos, esa orden autoriza la publicación: no pedir una confirmación redundante. Preguntar sólo por los campos esenciales que falten.
 
 ## Step‑by‑Step Instructions
 

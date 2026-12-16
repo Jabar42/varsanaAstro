@@ -12,7 +12,7 @@ Every event must include the following frontmatter fields:
 title: "Event Title"
 description: "A short, compelling description for SEO and cards."
 event_start: YYYY-MM-DD
-image: "https://picsum.photos/seed/your‑event/1600/1000"
+image: "/images/eventos/foto-real-autorizada.webp"
 stock_max: 100
 prices:
   - label: "Early Bird"
@@ -28,7 +28,7 @@ prices:
 - **`description`** (string): A one‑ or two‑sentence summary used in meta tags and cards.
 - **`event_start`** (date, required): The start date of the event in `YYYY‑MM‑DD` format.
 - **`event_end`** (date, optional): The end date of the event. Omit for single-day events. If set, used to determine if the event is still upcoming.
-- **`image`** (string): A high‑quality image URL. Use the [`upload-image`](../../upload-image/SKILL.md) skill to upload to the `VarsanaImages` bucket. If you don't have the image yet, use `https://picsum.photos/seed/<event-slug>/1600/1000` as a temporary placeholder.
+- **`image`** (string): Foto real autorizada, optimizada para la presentación. Puede versionarse en `public/images/eventos/` o subirse a R2 con [`upload-image`](../../upload-image/SKILL.md). Si falta, pedirla: nunca publicar imágenes de banco ni placeholders.
 - **`stock_max`** (integer): Maximum capacity / number of available spots for the event. Must be a positive integer.
 - **`destacado`** (boolean, optional): Set to `true` to feature this event in the homepage slider. Defaults to `false`. Past events are automatically excluded from the slider even if `destacado` is `true`.
 - **`orden`** (number, optional): Sort order within the slider. Lower numbers appear first. Defaults to `0`.
@@ -42,6 +42,7 @@ Each price object can have:
 | `label` | string | Yes | Display name of the price tier (e.g., "Early Bird", "VIP"). |
 | `amount` | number | Yes | Price in Colombian pesos (without decimal places). |
 | `deadline` | date | No | Cut‑off date for this tier in `YYYY‑MM‑DD`. If omitted, the effective deadline defaults to `event_start` — the ticket is available only until the event starts. |
+| `min_quantity` | integer | No | Personas mínimas para la tarifa. `amount` siempre es por persona: $400.000 por pareja = `amount: 200000`, `min_quantity: 2`. |
 
 **Important ordering:** The price list is evaluated from first to last. The first price with a future effective deadline becomes the active price via `getCurrentPrice`. If none have a future deadline, the **last** price in the array is used as the fallback. Therefore, place your "regular" or "default" price at the end.
 
@@ -63,6 +64,7 @@ Below the frontmatter, write the event's full description. **The content must be
 | li with schedule | `<li class="flex items-start gap-3 text-secondary-gray text-lg"><span class="text-forest mt-1.5 shrink-0">•</span> <strong>8:00 a. m.</strong> – Description</li>` |
 
 **Recommended structure:**
+- Aplicar primero el criterio editorial obligatorio del SKILL: quitar emojis y toda instrucción de reserva/pago por fuera de la página (WhatsApp, transferencias, Bre-B, comprobantes, datos personales por chat). El checkout Bold existente es el único camino de pago.
 - Start with an engaging opening paragraph that introduces the experience.
 - Organize content into sections using h2/h3.
 - Use lists with green bullets for schedules, included items, and recommendations.

@@ -1,0 +1,62 @@
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
+import { test } from 'node:test';
+import { parse } from 'yaml';
+import { pricesText } from '../src/lib/agent-api';
+
+const root = new URL('../src/content/events/', import.meta.url);
+const slug = 'temazcal-un-regalo-incomparable';
+const manualPayment = /bre[\s-]?b|@amigom|wa\.me|whats?app|comprobante|c[eé]dula|transferencia|consignaci[oó]n|payment receipt|bank transfer|identity document/i;
+const load = (name: string) => {
+  const raw = readFileSync(new URL(name, root), 'utf8');
+  const parts = raw.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
+  assert.ok(parts, name);
+  return { data: parse(parts[1]), body: parts[2] };
+};
+
+test('checkout: si falla el pago no propone un canal de cobro manual (ES/EN)', () => {
+  const source = readFileSync(new URL('../src/components/BoldPaymentButton.tsx', import.meta.url), 'utf8');
+  const messages = [...source.matchAll(/err_payment_unavailable: "([^"]+)"/g)].map(m => m[1]);
+  assert.equal(messages.length, 2);
+  for (const message of messages) assert.doesNotMatch(message, manualPayment);
+  assert.match(messages[0], /únicamente en esta página/);
+  assert.match(messages[1], /only on this website/);
+});
+
+for (const lang of ['es', 'en']) {
+  test(`Temazcal regalo (${lang}): fecha, 20 cupos, foto y tarifas confirmadas`, () => {
+    const { data } = load(`${lang === 'en' ? 'en/' : ''}${slug}.mdoc`);
+    assert.equal(String(data.event_start), '2026-12-20');
+    assert.equal(data.stock_max, 20);
+    assert.deepEqual(data.prices, [
+      { label: 'General', amount: 230000 },
+      { label: 'Pareja', amount: 200000, min_quantity: 2 },
+    ]);
+    assert.match(pricesText(data.prices), /2 personas: \$400\.000 COP/);
+    assert.equal(data.image, '/images/eventos/temazcal-un-regalo-incomparable-20261220.webp');
+    const photo = new URL(`../public${data.image}`, import.meta.url);
+    assert.ok(existsSync(photo));
+    assert.ok(statSync(photo).size < 150000);
+  });
+
+  test(`Temazcal regalo (${lang}): horarios, reserva web y limpieza editorial`, () => {
+    const { data, body } = load(`${lang === 'en' ? 'en/' : ''}${slug}.mdoc`);
+    for (const time of ['8:00', '9:00', '10:30', '11:30', '2:30', '3:30', '6:00']) assert.ok(body.includes(time), time);
+    assert.doesNotMatch(body, manualPayment);
+    assert.doesNotMatch(`${data.title} ${data.description} ${body}`, /\p{Extended_Pictographic}/u);
+    assert.doesNotMatch(body, /poder sanador|restaura el cuerpo|cura|heals the body|healing power/i);
+    assert.match(body, lang === 'es' ? /reserva y el pago aquí, en la página/ : /booking and payment here on the website/);
+  });
+}
+
+test('eventos vigentes ES/EN: sin emojis ni instrucciones de pago manual en el contenido', () => {
+  const today = new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10);
+  for (const lang of ['', 'en/']) {
+    for (const file of readdirSync(new URL(lang || '.', root)).filter(f => f.endsWith('.mdoc'))) {
+      const { data, body } = load(`${lang}${file}`);
+      if (String(data.event_end ?? data.event_start) < today) continue;
+      assert.doesNotMatch(body, manualPayment, `${lang}${file}: pagos/datos por fuera del sitio`);
+      assert.doesNotMatch(`${data.title} ${data.description} ${body}`, /\p{Extended_Pictographic}/u, `${lang}${file}: emojis`);
+    }
+  }
+});

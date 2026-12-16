@@ -78,7 +78,7 @@ test('checkout regression: actual handler and atomic D1 SQL', async t => {
       assert.equal(snapshot.inventory[0].stock_reserved, 2);
     });
     await t.test('real temazcal Pareja alias follows quantity and cannot buy one discounted ticket', async () => {
-      for (const slug of ['temazcal-sanacion-cosmica', 'temazcal-nuevos-comienzos', 'temazcal-limpieza-emocional']) {
+      for (const slug of ['temazcal-sanacion-cosmica', 'temazcal-nuevos-comienzos', 'temazcal-limpieza-emocional', 'temazcal-un-regalo-incomparable']) {
         await reset(realContent(`events/${slug}`));
         for (const [label, quantity, expected] of [['General', 2, 400000], ['Pareja', 1, 230000], ['Pareja', 2, 400000]] as const) {
           const result = await send([{ label, quantity, amount: 1 }], 'event');
