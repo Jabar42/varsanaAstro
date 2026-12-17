@@ -478,6 +478,7 @@ export default function BoldPaymentButton({
           tickets: lines.filter((l) => l.quantity > 0).map((l) => ({ label: l.label, quantity: l.quantity, amount: l.unit })),
           customerData,
           locale,
+          origen: (window as unknown as { varsanaAnalitica?: { origen?: () => string } }).varsanaAnalitica?.origen?.() ?? "",
         }),
       });
 

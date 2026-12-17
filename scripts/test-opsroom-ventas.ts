@@ -88,3 +88,26 @@ test('el webhook de ventas apunta a Opsroom Varsana y la clave no está en el re
   assert.doesNotMatch(w, /OPSROOM_VENTAS_CLAVE/);
   assert.match(read('src/pages/api/webhook/bold.ts'), /postToOpsroomFlow\('VENTAS', buildSaleTask\(/);
 });
+
+test('el origen del lead va a la nota de la venta, del contacto y de la postulación; saneado y opcional', () => {
+  const origen = 'Instagram · entró por /pasadias · 2026-12-12';
+  assert.match(mod.buildSaleTask({ ...sale, origen }).nota, /^Llegó desde: Instagram · entró por \/pasadias · 2026-12-12$/m);
+  assert.doesNotMatch(mod.buildSaleTask(sale).nota, /Llegó desde/);
+  const c = mod.buildContactTask({ nombre: 'Ana', email: 'ana@example.invalid', mensaje: 'Hola', locale: 'es', origen });
+  assert.match(c.nota, /^Llegó desde: Instagram/m);
+  assert.doesNotMatch(c.tarea, /Llegó desde/, 'la tarea es solo la acción');
+  assert.equal(mod.origenSano('  Google\n<b>x</b>\u0007 ' + 'a'.repeat(300)).length, 200);
+  assert.doesNotMatch(mod.origenSano('Google\n<script>'), /[\n<>]/);
+  assert.equal(mod.origenSano(42), '');
+  assert.equal(mod.origenSano(undefined), '');
+});
+
+test('el origen viaja desde el navegador: contacto, voluntariado y pago lo mandan; el pago lo guarda en D1', () => {
+  assert.match(read('src/pages/contacto.astro'), /formData\.set\('origen', .*varsanaAnalitica\?\.origen/);
+  assert.match(read('src/pages/voluntariado/postular.astro'), /origen: .*varsanaAnalitica\?\.origen/);
+  assert.match(read('src/components/BoldPaymentButton.tsx'), /origen: .*varsanaAnalitica\?\.origen/);
+  assert.match(read('src/pages/api/checkout.ts'), /origen: origenSano\(body\.origen\)/);
+  assert.match(read('src/pages/api/webhook/bold.ts'), /origen: order\.origen/);
+  assert.match(read('db/schema.sql'), /^\s+origen TEXT,/m);
+  assert.match(read('db/migrations/0004_orders_origen.sql'), /ALTER TABLE orders ADD COLUMN origen TEXT;/);
+});

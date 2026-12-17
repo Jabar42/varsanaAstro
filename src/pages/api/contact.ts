@@ -16,7 +16,7 @@ import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
 import { EMAIL_RE, LIMITS, errorJSON, isAllowedOrigin, withinRateLimit } from '@/src/lib/form-guard';
 import { escapeHTML, sendTelegramMessage } from '@/src/lib/telegram';
-import { acuseDe, buildContactTask, postToOpsroomFlow } from '@/src/lib/opsroom';
+import { acuseDe, buildContactTask, origenSano, postToOpsroomFlow } from '@/src/lib/opsroom';
 import { sendAcknowledgementEmail } from '@/src/lib/email';
 
 export const prerender = false;
@@ -52,6 +52,7 @@ export const POST: APIRoute = async ({ request }) => {
   const mensaje = (fields.mensaje ?? '').trim();
   const locale = fields.locale === 'en' ? 'en' : 'es';
   const pagina = (fields.pagina ?? '').slice(0, 200);
+  const origen = origenSano(fields.origen);
 
   if (!nombre || !email || !mensaje) return errorJSON('missing_fields', 'Nombre, correo y mensaje son obligatorios', 400);
   if (!EMAIL_RE.test(email) || email.length > LIMITS.email) return errorJSON('invalid_email', 'Correo inválido', 400);
@@ -84,7 +85,7 @@ export const POST: APIRoute = async ({ request }) => {
     // El acuse sale antes del aviso a Opsroom para que la nota del lead diga si salió.
     // Un acuse que no sale no invalida el mensaje: el equipo igual lo tiene.
     acuseDe(sendAcknowledgementEmail(email, { kind: 'contacto', locale, nombre }, id)).then((acuse) =>
-      postToOpsroomFlow('CONTACTOS', buildContactTask({ nombre, email, mensaje, locale, pagina, acuse }))),
+      postToOpsroomFlow('CONTACTOS', buildContactTask({ nombre, email, mensaje, locale, pagina, origen, acuse }))),
   ]);
   const enOpsroom = opsroom.status === 'fulfilled' && opsroom.value === true;
 

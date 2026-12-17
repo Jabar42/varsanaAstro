@@ -21,6 +21,7 @@ interface OrderRow {
   customer_name: string;
   customer_phone: string | null;
   ticket_details: string;
+  origen: string | null;
   amount: number;
   currency: string;
 }
@@ -70,7 +71,7 @@ async function notifyApproval(orderId: string, order: OrderRow): Promise<void> {
   }
   // Opsroom Varsana: tarea «Venta Bold» y comprador en el CRM. Nunca lanza.
   await postToOpsroomFlow('VENTAS', buildSaleTask({
-    ...orderData, customer_phone: order.customer_phone, quantity: order.quantity,
+    ...orderData, customer_phone: order.customer_phone, quantity: order.quantity, origen: order.origen,
   }, confirmacion));
 }
 
@@ -158,7 +159,7 @@ export const POST: APIRoute = async ({ request }) => {
     const db = getDB(env);
     const order = await db.prepare(
       `SELECT status, content_type, content_id, quantity, event_date,
-              customer_email, customer_name, customer_phone, ticket_details, amount, currency
+              customer_email, customer_name, customer_phone, ticket_details, amount, currency, origen
        FROM orders WHERE bold_order_id = ?`,
     ).bind(orderId).first<OrderRow>();
     if (!order) return skipped('order_not_found');

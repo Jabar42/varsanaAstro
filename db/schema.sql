@@ -26,6 +26,7 @@ CREATE TABLE IF NOT EXISTS orders (
   status TEXT NOT NULL DEFAULT 'pending', -- pending | paid | failed | expired (abandonada, cupos devueltos)
   quantity INTEGER NOT NULL DEFAULT 1,
   ticket_details TEXT,       -- JSON string con [{label, amount, quantity}]
+  origen TEXT,               -- de dónde llegó la persona, según el navegador (migración 0004)
   bold_tx_status TEXT,
   created_at TEXT DEFAULT (datetime('now')),
   updated_at TEXT DEFAULT (datetime('now'))

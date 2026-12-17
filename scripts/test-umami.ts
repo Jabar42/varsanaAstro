@@ -20,5 +20,8 @@ test('el compilador conserva Umami como script clásico con su configuración, n
   assert.match(compiled.code, /data-website-id/);
   assert.match(compiled.code, /053d3a9c-261e-44c7-8137-af1cc1a0e82c/);
   assert.match(compiled.code, /data-domains/);
-  assert.match(compiled.code, /data-exclude-search/);
+  assert.match(compiled.code, /data-before-send/);
+  assert.match(compiled.code, /varsanaAntesDeEnviar/);
+  assert.doesNotMatch(compiled.code, /data-exclude-search/, 'sin parámetros no hay campañas: los filtra analitica.js');
+  assert.match(compiled.code, /\/analitica\.js/);
 });

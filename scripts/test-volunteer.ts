@@ -98,6 +98,7 @@ function harness({ d1Fails = false, limited = false, opsroomOk = true, ackFails 
     '@/src/lib/telegram': { escapeHTML: (s: string) => s.replace(/</g, '&lt;'), sendTelegramMessage: async (t: string) => { telegram.push(t); } },
     '@/src/lib/opsroom': {
       acuseDe: opsroomLib.acuseDe,
+      origenSano: opsroomLib.origenSano,
       buildVolunteerTask: opsroomLib.buildVolunteerTask,
       postToOpsroomFlow: async (flow: string, payload: Record<string, unknown>) => { opsroom.push({ flow, payload, acusesAntes: acks.length }); return opsroomOk; },
     },

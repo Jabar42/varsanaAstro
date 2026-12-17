@@ -38,6 +38,7 @@ async function checkout(overrides: Record<string, unknown> = {}) {
     'node:crypto': crypto,
     'astro:content': { getEntry: async () => ({ data: { title: 'Fixture visit', stock_max: 10, prices: [{ label: 'Adulto', amount: 50000 }] } }) },
     '@/src/lib/d1': { getDB: () => db },
+    '@/src/lib/opsroom': { origenSano: (v: unknown) => (typeof v === 'string' ? v : '') },
     '@/src/lib/db-d1': { createOrderAndReserve: async (_db: unknown, order: Record<string, unknown>) => {
       reservations++; writes.push(Object.values(order)); return { success: true };
     } },

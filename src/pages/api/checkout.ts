@@ -4,6 +4,7 @@ import { getEntry } from "astro:content";
 import { createHash } from "node:crypto";
 import { getDB } from "@/src/lib/d1";
 import { createOrderAndReserve } from "@/src/lib/db-d1";
+import { origenSano } from "@/src/lib/opsroom";
 import { getBoldEnvironment } from "@/src/lib/bold";
 import { getAvailablePrices } from "@/src/lib/events";
 import { EMAIL_RE, LIMITS, addDays, errorJSON, isAllowedOrigin, isCalendarDate, todayInBogota, withinRateLimit } from "@/src/lib/form-guard";
@@ -243,6 +244,7 @@ export const POST: APIRoute = async ({ request }) => {
       quantity: totalQuantity, amount: totalAmount,
       customerEmail: customerData.email, customerName: customerData.fullName,
       customerPhone: phoneOf(customerData),
+      origen: origenSano(body.origen) || null,
       ticketDetails: JSON.stringify(resolvedTickets),
     });
     if (!result.success) {

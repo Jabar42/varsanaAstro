@@ -65,6 +65,15 @@ export function acuseDe(envio: Promise<string>): Promise<Acuse> {
 const lineasAcuse = (a: Acuse | undefined, que: string) => !a ? [] : a.enviado
   ? ['', `Acuse automático enviado desde el sitio: «${a.asunto}». Es automático, no una respuesta del equipo.`]
   : ['', `No se pudo enviar el acuse automático: la persona no sabe que recibimos su ${que}.`];
+/**
+ * De dónde llegó la persona (lo arma public/analitica.js: «Instagram · entró por /pasadias · 2026-12-12»). Lo manda el
+ * navegador: es un dato orientativo, no una verificación. Se deja en una línea y con tope, sin caracteres de control.
+ */
+export function origenSano(v: unknown): string {
+  return typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200) : '';
+}
+const lineaOrigen = (o: string | null | undefined) => (o ? [`Llegó desde: ${o}`] : []);
+
 const tareaSinAcuse = (a: Acuse | undefined) => a && !a.enviado ? ' No le llegó el acuse automático: escríbele tú.' : '';
 /**
  * El acuse cuenta como primer contacto (decisión del 15 dic): el flujo crea el lead en CONTACTADO si salió y en
@@ -83,6 +92,7 @@ export interface SaleForOpsroom {
   quantity: number;
   amount: number;
   ticket_details: unknown;
+  origen?: string | null;
 }
 
 /** Venta aprobada: tarea para preparar la reserva y datos del comprador para el CRM. */
@@ -101,6 +111,7 @@ export function buildSaleTask(o: SaleForOpsroom, confirmacion?: Acuse) {
     `Cliente: ${o.customer_name}`,
     `Correo: ${o.customer_email}`,
     o.customer_phone ? `Teléfono: ${o.customer_phone}` : '',
+    ...lineaOrigen(o.origen),
     '',
     `Orden: ${o.bold_order_id}`,
     !confirmacion ? 'El cliente ya recibió el correo de confirmación (si falló, hay aviso en Telegram).'
@@ -139,13 +150,14 @@ export function buildReviewTask(boldOrderId: string, motivo: string, detalle: Re
 }
 
 /** Mensaje del formulario de contacto: tarea para responder y lead NUEVO (WEB) si el correo no existe. */
-export function buildContactTask(c: { nombre: string; email: string; mensaje: string; locale: string; pagina?: string; acuse?: Acuse }) {
+export function buildContactTask(c: { nombre: string; email: string; mensaje: string; locale: string; pagina?: string; origen?: string; acuse?: Acuse }) {
   const cuerpo = [
     `Mensaje del formulario de contacto del sitio (${c.locale === 'en' ? 'página en inglés' : 'página en español'}).`,
     '',
     `Nombre: ${c.nombre}`,
     `Correo: ${c.email}`,
     c.pagina ? `Desde: ${c.pagina}` : '',
+    ...lineaOrigen(c.origen),
     '',
     c.mensaje,
     '',
@@ -170,7 +182,7 @@ export function buildContactTask(c: { nombre: string; email: string; mensaje: st
  * existe, lead NUEVO (WEB) con cargo «Postulante a voluntariado» y el país como ciudad
  * (flujo «Voluntariado del sitio»).
  */
-export function buildVolunteerTask(a: VolunteerApplication, meta: { locale: string; id?: number | null; llegaHoy?: boolean; acuse?: Acuse }) {
+export function buildVolunteerTask(a: VolunteerApplication, meta: { locale: string; id?: number | null; llegaHoy?: boolean; origen?: string; acuse?: Acuse }) {
   const bloque = (titulo: string, lineas: string[]) => {
     const l = lineas.filter(Boolean);
     return l.length ? ['', `## ${titulo}`, ...l] : [];
@@ -204,6 +216,7 @@ export function buildVolunteerTask(a: VolunteerApplication, meta: { locale: stri
       a.instagram ? `Instagram: ${a.instagram}` : '',
       a.enlace ? `Enlace: ${a.enlace}` : '',
       `Nos conoció por: ${canal}`,
+      ...lineaOrigen(meta.origen),
     ]),
     '',
     meta.id ? `Postulación #${meta.id} en D1 (volunteer_applications).` : 'No quedó en D1: esta tarea es la copia de la postulación.',

@@ -31,6 +31,7 @@ function harness({ d1Fails = false, limited = false, opsroomOk = true, ackFails 
     '@/src/lib/telegram': { escapeHTML: (s: string) => s.replace(/</g, '&lt;'), sendTelegramMessage: async (t: string) => { telegram.push(t); } },
     '@/src/lib/opsroom': {
       acuseDe: opsroomLib.acuseDe,
+      origenSano: opsroomLib.origenSano,
       buildContactTask: (c: Record<string, unknown>) => ({ tipo: 'contacto', ...c }),
       postToOpsroomFlow: async (_f: string, p: Record<string, unknown>) => { opsroom.push({ ...p, acusesAntes: acks.length }); return opsroomOk; },
     },
