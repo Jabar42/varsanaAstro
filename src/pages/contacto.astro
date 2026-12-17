@@ -320,6 +320,7 @@ const l = (p: string) => localizePath(locale, p);
       try {
         const formData = new FormData(form);
         formData.set('pagina', location.pathname);
+        formData.set('origen', (window as any).varsanaAnalitica?.origen?.() ?? '');
         // El honeypot `website` viaja en el cuerpo; el servidor descarta el envío si viene lleno.
         if (!formData.has('website')) formData.set('website', '');
 
@@ -329,6 +330,7 @@ const l = (p: string) => localizePath(locale, p);
         if (data.success) {
           show(texts.success, 'ok');
           form.reset();
+          (window as any).varsanaAnalitica?.contar('contacto-enviado', { pagina: location.pathname });
         } else {
           show(errors[data.code ?? ''] ?? errors.server_error ?? texts.genericError, 'error');
           if (data.code === 'invalid_email') markInvalid([email]);

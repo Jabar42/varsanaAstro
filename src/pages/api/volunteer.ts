@@ -17,7 +17,7 @@ import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
 import { errorJSON, isAllowedOrigin, todayInBogota, withinRateLimit } from '@/src/lib/form-guard';
 import { escapeHTML, sendTelegramMessage } from '@/src/lib/telegram';
-import { acuseDe, buildVolunteerTask, postToOpsroomFlow } from '@/src/lib/opsroom';
+import { acuseDe, buildVolunteerTask, origenSano, postToOpsroomFlow } from '@/src/lib/opsroom';
 import { sendAcknowledgementEmail } from '@/src/lib/email';
 import {
   FLEXIBILIDAD, areaLines, checkApplication, companyLine, copCOP, formatStay, languagesLine,
@@ -104,7 +104,7 @@ export const POST: APIRoute = async ({ request }) => {
     acuseDe(sendAcknowledgementEmail(data.email, {
       kind: 'voluntariado', locale, nombre: data.nombre,
       llegada: data.llegada, salida: data.salida, noches: data.noches, llegaHoy,
-    }, id)).then((acuse) => postToOpsroomFlow('VOLUNTARIADO', buildVolunteerTask(data, { locale, id, llegaHoy, acuse }))),
+    }, id)).then((acuse) => postToOpsroomFlow('VOLUNTARIADO', buildVolunteerTask(data, { locale, id, llegaHoy, origen: origenSano(raw.origen), acuse }))),
   ]);
   const enOpsroom = opsroom.status === 'fulfilled' && opsroom.value === true;
 

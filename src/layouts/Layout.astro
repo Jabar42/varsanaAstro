@@ -111,7 +111,10 @@ const business = {
 
     <!-- Umami: sitio «Varsana Eco Aldea» (umami-beta-livid). data-domains: solo los dominios de producción (sin previews ni localhost). -->
     <!-- is:inline evita que Astro lo convierta en módulo y pierda currentScript y los atributos data-*. -->
-    <script is:inline defer src='https://umami-beta-livid.vercel.app/script.js' data-website-id='053d3a9c-261e-44c7-8137-af1cc1a0e82c' data-domains='varsana.com,www.varsana.com,varsana-co.iaforchange.workers.dev' data-exclude-search='true'></script>
+    <!-- data-before-send: de la dirección solo viajan los parámetros de campaña (utm_*); lo demás (órdenes de Bold, -->
+    <!-- búsquedas, identificadores de clic) se queda en el navegador. Ver /public/analitica.js. -->
+    <script is:inline defer src='/analitica.js'></script>
+    <script is:inline defer src='https://umami-beta-livid.vercel.app/script.js' data-website-id='053d3a9c-261e-44c7-8137-af1cc1a0e82c' data-domains='varsana.com,www.varsana.com,varsana-co.iaforchange.workers.dev' data-before-send='varsanaAntesDeEnviar'></script>
     <!-- Datos del negocio para buscadores (LocalBusiness). Solo datos publicados en el sitio. -->
     <script is:inline type="application/ld+json" set:html={JSON.stringify(business).replace(/</g, '\\u003c')} />
     <slot name="head" />
