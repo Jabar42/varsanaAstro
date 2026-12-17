@@ -15,7 +15,7 @@ test('Umami usa el sitio «Varsana Eco Aldea» y cuenta varsana.com (el tráfico
 
 test('el compilador conserva Umami como script clásico con su configuración, no como módulo', async () => {
   const compiled = await transform(layout, { filename: 'src/layouts/Layout.astro' });
-  assert.ok(!compiled.scripts.some((script) => script.type === 'external' && script.src.includes('umami-beta-livid.vercel.app')),
+  assert.ok(!compiled.scripts.some((script) => script.type === 'external' && script.src.includes('/api/v/p.js')),
     'Umami necesita document.currentScript: no se puede importar como módulo');
   assert.match(compiled.code, /data-website-id/);
   assert.match(compiled.code, /053d3a9c-261e-44c7-8137-af1cc1a0e82c/);
