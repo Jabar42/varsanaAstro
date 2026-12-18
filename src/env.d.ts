@@ -4,6 +4,8 @@ declare namespace App {
   interface Locals {
     /** Fijado por src/middleware.ts para toda página HTML. */
     locale?: 'es' | 'en';
+    /** Variante de cada experimento activo para este visitante (src/lib/experimentos.ts). */
+    variantes?: Record<string, string>;
   }
 }
 

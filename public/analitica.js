@@ -8,6 +8,10 @@
 // 3. Chat. Abrir el chat del sitio cuenta una vez por pestaña (el lanzador lleva data-chat-toggle).
 // 4. Página no encontrada. La 404 lleva data-pagina-no-encontrada: se cuenta con la dirección que falló.
 // 5. Origen del lead: `varsanaAnalitica.origen()` lo dan los formularios y el pago; el servidor lo agrega a la nota.
+// 6. Experimentos (src/lib/experimentos.ts): una exposición por sesión y experimento visto, y la variante en la primera
+//    conversión de cada tipo de la sesión. `varsanaAnalitica.experimentos()` lo manda el pago.
+// 7. Grabaciones de sesión (Umami): el 30 % de las sesiones, sin lo que se escribe en formularios.
+// 8. Navegadores automatizados (navigator.webdriver: bots que ejecutan JavaScript) no se cuentan.
 //
 // Va en un archivo propio (no inline) para que el navegador lo guarde en caché. Con ClientRouter el documento no se
 // recarga entre páginas: el escucha de clics se registra una sola vez y la 404 se revisa en cada astro:page-load.
@@ -26,11 +30,35 @@
     } catch { return direccion; }
   }
 
-  // Umami la llama antes de cada envío (data-before-send): devolver el payload lo envía; nunca se descarta nada.
-  window.varsanaAntesDeEnviar = (_tipo, payload) => {
+  const automatizado = navigator.webdriver === true;
+  const PRODUCCION = new Set(['varsana.com', 'www.varsana.com', 'varsana-co.iaforchange.workers.dev']);
+
+  // 6. Experimentos vistos: { id: { v, en } } 90 días en este navegador; en la sesión, cuáles ya se contaron.
+  const EXP = 'varsana:experimentos', CONVERSIONES = 'varsana:conversiones';
+  const leer = (almacen, clave, vacio) => { try { return JSON.parse(almacen.getItem(clave) || 'null') ?? vacio; } catch { return vacio; } };
+  const guardar = (almacen, clave, valor) => { try { almacen.setItem(clave, JSON.stringify(valor)); } catch { /* sin almacenamiento */ } };
+  function vistos() {
+    const limite = Date.now() - 90 * 86_400_000;
+    return Object.fromEntries(Object.entries(leer(localStorage, EXP, {})).filter(([, x]) => x && x.v && x.en > limite));
+  }
+  /** «id~variante.id~variante» de los experimentos que vio esta persona: lo manda el pago. */
+  const experimentos = () => Object.entries(vistos()).map(([id, x]) => `${id}~${x.v}`).join('.');
+  function conVariantes(payload) {
+    const m = vistos();
+    if (!Object.keys(m).length) return;
+    const ya = leer(sessionStorage, CONVERSIONES, []);
+    if (ya.includes(payload.name)) return;   // una conversión de cada tipo por sesión lleva la variante
+    guardar(sessionStorage, CONVERSIONES, [...ya, payload.name]);
+    payload.data = { ...(payload.data || {}), ...Object.fromEntries(Object.entries(m).map(([id, x]) => [`exp_${id}`, x.v])) };
+  }
+
+  // Umami la llama antes de cada envío (data-before-send): devolver el payload lo envía, null lo descarta.
+  window.varsanaAntesDeEnviar = (tipo, payload) => {
+    if (automatizado) return null;
     if (payload && typeof payload === 'object') {
       payload.url = limpiar(payload.url, true);
       payload.referrer = limpiar(payload.referrer, false);
+      if (tipo === 'event' && typeof payload.name === 'string' && payload.name !== 'experimento') conVariantes(payload);
     }
     return payload;
   };
@@ -78,7 +106,44 @@
 
   document.addEventListener('astro:page-load', () => {
     if (document.querySelector('[data-pagina-no-encontrada]')) contar('pagina-no-encontrada', { ruta: location.pathname });
+    exponer();
+    grabar();
   });
+
+  // 6. La página dice qué experimentos se ven en ella (<meta name="varsana-experimentos">, lo pone el Layout).
+  function exponer() {
+    const meta = document.querySelector('meta[name="varsana-experimentos"]');
+    if (!meta) return;
+    const m = vistos();
+    const sesion = leer(sessionStorage, EXP, {});
+    for (const par of (meta.getAttribute('content') || '').split('.')) {
+      const [id, v] = par.split('~');
+      if (!id || !v) continue;
+      m[id] = { v, en: Date.now() };
+      if (sesion[id] !== v) { sesion[id] = v; contar('experimento', { [`exp_${id}`]: v }); }
+    }
+    guardar(localStorage, EXP, m);
+    guardar(sessionStorage, EXP, sesion);
+  }
+
+  // 7. Grabación de la sesión: se decide una vez por sesión; el grabador sigue entre páginas (ClientRouter).
+  //    Lo escrito en formularios no se graba, ni lo marcado con data-no-grabar (p. ej. el resultado del pago).
+  const GRABAR = 'varsana:grabar', MUESTRA = 0.3;
+  function grabar() {
+    if (automatizado || window.varsanaGrabando || !PRODUCCION.has(location.hostname)) return;
+    let toca;
+    try {
+      toca = sessionStorage.getItem(GRABAR);
+      if (toca === null) { toca = Math.random() < MUESTRA ? '1' : '0'; sessionStorage.setItem(GRABAR, toca); }
+    } catch { return; }
+    if (toca !== '1') return;
+    window.varsanaGrabando = true;
+    const s = document.createElement('script');
+    s.src = '/api/v/g.js';
+    s.defer = true;
+    for (const [k, v] of Object.entries({ 'website-id': '053d3a9c-261e-44c7-8137-af1cc1a0e82c', 'sample-rate': '1', 'mask-level': 'moderate', 'max-duration': '600000', 'block-selector': '[data-no-grabar]' })) s.setAttribute(`data-${k}`, v);
+    document.head.appendChild(s);
+  }
 
   // 5. De dónde llegó la persona, para la ficha del lead en Opsroom. Se recuerda 30 días en este navegador: la última
   //    llegada con origen (una campaña o un sitio que enlaza) gana; entrar directo no borra un origen que ya había.
@@ -124,5 +189,5 @@
     } catch { return ''; }
   }
 
-  window.varsanaAnalitica = { contar, origen };
+  window.varsanaAnalitica = { contar, origen, experimentos };
 })();

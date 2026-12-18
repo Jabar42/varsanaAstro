@@ -9,7 +9,7 @@ const codigo = readFileSync(new URL('../public/analitica.js', import.meta.url), 
 type Nodo = { tag: string; attrs: Record<string, string>; padre: Nodo | null };
 function nodo(tag: string, attrs: Record<string, string> = {}, padre: Nodo | null = null): Nodo { return { tag, attrs, padre } }
 
-function navegador({ url = 'https://varsana.com/', referrer = '', guardado = {} as Record<string, string>, ahora = Date.parse('2026-12-17T15:00:00Z') } = {}) {
+function navegador({ url = 'https://varsana.com/', referrer = '', guardado = {} as Record<string, string>, ahora = Date.parse('2026-12-17T15:00:00Z'), webdriver = false, azar = 0.99 } = {}) {
   const enviados: [string, unknown][] = [];   // copiados como JSON: lo del contexto vm no es deepEqual a lo de aquí
   const escuchas: Record<string, ((e: any) => void)[]> = {};
   const almacen = new Map(Object.entries(guardado));
@@ -28,13 +28,20 @@ function navegador({ url = 'https://varsana.com/', referrer = '', guardado = {} 
     },
   });
   let hay404 = false;
+  let experimentos = '';
+  const insertados: Record<string, string>[] = [];
   const window: any = {
     location: { href: pagina.href, hostname: pagina.hostname, pathname: pagina.pathname, search: pagina.search },
     document: {
       referrer,
       addEventListener: (t: string, f: any) => { (escuchas[`d:${t}`] ??= []).push(f) },
-      querySelector: (s: string) => (s === '[data-pagina-no-encontrada]' && hay404 ? {} : null),
+      querySelector: (s: string) => (s === '[data-pagina-no-encontrada]' && hay404 ? {}
+        : s === 'meta[name="varsana-experimentos"]' && experimentos ? { getAttribute: () => experimentos } : null),
+      createElement: () => { const attrs: Record<string, string> = {}; return { attrs, setAttribute: (k: string, v: string) => { attrs[k] = v }, set src(v: string) { attrs.src = v } } },
+      head: { appendChild: (el: { attrs: Record<string, string> }) => insertados.push(el.attrs) },
     },
+    navigator: { webdriver },
+    Math: Object.assign(Object.create(Math), { random: () => azar }),
     addEventListener: (t: string, f: any) => { (escuchas[`w:${t}`] ??= []).push(f) },
     localStorage: { getItem: (k: string) => almacen.get(k) ?? null, setItem: (k: string, v: string) => almacen.set(k, v) },
     sessionStorage: (() => { const m = new Map(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => m.set(k, v) } })(),
@@ -44,7 +51,8 @@ function navegador({ url = 'https://varsana.com/', referrer = '', guardado = {} 
   runInNewContext(codigo, window);
   const conUmami = () => { window.umami = { track: (n: string, d: unknown) => enviados.push([n, JSON.parse(JSON.stringify(d))]) } };
   return {
-    window, enviados, almacen, conUmami,
+    window, enviados, almacen, conUmami, insertados,
+    experimentos(v: string) { experimentos = v },
     clic(n: Nodo) { for (const f of escuchas['d:click'] ?? []) f({ target: elemento(n) }) },
     cargar() { for (const f of escuchas['w:load'] ?? []) f({}) },
     pagina(es404: boolean) { hay404 = es404; for (const f of escuchas['d:astro:page-load'] ?? []) f({}) },
@@ -122,4 +130,45 @@ test('el origen: campaña, sitio que enlaza o directo; directo no pisa uno anter
 
   const otro = navegador({ url: 'https://varsana.com/', referrer: 'https://blog.ejemplo.org/post?id=9' });
   assert.match(otro.window.varsanaAnalitica.origen(), /^blog\.ejemplo\.org · /, 'un sitio desconocido va por su nombre, sin la dirección');
+});
+
+test('experimentos: una exposición por sesión, la variante en la primera conversión de cada tipo y en el pago', () => {
+  const b = navegador({ url: 'https://varsana.com/pasadias' });
+  b.conUmami();
+  b.pagina(false);
+  assert.deepEqual(b.enviados, [], 'sin experimentos en la página no se cuenta nada');
+  b.experimentos('boton-pasadias~quiero-ir');
+  b.pagina(false);
+  b.pagina(false);
+  assert.deepEqual(b.enviados, [['experimento', { 'exp_boton-pasadias': 'quiero-ir' }]], 'una vez por sesión');
+  const primera = b.window.varsanaAntesDeEnviar('event', { url: 'https://varsana.com/pasadias', name: 'checkout', data: { monto: 1 } });
+  assert.deepEqual(JSON.parse(JSON.stringify(primera.data)), { monto: 1, 'exp_boton-pasadias': 'quiero-ir' });
+  const segunda = b.window.varsanaAntesDeEnviar('event', { url: 'https://varsana.com/pasadias', name: 'checkout', data: { monto: 1 } });
+  assert.deepEqual(JSON.parse(JSON.stringify(segunda.data)), { monto: 1 }, 'la conversión cuenta una vez por sesión');
+  const vista = b.window.varsanaAntesDeEnviar('event', { url: 'https://varsana.com/pasadias' });
+  assert.equal(vista.data, undefined, 'las páginas vistas no llevan variante');
+  assert.equal(b.window.varsanaAnalitica.experimentos(), 'boton-pasadias~quiero-ir');
+});
+
+test('un navegador automatizado no envía nada a Umami ni graba', () => {
+  const b = navegador({ webdriver: true, azar: 0 });
+  assert.equal(b.window.varsanaAntesDeEnviar('event', { url: 'https://varsana.com/' }), null);
+  b.pagina(false);
+  assert.deepEqual(b.insertados, []);
+});
+
+test('grabación: se decide una vez por sesión y no se graba fuera de producción', () => {
+  const si = navegador({ azar: 0.1 });
+  si.pagina(false);
+  si.pagina(false);
+  assert.equal(si.insertados.length, 1, 'un solo grabador aunque se navegue');
+  assert.equal(si.insertados[0].src, '/api/v/g.js');
+  assert.equal(si.insertados[0]['data-mask-level'], 'moderate');
+  assert.equal(si.insertados[0]['data-block-selector'], '[data-no-grabar]');
+  const no = navegador({ azar: 0.9 });
+  no.pagina(false);
+  assert.deepEqual(no.insertados, []);
+  const local = navegador({ url: 'http://localhost:4321/', azar: 0 });
+  local.pagina(false);
+  assert.deepEqual(local.insertados, []);
 });

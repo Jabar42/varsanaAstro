@@ -5,6 +5,8 @@ import { getEntry } from 'astro:content';
 import { sendOrderConfirmationEmail } from '@/src/lib/email';
 import { sendTelegramMessage, buildSaleMessage, buildEmailErrorMessage, buildPaymentReviewMessage } from '@/src/lib/telegram';
 import { postToOpsroomFlow, buildSaleTask, buildReviewTask, type Acuse } from '@/src/lib/opsroom';
+import { enviarEventoServidor } from '@/src/lib/medicion';
+import { datosDeExperimentos } from '@/src/lib/experimentos';
 import {
   boldJSON, getBoldWebhookSecret, isBoldSale, isNonEmptyString, isRecord, verifyBoldSignature,
 } from '@/src/lib/bold';
@@ -22,6 +24,8 @@ interface OrderRow {
   customer_phone: string | null;
   ticket_details: string;
   origen: string | null;
+  experimentos: string | null;
+  sesion_umami: string | null;
   amount: number;
   currency: string;
 }
@@ -73,6 +77,13 @@ async function notifyApproval(orderId: string, order: OrderRow): Promise<void> {
   await postToOpsroomFlow('VENTAS', buildSaleTask({
     ...orderData, customer_phone: order.customer_phone, quantity: order.quantity, origen: order.origen,
   }, confirmacion));
+  // Umami: la venta cuenta aunque la persona no vuelva al sitio, en su visita y con las variantes que vio. Nunca lanza.
+  await enviarEventoServidor({
+    nombre: 'pago-aprobado',
+    url: '/pago/exito',
+    sesion: order.sesion_umami,
+    datos: { monto: order.amount, tipo: order.content_type, contenido: order.content_id, ...datosDeExperimentos(order.experimentos) },
+  });
 }
 
 /**
@@ -159,7 +170,8 @@ export const POST: APIRoute = async ({ request }) => {
     const db = getDB(env);
     const order = await db.prepare(
       `SELECT status, content_type, content_id, quantity, event_date,
-              customer_email, customer_name, customer_phone, ticket_details, amount, currency, origen
+              customer_email, customer_name, customer_phone, ticket_details, amount, currency, origen,
+              experimentos, sesion_umami
        FROM orders WHERE bold_order_id = ?`,
     ).bind(orderId).first<OrderRow>();
     if (!order) return skipped('order_not_found');

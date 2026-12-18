@@ -27,6 +27,8 @@ CREATE TABLE IF NOT EXISTS orders (
   quantity INTEGER NOT NULL DEFAULT 1,
   ticket_details TEXT,       -- JSON string con [{label, amount, quantity}]
   origen TEXT,               -- de dónde llegó la persona, según el navegador (migración 0004)
+  experimentos TEXT,         -- «id~variante.…» de los experimentos que vio (migración 0005)
+  sesion_umami TEXT,         -- token x-umami-cache de su visita (migración 0005)
   bold_tx_status TEXT,
   created_at TEXT DEFAULT (datetime('now')),
   updated_at TEXT DEFAULT (datetime('now'))

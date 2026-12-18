@@ -479,6 +479,9 @@ export default function BoldPaymentButton({
           customerData,
           locale,
           origen: (window as unknown as { varsanaAnalitica?: { origen?: () => string } }).varsanaAnalitica?.origen?.() ?? "",
+          // Experimentos que vio y su sesión en Umami: el webhook de Bold atribuye el pago a esa variante y esa visita.
+          experimentos: (window as unknown as { varsanaAnalitica?: { experimentos?: () => string } }).varsanaAnalitica?.experimentos?.() ?? "",
+          sesion: (window as unknown as { umami?: { getSession?: () => { cache?: string } } }).umami?.getSession?.()?.cache ?? "",
         }),
       });
 
