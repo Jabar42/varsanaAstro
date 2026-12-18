@@ -69,10 +69,10 @@ export function getBasePrice(
  * Retorna el primer precio cuyo deadline no ha pasado, o el último si todos pasaron.
  * Si se proporciona eventStart, se usa como deadline implícito para precios sin deadline.
  */
-export function getCurrentPrice(
-  prices: { label: string; amount: number; deadline?: Date }[],
+export function getCurrentPrice<P extends { label: string; amount: number; deadline?: Date }>(
+  prices: P[],
   eventStart?: Date,
-) {
+): P | null {
   if (!prices || prices.length === 0) return null;
 
   const now = new Date();

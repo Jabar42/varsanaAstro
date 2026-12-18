@@ -22,6 +22,7 @@ function navegador({ url = 'https://varsana.com/', referrer = '', guardado = {} 
       for (let x: Nodo | null = n; x; x = x.padre) {
         if (sel === 'header' || sel === 'footer') { if (x.tag === sel) return elemento(x); continue }
         if (sel === '[data-chat-toggle]') { if ('data-chat-toggle' in x.attrs) return elemento(x); continue }
+        if (sel === '[data-tarjeta]') { if ('data-tarjeta' in x.attrs) return elemento(x); continue }
         if (sel === 'a[href]') { if (x.tag === 'a' && 'href' in x.attrs) return elemento(x); continue }
       }
       return null;
@@ -171,4 +172,11 @@ test('grabación: se decide una vez por sesión y no se graba fuera de producci�
   const local = navegador({ url: 'http://localhost:4321/', azar: 0 });
   local.pagina(false);
   assert.deepEqual(local.insertados, []);
+});
+
+test('abrir una tarjeta de evento cuenta «abrir-evento» con su id (la meta de «precio-pareja»)', () => {
+  const b = navegador({ url: 'https://varsana.com/events' });
+  b.conUmami();
+  b.clic(nodo('p', {}, nodo('a', { href: '/events/exhala', 'data-tarjeta': 'evento', 'data-tarjeta-id': 'exhala' })));
+  assert.deepEqual(b.enviados, [['abrir-evento', { id: 'exhala', pagina: '/events' }]]);
 });

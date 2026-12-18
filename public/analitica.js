@@ -3,7 +3,7 @@
 // 1. Campañas. Umami recibe la dirección con sus parámetros, pero solo los de campaña (utm_*): así se sabe qué
 //    publicación o anuncio trajo a la persona, y nada más sale del navegador (ni la orden de Bold de /pago/exito, ni
 //    identificadores de clic). Lo mismo con la página de origen (referrer): solo su dirección, sin parámetros.
-// 2. Contactos. Un clic en WhatsApp, teléfono, correo, un enlace a otro sitio o el cambio de idioma se cuenta como
+// 2. Contactos y tarjetas. Abrir una tarjeta con data-tarjeta cuenta como «abrir-<tipo>». Un clic en WhatsApp, teléfono, correo, un enlace a otro sitio o el cambio de idioma se cuenta como
 //    evento, con la página y la zona (encabezado, pie o contenido) donde estaba el enlace.
 // 3. Chat. Abrir el chat del sitio cuenta una vez por pestaña (el lanzador lleva data-chat-toggle).
 // 4. Página no encontrada. La 404 lleva data-pagina-no-encontrada: se cuenta con la dirección que falló.
@@ -89,6 +89,10 @@
       contar('chat-abierto', { pagina: location.pathname });
       return;
     }
+
+    // Abrir una tarjeta (evento, …): `abrir-<tipo>` con su id. Es la meta de experimentos como «precio-pareja».
+    const tarjeta = destino.closest('[data-tarjeta]');
+    if (tarjeta) return contar(`abrir-${tarjeta.getAttribute('data-tarjeta')}`, { id: tarjeta.getAttribute('data-tarjeta-id') || '', pagina: location.pathname });
 
     const a = destino.closest('a[href]');
     if (!a) return;

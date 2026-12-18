@@ -6,7 +6,7 @@ import {
   leerAsignacion, manifiesto, variante,
 } from '../src/lib/experimentos';
 
-const boton: Experimento = { id: 'boton-pasadias', pregunta: '¿Qué texto del botón lleva a más pagos?', variantes: ['reservar', 'quiero-ir'], meta: 'checkout', paginas: ['/pasadias'], desde: '2026-12-18', activo: true };
+const boton: Experimento = { id: 'boton-pasadias', pregunta: '¿Qué texto del botón lleva a más pagos?', variantes: ['reservar', 'quiero-ir'], meta: 'checkout', paginas: ['/pasadias/*'], desde: '2026-12-18', activo: true };
 const inicio: Experimento = { id: 'portada', pregunta: '¿Qué foto de portada?', variantes: ['a', 'b', 'c'], meta: 'whatsapp', paginas: ['/'], desde: '2026-12-18', activo: true };
 const viejo: Experimento = { ...boton, id: 'viejo', activo: false };
 const lista = [boton, inicio, viejo];
@@ -70,4 +70,13 @@ test('/.well-known/opsroom.json publica los mismos experimentos que el código',
     assert.ok(e.variantes.length >= 2 && e.variantes.every((v) => /^[a-z0-9][a-z0-9-]{0,39}$/.test(v)));
     assert.match(e.desde, /^\d{4}-\d{2}-\d{2}$/);
   }
+});
+
+test('«precio-pareja» se ve en el inicio y en la lista de eventos, no en la ficha de un evento', () => {
+  const v = { 'precio-pareja': 'total-pareja' };
+  assert.deepEqual(expuestos('/', v), v);
+  assert.deepEqual(expuestos('/events', v), v);
+  assert.deepEqual(expuestos('/en/events', v), v);
+  assert.deepEqual(expuestos('/events/exhala-el-arte-de-soltar', v), {}, 'la ficha no muestra la tarjeta');
+  assert.deepEqual(expuestos('/pasadias', v), {});
 });

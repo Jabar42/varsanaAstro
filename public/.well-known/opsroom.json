@@ -44,5 +44,17 @@
       }
     }
   ],
-  "experimentos": []
+  "experimentos": [
+    {
+      "id": "precio-pareja",
+      "pregunta": "¿Tarjeta de evento con precio de pareja por persona o total de la pareja?",
+      "variantes": [
+        "por-persona",
+        "total-pareja"
+      ],
+      "meta": "abrir-evento",
+      "desde": "2026-12-18",
+      "activo": true
+    }
+  ]
 }
