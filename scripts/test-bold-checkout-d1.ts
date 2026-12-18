@@ -86,6 +86,12 @@ test('checkout regression: actual handler and atomic D1 SQL', async t => {
           assert.equal(result.payload.amount, expected, `${slug}: ${label} x ${quantity}`);
         }
       }
+      await reset(realContent('events/exhala-el-arte-de-soltar'));
+      for (const [label, quantity, expected] of [['General', 1, 350000], ['General', 2, 550000], ['Pareja', 1, 350000], ['Pareja', 2, 550000]] as const) {
+        const result = await send([{ label, quantity, amount: 1 }], 'event');
+        assert.equal(result.status, 200);
+        assert.equal(result.payload.amount, expected, `exhala: ${label} x ${quantity}`);
+      }
     });
     await t.test('splitting duplicated labels or aliases cannot alter volume pricing', async () => {
       await reset(realContent('events/temazcal-abundancia-consciente'));

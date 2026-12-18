@@ -49,6 +49,38 @@ for (const lang of ['es', 'en']) {
   });
 }
 
+for (const lang of ['es', 'en']) {
+  const exhala = 'exhala-el-arte-de-soltar';
+  test(`Exhala (${lang}): fecha, 40 cupos, foto y tarifas confirmadas`, () => {
+    const { data } = load(`${lang === 'en' ? 'en/' : ''}${exhala}.mdoc`);
+    assert.equal(String(data.event_start), '2026-12-26');
+    assert.equal(data.event_end, undefined);
+    assert.equal(data.stock_max, 40);
+    assert.deepEqual(data.prices, [
+      { label: 'General', amount: 350000 },
+      { label: 'Pareja', amount: 275000, min_quantity: 2 },
+    ]);
+    assert.match(pricesText(data.prices), /2 personas: \$550\.000 COP/);
+    assert.equal(data.image, '/images/eventos/exhala-el-arte-de-soltar-20261226.webp');
+    const photo = new URL(`../public${data.image}`, import.meta.url);
+    assert.ok(existsSync(photo));
+    // Follaje muy denso: a 1200x1600 no baja de ~300 KB sin degradarse; presupuesto propio de portada.
+    assert.ok(statSync(photo).size < 350000);
+  });
+
+  test(`Exhala (${lang}): horario confirmado, reserva web y limpieza editorial`, () => {
+    const { data, body } = load(`${lang === 'en' ? 'en/' : ''}${exhala}.mdoc`);
+    for (const time of ['8:30', '4:00']) assert.ok(body.includes(time), time);
+    assert.doesNotMatch(body, /6:00|8:00/);
+    assert.doesNotMatch(body, manualPayment);
+    assert.doesNotMatch(body, /321|4538242/);
+    assert.doesNotMatch(`${data.title} ${data.description} ${body}`, /\p{Extended_Pictographic}/u);
+    assert.doesNotMatch(body, /sidra|medicina|medicine/i);
+    assert.match(body, /nidra/i);
+    assert.match(body, lang === 'es' ? /reserva y el pago aquí, en la página/ : /booking and payment here on the website/);
+  });
+}
+
 test('eventos vigentes ES/EN: sin emojis ni instrucciones de pago manual en el contenido', () => {
   const today = new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10);
   for (const lang of ['', 'en/']) {
