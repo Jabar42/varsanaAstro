@@ -18,6 +18,7 @@
 import { defineMiddleware } from 'astro:middleware';
 import type { MiddlewareHandler } from 'astro';
 import { LOCALE_COOKIE, type Locale } from './i18n/utils';
+import { COOKIE_EXPERIMENTOS, DIAS_COOKIE, asignar } from './lib/experimentos';
 
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
@@ -98,6 +99,17 @@ const route: MiddlewareHandler = async (context, next) => {
   // Normalizar barra final: /pasadias/ → /pasadias (la raíz se mantiene).
   if (pathname.length > 1 && pathname.endsWith('/')) {
     return context.redirect(pathname.replace(/\/+$/, '') + search, 301);
+  }
+
+  // Experimentos (src/lib/experimentos.ts): la variante de cada uno, recordada 90 días. El rewrite de /en la hereda.
+  const reparto = asignar(context.cookies.get(COOKIE_EXPERIMENTOS)?.value);
+  context.locals.variantes = reparto.variantes;
+  if (reparto.cookie !== null) {
+    if (reparto.cookie) {
+      context.cookies.set(COOKIE_EXPERIMENTOS, reparto.cookie, { path: '/', maxAge: DIAS_COOKIE * 86_400, sameSite: 'lax', httpOnly: true, secure: true });
+    } else {
+      context.cookies.delete(COOKIE_EXPERIMENTOS, { path: '/' });
+    }
   }
 
   const cookieLocale = context.cookies.get(LOCALE_COOKIE)?.value;

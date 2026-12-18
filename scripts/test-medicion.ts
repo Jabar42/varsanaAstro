@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { SITIO_UMAMI, UMAMI, reenviarEvento, reescribirScript, servirScript } from '../src/lib/medicion';
+import { SITIO_UMAMI, UMAMI, enviarEventoServidor, motivoDeDescarte, reenviarEvento, reenviarGrabacion, reescribirGrabador, reescribirScript, servirScript, sesionSana } from '../src/lib/medicion';
 
 const script = 'x;const e=`${(t||u.src.split("/").slice(0,-1).join("/")).replace(/\\/$/,"")}/api/send`,P=1;';
 const evento = (payload: Record<string, unknown>, cab: Record<string, string> = {}) =>
@@ -64,4 +64,48 @@ test('el layout carga el contador desde el propio dominio y la CSP ya no nombra 
   assert.doesNotMatch(layout, /src='https:\/\/umami-beta-livid/);
   const mw = readFileSync(new URL('../src/middleware.ts', import.meta.url), 'utf8');
   assert.doesNotMatch(mw, /umami-beta-livid/);
+});
+
+const conCf = (r: Request, cf: Record<string, unknown>) => Object.assign(r, { cf });
+
+test('desde un centro de datos o un navegador sin interfaz no cuenta, y no se llama a Umami', async () => {
+  const nunca = async () => { throw new Error('no debía llamar a Umami'); };
+  const aws = conCf(evento({ website: SITIO_UMAMI, url: '/' }), { asn: 16509 });
+  assert.equal(motivoDeDescarte(aws), 'centro de datos (AS16509)');
+  const r = await reenviarEvento(aws, nunca);
+  assert.equal(r.status, 200);
+  assert.deepEqual(await r.json(), { disabled: true }, 'el script deja de enviar en esa página');
+  const headless = evento({ website: SITIO_UMAMI }, { 'user-agent': 'Mozilla/5.0 HeadlessChrome/131.0' });
+  assert.equal(motivoDeDescarte(headless), 'navegador automatizado');
+  assert.equal(motivoDeDescarte(conCf(evento({ website: SITIO_UMAMI }), { asn: 10620 })), null, 'Claro Colombia cuenta');
+  assert.equal(motivoDeDescarte(evento({ website: SITIO_UMAMI }, { 'user-agent': 'Mozilla/5.0 (Linux; Android 13; CUBOT KINGKONG) Chrome/131' })), null, 'un celular CUBOT no es un bot');
+});
+
+test('grabaciones: el grabador envía a /api/v/r y los trozos se reenvían a /api/record', async () => {
+  assert.match(reescribirGrabador('a=`${h.replace(/\\/$/,"")}/api/record`,p=1')!, /\}\/r`/);
+  assert.equal(reescribirGrabador('sin ruta'), null);
+  let url = '';
+  const trozo = new Request('https://varsana.com/api/v/r', { method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': 'Navegador/1', 'x-umami-cache': 'tok' }, body: JSON.stringify({ type: 'record', payload: { website: SITIO_UMAMI, events: [] } }) });
+  const r = await reenviarGrabacion(trozo, async (u) => { url = String(u); return new Response('{"ok":true}'); });
+  assert.equal(r.status, 200);
+  assert.equal(url, `${UMAMI}/api/record`);
+  const evento = new Request('https://varsana.com/api/v/r', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ type: 'event', payload: { website: SITIO_UMAMI } }) });
+  assert.equal((await reenviarGrabacion(evento, async () => new Response(''))).status, 403, 'por /r solo pasan grabaciones');
+});
+
+test('el pago aprobado se manda desde el servidor en la sesión de quien compró, y nunca lanza', async () => {
+  let visto: { url: string; init: RequestInit } | undefined;
+  const ok = await enviarEventoServidor({ nombre: 'pago-aprobado', url: '/pago/exito', sesion: 'a.b.c', datos: { monto: 70000, 'exp_boton': 'b' } }, async (u, init) => { visto = { url: String(u), init: init! }; return new Response('{}'); });
+  assert.equal(ok, true);
+  assert.equal(visto!.url, `${UMAMI}/api/send`);
+  const h = new Headers(visto!.init.headers);
+  assert.equal(h.get('x-umami-cache'), 'a.b.c');
+  assert.doesNotMatch(h.get('user-agent')!, /bot/i);
+  const cuerpo = JSON.parse(String(visto!.init.body));
+  assert.deepEqual(cuerpo.payload.data, { monto: 70000, exp_boton: 'b' });
+  assert.equal(cuerpo.payload.name, 'pago-aprobado');
+  assert.equal(await enviarEventoServidor({ nombre: 'x', url: '/' }, async () => { throw new Error('caído'); }), false);
+  assert.equal(sesionSana('eyJ.eyJ.sig-_'), 'eyJ.eyJ.sig-_');
+  assert.equal(sesionSana('<script>'), null);
+  assert.equal(sesionSana(undefined), null);
 });

@@ -19,6 +19,10 @@ export interface PendingOrderReservation {
   customerPhone?: string;
   /** De dónde llegó la persona (migración 0004); va a la nota de la venta en Opsroom. */
   origen?: string | null;
+  /** Experimentos que vio, «id~variante.…» (migración 0005); van con «pago-aprobado» a Umami. */
+  experimentos?: string | null;
+  /** Token de la sesión de Umami (x-umami-cache), para que el pago cuente en la visita de quien compró. */
+  sesionUmami?: string | null;
   ticketDetails: string;
 }
 
@@ -85,10 +89,12 @@ export async function createOrderAndReserve(
     ).bind(quantity, contentType, contentId, eventDate, quantity),
     db.prepare(
       `INSERT INTO orders (bold_order_id, content_type, content_id, event_date,
-         customer_email, customer_name, customer_phone, amount, currency, status, quantity, ticket_details, origen)
-       SELECT ?, ?, ?, ?, ?, ?, ?, ?, 'COP', 'pending', ?, ?, ? WHERE changes() = 1`
+         customer_email, customer_name, customer_phone, amount, currency, status, quantity, ticket_details, origen,
+         experimentos, sesion_umami)
+       SELECT ?, ?, ?, ?, ?, ?, ?, ?, 'COP', 'pending', ?, ?, ?, ?, ? WHERE changes() = 1`
     ).bind(order.orderId, contentType, contentId, eventDate, order.customerEmail,
-      order.customerName, order.customerPhone ?? null, order.amount, quantity, order.ticketDetails, order.origen ?? null),
+      order.customerName, order.customerPhone ?? null, order.amount, quantity, order.ticketDetails, order.origen ?? null,
+      order.experimentos ?? null, order.sesionUmami ?? null),
     db.prepare(
       `SELECT stock_max - stock_reserved AS available FROM inventory
        WHERE content_type = ? AND content_id = ? AND event_date = ?`

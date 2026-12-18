@@ -5,6 +5,8 @@ import { createHash } from "node:crypto";
 import { getDB } from "@/src/lib/d1";
 import { createOrderAndReserve } from "@/src/lib/db-d1";
 import { origenSano } from "@/src/lib/opsroom";
+import { experimentosSanos } from "@/src/lib/experimentos";
+import { sesionSana } from "@/src/lib/medicion";
 import { getBoldEnvironment } from "@/src/lib/bold";
 import { getAvailablePrices } from "@/src/lib/events";
 import { EMAIL_RE, LIMITS, addDays, errorJSON, isAllowedOrigin, isCalendarDate, todayInBogota, withinRateLimit } from "@/src/lib/form-guard";
@@ -245,6 +247,8 @@ export const POST: APIRoute = async ({ request }) => {
       customerEmail: customerData.email, customerName: customerData.fullName,
       customerPhone: phoneOf(customerData),
       origen: origenSano(body.origen) || null,
+      experimentos: experimentosSanos(body.experimentos),
+      sesionUmami: sesionSana(body.sesion),
       ticketDetails: JSON.stringify(resolvedTickets),
     });
     if (!result.success) {
