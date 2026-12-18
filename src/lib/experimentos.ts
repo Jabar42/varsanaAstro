@@ -29,14 +29,27 @@ export interface Experimento {
   variantes: string[];
   /** Evento de Umami que cuenta como éxito. */
   meta: string;
-  /** Prefijos de ruta (sin /en) donde se ve el experimento. */
+  /** Rutas (sin /en) donde se ve el experimento: exacta («/events») o con todo lo que cuelga de ella («/events/*»). */
   paginas: string[];
   /** Fecha de inicio (AAAA-MM-DD): los resultados se cuentan desde ese día. */
   desde: string;
   activo: boolean;
 }
 
-export const EXPERIMENTOS: Experimento[] = [];
+export const EXPERIMENTOS: Experimento[] = [
+  {
+    // Las tarjetas de eventos dicen «PAREJA $200.000», que es el precio por persona en pareja: ¿se entiende mejor (y
+    // abren más el evento) si dicen el total que paga la pareja, «PAREJA $400.000»? Solo cambia en tarjetas con precio
+    // de pareja; las de precio general se ven igual en las dos versiones. Ver src/components/EventCard.astro.
+    id: 'precio-pareja',
+    pregunta: '¿Tarjeta de evento con precio de pareja por persona o total de la pareja?',
+    variantes: ['por-persona', 'total-pareja'],
+    meta: 'abrir-evento',
+    paginas: ['/', '/events'],
+    desde: '2026-12-18',
+    activo: true,
+  },
+];
 
 export const COOKIE_EXPERIMENTOS = 'varsana_exp';
 export const DIAS_COOKIE = 90;
@@ -75,8 +88,8 @@ export function asignar(
 }
 
 const sinIdioma = (ruta: string) => (ruta === '/en' ? '/' : ruta.startsWith('/en/') ? ruta.slice(3) : ruta);
-const enPagina = (ruta: string, prefijo: string) =>
-  prefijo === '/' ? ruta === '/' : ruta === prefijo || ruta.startsWith(`${prefijo.replace(/\/$/, '')}/`);
+const enPagina = (ruta: string, patron: string) =>
+  patron.endsWith('/*') ? ruta === patron.slice(0, -2) || ruta.startsWith(patron.slice(0, -1)) : ruta === patron;
 
 /** Los experimentos que se ven en esta ruta, con la variante de este visitante. */
 export function expuestos(ruta: string, variantes: Record<string, string>, lista: Experimento[] = EXPERIMENTOS): Record<string, string> {
