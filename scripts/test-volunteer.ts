@@ -291,9 +291,14 @@ test('Opsroom gets the acceptance email (sent by the flow 12 h later) and the he
   assert.equal(p.salud, (valid as any).salud ?? '', 'the flow reads health to decide; it never goes into the acceptance');
   if ((valid as any).salud) assert.ok(!p.aceptacion_texto.includes((valid as any).salud));
   assert.ok(!Number.isNaN(Date.parse(p.aceptacion_hasta)), 'the flow waits until this time')
+  for (const r of volEs.recommendations.items) assert.ok(p.aceptacion_texto.includes(`- ${r}`), `recommendation: ${r}`);
+  assert.match(p.aceptacion_texto, /puente peatonal de Granada/);
+  assert.match(p.aceptacion_texto, /líder de voluntariado/);
+  assert.ok(!/bold|pago|pagar/i.test(p.aceptacion_texto), 'no payment link for now');
   const en = harness();
   await en.send({ ...valid, locale: 'en' });
   assert.equal((en.opsroom[0].payload as any).aceptacion_asunto, 'Your volunteer stay at Varsana is confirmed');
+  for (const r of volEn.recommendations.items) assert.ok((en.opsroom[0].payload as any).aceptacion_texto.includes(`- ${r}`), `recommendation: ${r}`);
 });
 
 test('the acceptance goes out 12 hours later, but in daytime in Colombia (8 a.m. to 7 p.m.)', () => {
