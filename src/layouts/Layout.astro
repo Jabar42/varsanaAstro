@@ -9,6 +9,7 @@ import { getLocale, localizePath } from '@/src/i18n/utils';
 
 import { ClientRouter } from 'astro:transitions';
 import { escribirAsignacion, expuestos } from '@/src/lib/experimentos';
+import { socialNetworks } from '@/src/lib/social';
 
 export interface Props {
   title?: string;
@@ -59,6 +60,7 @@ const business = {
     addressRegion: 'Cundinamarca',
     addressCountry: 'CO',
   },
+  sameAs: socialNetworks.map((network) => network.url),
 };
 // Experimentos que se ven en esta página: public/analitica.js cuenta la exposición y la agrega a las conversiones.
 const experimentosDeLaPagina = escribirAsignacion(expuestos(Astro.url.pathname, Astro.locals.variantes ?? {}));

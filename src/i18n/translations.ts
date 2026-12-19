@@ -309,6 +309,8 @@ export interface TranslationDict {
     privacy: string;
     terms: string;
     sitemap: string;
+    socialNetworks: string;
+    followOn: string;
     designSystem: string;
     copyright: string;
     language: string;
@@ -800,6 +802,8 @@ export const translations: Record<Locale, TranslationDict> = {
       privacy: 'Privacidad',
       terms: 'Condiciones',
       sitemap: 'Mapa del sitio',
+      socialNetworks: 'Redes sociales',
+      followOn: 'Varsana en {network}',
       designSystem: 'Design System',
       copyright: '© {year} Varsana Eco Yoga Aldea',
       language: 'Español (CO)',
@@ -1291,6 +1295,8 @@ export const translations: Record<Locale, TranslationDict> = {
       privacy: 'Privacy',
       terms: 'Terms',
       sitemap: 'Sitemap',
+      socialNetworks: 'Social media',
+      followOn: 'Varsana on {network}',
       designSystem: 'Design System',
       copyright: '© {year} Varsana Eco Yoga Aldea',
       language: 'English (US)',
