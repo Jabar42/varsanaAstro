@@ -190,11 +190,26 @@ export function buildContactTask(c: {
 }
 
 /**
+ * Cuándo sale la aceptación del voluntariado: 12 horas después de postularse, pero de día en
+ * Colombia (8:00 a. m. a 7:00 p. m., UTC−5 todo el año). Si a las 12 horas es de noche, sale a las
+ * 8:00 a. m. siguientes. El flujo espera hasta esta hora (`aceptacion_hasta`, ISO en UTC).
+ */
+export function aceptacionHasta(ahora: Date): string {
+  const BOGOTA = -5 * 3600_000, HORA = 3600_000;
+  const t = ahora.getTime() + 12 * HORA;
+  const local = new Date(t + BOGOTA);
+  const h = local.getUTCHours() + local.getUTCMinutes() / 60;
+  if (h >= 8 && h < 19) return new Date(t).toISOString();
+  const ocho = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate(), 8) - BOGOTA;
+  return new Date(h < 8 ? ocho : ocho + 24 * HORA).toISOString();
+}
+
+/**
  * Postulación al voluntariado: tarea con la postulación completa y, si el correo no
  * existe, lead NUEVO (WEB) con cargo «Postulante a voluntariado» y el país como ciudad
  * (flujo «Voluntariado del sitio»).
  */
-export function buildVolunteerTask(a: VolunteerApplication, meta: { locale: string; id?: number | null; llegaHoy?: boolean; origen?: string; acuse?: Acuse; aceptacion?: { asunto: string; texto: string } }) {
+export function buildVolunteerTask(a: VolunteerApplication, meta: { locale: string; id?: number | null; llegaHoy?: boolean; origen?: string; acuse?: Acuse; aceptacion?: { asunto: string; texto: string }; ahora?: Date }) {
   const bloque = (titulo: string, lineas: string[]) => {
     const l = lineas.filter(Boolean);
     return l.length ? ['', `## ${titulo}`, ...l] : [];
@@ -256,9 +271,9 @@ export function buildVolunteerTask(a: VolunteerApplication, meta: { locale: stri
     pais: a.pais.slice(0, 80),
     // la plantilla «Formulario del sitio» de Opsroom crea la tarea si es urgente, aunque el acuse haya salido
     ...(meta.llegaHoy ? { urgente: 'llega hoy' } : {}),
-    // la aceptación que el flujo manda a las 12 horas, salvo que «salud» diga algo de salud mental (lo revisa Ernesto)
+    // la aceptación que el flujo manda a las 12 horas (de día: aceptacion_hasta), salvo que «salud» diga algo de salud mental (lo revisa Ernesto)
     salud: (a.salud ?? '').slice(0, 2000),
-    ...(meta.aceptacion ? { aceptacion_asunto: meta.aceptacion.asunto, aceptacion_texto: meta.aceptacion.texto } : {}),
+    ...(meta.aceptacion ? { aceptacion_asunto: meta.aceptacion.asunto, aceptacion_texto: meta.aceptacion.texto, aceptacion_hasta: aceptacionHasta(meta.ahora ?? new Date()) } : {}),
     ...etapaPorAcuse(meta.acuse),
   };
 }

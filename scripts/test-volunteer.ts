@@ -290,7 +290,22 @@ test('Opsroom gets the acceptance email (sent by the flow 12 h later) and the he
   assert.match(p.aceptacion_texto, /aporte de manutención estimado es de \$[\d.]+ COP/);
   assert.equal(p.salud, (valid as any).salud ?? '', 'the flow reads health to decide; it never goes into the acceptance');
   if ((valid as any).salud) assert.ok(!p.aceptacion_texto.includes((valid as any).salud));
+  assert.ok(!Number.isNaN(Date.parse(p.aceptacion_hasta)), 'the flow waits until this time')
   const en = harness();
   await en.send({ ...valid, locale: 'en' });
   assert.equal((en.opsroom[0].payload as any).aceptacion_asunto, 'Your volunteer stay at Varsana is confirmed');
+});
+
+test('the acceptance goes out 12 hours later, but in daytime in Colombia (8 a.m. to 7 p.m.)', () => {
+  const { aceptacionHasta } = load('../src/lib/opsroom.ts', { 'cloudflare:workers': { env: {} }, '@/src/lib/volunteer': volunteer }) as { aceptacionHasta: (ahora: Date) => string };
+  // 2:09 p. m. en Bogotá → a las 12 h son las 2:09 a. m.: sale a las 8:00 a. m. de ese día
+  assert.equal(aceptacionHasta(new Date('2026-12-19T19:09:06Z')), '2026-12-20T13:00:00.000Z');
+  // 3:00 a. m. → 3:00 p. m., de día: a las 12 h exactas
+  assert.equal(aceptacionHasta(new Date('2026-12-19T08:00:00Z')), '2026-12-19T20:00:00.000Z');
+  // 9:30 a. m. → 9:30 p. m., de noche: 8:00 a. m. del día siguiente
+  assert.equal(aceptacionHasta(new Date('2026-12-19T14:30:00Z')), '2026-12-20T13:00:00.000Z');
+  // 7:00 a. m. → 7:00 p. m. justo: ya es de noche
+  assert.equal(aceptacionHasta(new Date('2026-12-19T12:00:00Z')), '2026-12-20T13:00:00.000Z');
+  // 8:00 p. m. → 8:00 a. m. siguiente, justo cuando abre
+  assert.equal(aceptacionHasta(new Date('2026-12-20T01:00:00Z')), '2026-12-20T13:00:00.000Z');
 });
