@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
+import * as textos from '../src/emails/textos-para-opsroom';
 
 function load(path: string, deps: Record<string, unknown>) {
   const exports: Record<string, unknown> = {};
@@ -35,6 +36,7 @@ function harness({ d1Fails = false, limited = false, opsroomOk = true, ackFails 
       buildContactTask: (c: Record<string, unknown>) => ({ tipo: 'contacto', ...c }),
       postToOpsroomFlow: async (_f: string, p: Record<string, unknown>) => { opsroom.push({ ...p, acusesAntes: acks.length }); return opsroomOk; },
     },
+    '@/src/emails/textos-para-opsroom': textos,
     '@/src/lib/email': {
       sendAcknowledgementEmail: async (to: string, props: Record<string, unknown>, id: number | null) => {
         acks.push({ to, props, id }); if (ackFails) throw new Error('Acknowledgement email unavailable');
@@ -84,27 +86,28 @@ test('honeypot: fake success and nothing is stored or sent', async () => {
   assert.equal(h.inserts.length + h.telegram.length + h.opsroom.length + h.acks.length, 0);
 });
 
-test('the person gets an acknowledgement in their language, keyed to the D1 row, without their message', async () => {
+test('the site no longer sends the acknowledgement: Opsroom gets the reply subject and the backup acknowledgement', async () => {
   const h = harness();
   await h.send(valid);
-  assert.deepEqual(JSON.parse(JSON.stringify(h.acks)), [{ to: 'ana@example.com', props: { kind: 'contacto', locale: 'en', nombre: 'Ana' }, id: 3 }]);
-  const sinD1 = harness({ d1Fails: true });
-  await sinD1.send({ ...valid, locale: 'es' });
-  assert.equal(sinD1.acks[0].id, null); assert.equal(sinD1.acks[0].props.locale, 'es');
+  assert.equal(h.acks.length, 0, 'Ananda answers from Opsroom; the acknowledgement is only a backup');
+  const c = h.opsroom[0].correos as { asuntoRespuesta: string; acuse: { asunto: string; texto: string } };
+  assert.equal(c.asuntoRespuesta, 'Re: your message to Varsana');
+  assert.equal(c.acuse.asunto, 'We received your message — Varsana');
+  assert.match(c.acuse.texto, /^Hello Ana,\n\nThank you for writing to us/);
+  assert.doesNotMatch(c.acuse.texto, /cupo el sábado/, 'the acknowledgement never repeats their message');
+  const es = harness();
+  await es.send({ ...valid, locale: 'es' });
+  assert.equal((es.opsroom[0].correos as any).asuntoRespuesta, 'Re: tu mensaje a Varsana');
+  assert.match((es.opsroom[0].correos as any).acuse.texto, /^Hola Ana,\n\nGracias por escribirnos/);
 });
 
-test('a failed acknowledgement does not fail the message', async () => {
-  const h = harness({ ackFails: true });
+test('if Opsroom does not get the message, the site sends the acknowledgement itself', async () => {
+  const h = harness({ opsroomOk: false });
   const r = await h.send(valid);
-  assert.equal(r.status, 200); assert.equal(h.inserts.length, 1); assert.equal(h.opsroom.length, 1);
-  assert.deepEqual(JSON.parse(JSON.stringify(h.opsroom[0].acuse)), { enviado: false });
-});
-
-test('Opsroom hears about the message after the acknowledgement, and learns whether it went out', async () => {
-  const h = harness();
-  await h.send(valid);
-  assert.equal(h.opsroom[0].acusesAntes, 1);
-  assert.deepEqual(JSON.parse(JSON.stringify(h.opsroom[0].acuse)), { enviado: true, asunto: 'Recibimos tu mensaje — Varsana' });
+  assert.equal(r.status, 200, 'D1 has it');
+  assert.deepEqual(JSON.parse(JSON.stringify(h.acks)), [{ to: 'ana@example.com', props: { kind: 'contacto', locale: 'en', nombre: 'Ana' }, id: 3 }]);
+  const falla = await harness({ opsroomOk: false, ackFails: true }).send(valid);
+  assert.equal(falla.status, 200, 'a failed acknowledgement does not fail the message');
 });
 
 test('if D1 fails the message is not lost when Opsroom received it; error only if nobody did', async () => {

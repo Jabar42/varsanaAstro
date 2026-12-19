@@ -1,9 +1,10 @@
 /**
  * POST /api/contact — formulario de /contacto (ES/EN).
  *
- * Guarda en D1 (`contacts`), avisa por Telegram, crea en Opsroom Varsana una
- * tarea y el lead (flujo «Contactos del sitio») y manda a quien escribió un acuse
- * de recibo en su idioma (sin repetir su mensaje). Solo desde el propio sitio
+ * Guarda en D1 (`contacts`), avisa por Telegram y lo pasa a Opsroom Varsana (flujo
+ * «Contactos del sitio»): lead con su mensaje como nota y respuesta de Ananda por correo
+ * desde contacto@varsana.com (o el acuse, si ella no puede). Si Opsroom no lo recibe,
+ * el sitio manda el acuse. Solo desde el propio sitio
  * (Origin), con límite de envíos por IP y honeypot `website`.
  *
  * Los errores llevan un `code` estable que la página traduce:
@@ -18,6 +19,7 @@ import { EMAIL_RE, LIMITS, errorJSON, isAllowedOrigin, withinRateLimit } from '@
 import { escapeHTML, sendTelegramMessage } from '@/src/lib/telegram';
 import { acuseDe, buildContactTask, origenSano, postToOpsroomFlow } from '@/src/lib/opsroom';
 import { sendAcknowledgementEmail } from '@/src/lib/email';
+import { acuseDeContactoEnTexto, asuntoDeRespuesta } from '@/src/emails/textos-para-opsroom';
 
 export const prerender = false;
 
@@ -80,14 +82,18 @@ export const POST: APIRoute = async ({ request }) => {
     guardado ? '' : '\n⚠️ No se guardó en la base de datos: este aviso es la única copia.',
   ].filter((l, i, a) => l !== '' || a[i - 1] !== '').join('\n');
 
+  // La respuesta la da Ananda desde Opsroom (flujo «Contactos del sitio»), por correo desde contacto@varsana.com, y
+  // si ella no puede, el flujo manda el acuse. Solo si Opsroom no recibió el mensaje, el sitio manda el acuse: que
+  // nadie se quede sin saber que lo recibimos.
   const [, opsroom] = await Promise.allSettled([
     sendTelegramMessage(aviso),
-    // El acuse sale antes del aviso a Opsroom para que la nota del lead diga si salió.
-    // Un acuse que no sale no invalida el mensaje: el equipo igual lo tiene.
-    acuseDe(sendAcknowledgementEmail(email, { kind: 'contacto', locale, nombre }, id)).then((acuse) =>
-      postToOpsroomFlow('CONTACTOS', buildContactTask({ nombre, email, mensaje, locale, pagina, origen, acuse }))),
+    postToOpsroomFlow('CONTACTOS', buildContactTask({
+      nombre, email, mensaje, locale, pagina, origen,
+      correos: { asuntoRespuesta: asuntoDeRespuesta(locale), acuse: acuseDeContactoEnTexto(nombre, locale) },
+    })),
   ]);
   const enOpsroom = opsroom.status === 'fulfilled' && opsroom.value === true;
+  if (!enOpsroom) await acuseDe(sendAcknowledgementEmail(email, { kind: 'contacto', locale, nombre }, id));
 
   // sendTelegramMessage no informa éxito: si D1 falló, solo Opsroom confirma que el mensaje no se perdió.
   if (!guardado && !enOpsroom) return errorJSON('server_error', 'No pudimos enviar tu mensaje', 500);

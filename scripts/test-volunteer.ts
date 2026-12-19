@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import * as volunteer from '../src/lib/volunteer';
+import * as textos from '../src/emails/textos-para-opsroom';
 import { es as volEs, en as volEn } from '../src/i18n/dictionaries/voluntariadoPage';
 import { es as formEs, en as formEn } from '../src/i18n/dictionaries/voluntariadoForm';
 
@@ -103,6 +104,7 @@ function harness({ d1Fails = false, limited = false, opsroomOk = true, ackFails 
       postToOpsroomFlow: async (flow: string, payload: Record<string, unknown>) => { opsroom.push({ flow, payload, acusesAntes: acks.length }); return opsroomOk; },
     },
     '@/src/lib/volunteer': volunteer,
+    '@/src/emails/textos-para-opsroom': textos,
     '@/src/lib/email': {
       sendAcknowledgementEmail: async (to: string, props: Record<string, unknown>, id: number | null) => {
         acks.push({ to, props, id }); if (ackFails) throw new Error('Acknowledgement email unavailable');
@@ -276,4 +278,19 @@ test('the volunteer page links to the form, and the form validates with the shar
   const wrangler = readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
   assert.match(wrangler, /"OPSROOM_VOLUNTARIADO_URL": "https:\/\/opsroom\.varsana\.com\/e\/varsana\/api\/flujos\/webhook\/flujo_/);
   assert.match(wrangler, /"VOLUNTEER_LIMITER"/);
+});
+
+test('Opsroom gets the acceptance email (sent by the flow 12 h later) and the health text it checks first', async () => {
+  const h = harness();
+  await h.send({ ...valid, locale: 'es' });
+  const p = h.opsroom[0].payload as Record<string, string>;
+  assert.equal(p.aceptacion_asunto, 'Tu voluntariado en Varsana está confirmado');
+  assert.match(p.aceptacion_texto, /^Hola .+,\n\n¡Te damos la bienvenida al voluntariado de Varsana! Tu postulación quedó aceptada/);
+  assert.match(p.aceptacion_texto, /El ingreso es de 8:00 a\. m\. a 5:00 p\. m\./);
+  assert.match(p.aceptacion_texto, /aporte de manutención estimado es de \$[\d.]+ COP/);
+  assert.equal(p.salud, (valid as any).salud ?? '', 'the flow reads health to decide; it never goes into the acceptance');
+  if ((valid as any).salud) assert.ok(!p.aceptacion_texto.includes((valid as any).salud));
+  const en = harness();
+  await en.send({ ...valid, locale: 'en' });
+  assert.equal((en.opsroom[0].payload as any).aceptacion_asunto, 'Your volunteer stay at Varsana is confirmed');
 });

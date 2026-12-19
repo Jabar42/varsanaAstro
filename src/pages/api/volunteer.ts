@@ -19,6 +19,7 @@ import { errorJSON, isAllowedOrigin, todayInBogota, withinRateLimit } from '@/sr
 import { escapeHTML, sendTelegramMessage } from '@/src/lib/telegram';
 import { acuseDe, buildVolunteerTask, origenSano, postToOpsroomFlow } from '@/src/lib/opsroom';
 import { sendAcknowledgementEmail } from '@/src/lib/email';
+import { aceptacionDeVoluntariado } from '@/src/emails/textos-para-opsroom';
 import {
   FLEXIBILIDAD, areaLines, checkApplication, companyLine, copCOP, formatStay, languagesLine,
   type VolunteerApplication,
@@ -104,7 +105,10 @@ export const POST: APIRoute = async ({ request }) => {
     acuseDe(sendAcknowledgementEmail(data.email, {
       kind: 'voluntariado', locale, nombre: data.nombre,
       llegada: data.llegada, salida: data.salida, noches: data.noches, llegaHoy,
-    }, id)).then((acuse) => postToOpsroomFlow('VOLUNTARIADO', buildVolunteerTask(data, { locale, id, llegaHoy, origen: origenSano(raw.origen), acuse }))),
+    }, id)).then((acuse) => postToOpsroomFlow('VOLUNTARIADO', buildVolunteerTask(data, {
+      locale, id, llegaHoy, origen: origenSano(raw.origen), acuse,
+      aceptacion: aceptacionDeVoluntariado({ nombre: data.nombre, locale, llegada: data.llegada, salida: data.salida, noches: data.noches, aporteEstimado: data.aporteEstimado }),
+    }))),
   ]);
   const enOpsroom = opsroom.status === 'fulfilled' && opsroom.value === true;
 

@@ -149,8 +149,16 @@ export function buildReviewTask(boldOrderId: string, motivo: string, detalle: Re
   };
 }
 
-/** Mensaje del formulario de contacto: tarea para responder y lead NUEVO (WEB) si el correo no existe. */
-export function buildContactTask(c: { nombre: string; email: string; mensaje: string; locale: string; pagina?: string; origen?: string; acuse?: Acuse }) {
+/**
+ * Mensaje del formulario de contacto (flujo «Contactos del sitio»): la persona entra al CRM con su mensaje como nota y
+ * Ananda le responde por correo desde contacto@varsana.com. El sitio ya no manda el acuse: va en `acuse_*` para que el
+ * flujo lo mande solo si Ananda no pudo responder. `tarea` es lo que queda para Ernesto si hace falta.
+ */
+export function buildContactTask(c: {
+  nombre: string; email: string; mensaje: string; locale: string; pagina?: string; origen?: string; acuse?: Acuse;
+  /** Asunto de la respuesta de Ananda y el acuse de respaldo (textos-para-opsroom.ts). */
+  correos?: { asuntoRespuesta: string; acuse: { asunto: string; texto: string } };
+}) {
   const cuerpo = [
     `Mensaje del formulario de contacto del sitio (${c.locale === 'en' ? 'página en inglés' : 'página en español'}).`,
     '',
@@ -173,6 +181,10 @@ export function buildContactTask(c: { nombre: string; email: string; mensaje: st
     nombre: c.nombre.slice(0, 120),
     correo: c.email.slice(0, 160),
     telefono: '',
+    // para Ananda y el correo que sale desde contacto@ (respuesta o, si ella no pudo, el acuse)
+    mensaje: c.mensaje.slice(0, 4000),
+    idioma: c.locale === 'en' ? 'inglés' : 'español',
+    ...(c.correos ? { asunto_respuesta: c.correos.asuntoRespuesta, acuse_asunto: c.correos.acuse.asunto, acuse_texto: c.correos.acuse.texto } : {}),
     ...etapaPorAcuse(c.acuse),
   };
 }
@@ -182,7 +194,7 @@ export function buildContactTask(c: { nombre: string; email: string; mensaje: st
  * existe, lead NUEVO (WEB) con cargo «Postulante a voluntariado» y el país como ciudad
  * (flujo «Voluntariado del sitio»).
  */
-export function buildVolunteerTask(a: VolunteerApplication, meta: { locale: string; id?: number | null; llegaHoy?: boolean; origen?: string; acuse?: Acuse }) {
+export function buildVolunteerTask(a: VolunteerApplication, meta: { locale: string; id?: number | null; llegaHoy?: boolean; origen?: string; acuse?: Acuse; aceptacion?: { asunto: string; texto: string } }) {
   const bloque = (titulo: string, lineas: string[]) => {
     const l = lineas.filter(Boolean);
     return l.length ? ['', `## ${titulo}`, ...l] : [];
@@ -244,6 +256,9 @@ export function buildVolunteerTask(a: VolunteerApplication, meta: { locale: stri
     pais: a.pais.slice(0, 80),
     // la plantilla «Formulario del sitio» de Opsroom crea la tarea si es urgente, aunque el acuse haya salido
     ...(meta.llegaHoy ? { urgente: 'llega hoy' } : {}),
+    // la aceptación que el flujo manda a las 12 horas, salvo que «salud» diga algo de salud mental (lo revisa Ernesto)
+    salud: (a.salud ?? '').slice(0, 2000),
+    ...(meta.aceptacion ? { aceptacion_asunto: meta.aceptacion.asunto, aceptacion_texto: meta.aceptacion.texto } : {}),
     ...etapaPorAcuse(meta.acuse),
   };
 }
