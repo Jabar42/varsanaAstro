@@ -447,6 +447,9 @@ export default function BoldPaymentButton({
   // Dos pasos: la reserva como siempre (fecha, personas y tus datos) → factura, acompañantes y aceptar.
   const [step, setStep] = useState(0);
   const [accepted, setAccepted] = useState(false);
+  // Hacia dónde se mueve el cambio de paso (adelante o atrás) y dónde empieza el formulario, para llevar la vista ahí.
+  const [direction, setDirection] = useState<"forward" | "back">("forward");
+  const rootRef = useRef<HTMLFormElement>(null);
   const stepHeadingRef = useRef<HTMLHeadingElement>(null);
   const stepMounted = useRef(false);
   const [boldReady, setBoldReady] = useState(false);
@@ -579,6 +582,7 @@ export default function BoldPaymentButton({
           eventDate: selectedDate || undefined,
           tickets: lines.filter((l) => l.quantity > 0).map((l) => ({ label: l.label, quantity: l.quantity, amount: l.unit })),
           customerData: { ...customerData, document: cleanDocument(customerData.document), city: cleanCity(customerData.city) },
+          acceptedTerms: accepted,
           attendees: attendees.slice(0, Math.max(0, totalQuantity - 1))
             .filter((a) => a.name.trim())
             .map((a) => ({ name: a.name.trim(), ...(a.document.trim() && { document: a.document.trim() }) })),
@@ -614,7 +618,7 @@ export default function BoldPaymentButton({
       setErrorMsg(err instanceof Error && err.message === tx.boldUnavailable ? tx.boldUnavailable : tx.err_server_error);
       onErrorRef.current?.(err instanceof Error ? err : new Error(tx.unexpectedError));
     }
-  }, [contentType, contentId, lines, customerData, attendees, totalQuantity, selectedDate, phase, boldReady, needsDatePicker, tx, locale]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [contentType, contentId, lines, customerData, attendees, accepted, totalQuantity, selectedDate, phase, boldReady, needsDatePicker, tx, locale]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const emailOk = isValidEmail(customerData.email);
   const documentOk = isValidDocument(customerData.documentType, customerData.document);
@@ -646,10 +650,16 @@ export default function BoldPaymentButton({
   // Al cambiar de paso, el foco va a su título (o al error, si lo hay) para quien usa teclado o lector de pantalla.
   useEffect(() => {
     if (!stepMounted.current) { stepMounted.current = true; return; }
-    (errorRef.current ?? stepHeadingRef.current)?.focus();
+    // El paso nuevo puede ser más corto que el anterior: si el inicio del formulario quedó fuera de la vista, se trae.
+    const root = rootRef.current;
+    if (root && root.getBoundingClientRect().top < 0) {
+      const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      root.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+    }
+    (errorRef.current ?? stepHeadingRef.current)?.focus({ preventScroll: true });
   }, [stepIndex]);
 
-  const goTo = (next: number) => { setErrorMsg(null); setStep(Math.max(0, next)); };
+  const goTo = (next: number) => { setErrorMsg(null); setDirection(next < stepIndex ? "back" : "forward"); setStep(Math.max(0, next)); };
 
   const setQuantity = (label: string, next: number) =>
     setQuantities((q) => {
@@ -720,8 +730,27 @@ export default function BoldPaymentButton({
   const documentInvalid = documentTouched && !!customerData.document && !documentOk;
 
   return (
-    <div className="space-y-4">
+    <form
+      ref={rootRef}
+      noValidate
+      // Un <form> con campos con nombre es lo que el navegador necesita para sugerir los datos guardados.
+      // Enter hace lo mismo que el botón del paso.
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (busy || missing.length > 0) return;
+        if (isLast) { if (canSubmit) void handleReserve(); } else goTo(stepIndex + 1);
+      }}
+      className="-mx-1 space-y-4 overflow-x-clip px-1 scroll-mt-28"
+    >
       <div>
+        {/* Dos tramos que se llenan: se ve de un vistazo en cuál paso se está */}
+        <div className="mb-2 flex gap-1.5" aria-hidden="true">
+          {steps.map((s, i) => (
+            <span key={s} className="h-1 flex-1 overflow-hidden rounded-full bg-near-black/10">
+              <span className={`block h-full rounded-full bg-forest-dark transition-transform duration-500 ease-out origin-left motion-reduce:transition-none ${i <= stepIndex ? "scale-x-100" : "scale-x-0"}`} />
+            </span>
+          ))}
+        </div>
         <p className="text-xs font-bold uppercase tracking-wide text-secondary-gray">
           {tx.stepOf.replace("{n}", String(stepIndex + 1)).replace("{total}", String(steps.length))}
         </p>
@@ -729,6 +758,9 @@ export default function BoldPaymentButton({
           {stepTitle}
         </h3>
       </div>
+
+      {/* El contenido del paso entra deslizándose desde el lado hacia el que se avanza */}
+      <div key={current} className={`space-y-4 ${stepMounted.current ? (direction === "back" ? "step-enter-back" : "step-enter") : ""}`}>
 
       {/* Lo ya elegido, a la vista en los pasos siguientes */}
       {current !== "people" && (
@@ -833,6 +865,7 @@ export default function BoldPaymentButton({
             <label htmlFor="bold-email" className={labelCls}>{tx.emailLabel}{req}</label>
             <input
               id="bold-email"
+              name="email"
               type="email"
               inputMode="email"
               autoComplete="email"
@@ -853,6 +886,7 @@ export default function BoldPaymentButton({
             <label htmlFor="bold-name" className={labelCls}>{tx.nameLabel}{req}</label>
             <input
               id="bold-name"
+              name="name"
               type="text"
               autoComplete="name"
               required
@@ -867,6 +901,7 @@ export default function BoldPaymentButton({
             <div className="flex gap-2">
               <select
                 aria-label={tx.dialCodeLabel}
+                name="tel-country-code"
                 autoComplete="tel-country-code"
                 value={customerData.dialCode}
                 onChange={(e) => setCustomerData((prev) => ({ ...prev, dialCode: e.target.value }))}
@@ -876,6 +911,7 @@ export default function BoldPaymentButton({
               </select>
               <input
                 id="bold-phone"
+                name="tel-national"
                 type="tel"
                 inputMode="tel"
                 autoComplete="tel-national"
@@ -906,6 +942,7 @@ export default function BoldPaymentButton({
               </select>
               <input
                 id="bold-document"
+                name="document"
                 type="text"
                 inputMode={customerData.documentType === "PA" ? "text" : "numeric"}
                 autoComplete="off"
@@ -927,6 +964,7 @@ export default function BoldPaymentButton({
             <label htmlFor="bold-city" className={labelCls}>{tx.cityLabel}{req}</label>
             <input
               id="bold-city"
+              name="city"
               type="text"
               autoComplete="address-level2"
               required
@@ -1006,6 +1044,8 @@ export default function BoldPaymentButton({
         </div>
       )}
 
+      </div>
+
       {errorMsg && (
         <div ref={errorRef} tabIndex={-1} role="alert" className="rounded-lg border border-rausch/25 bg-rausch/10 px-3 py-2.5 text-sm text-near-black">
           {errorMsg}
@@ -1047,7 +1087,7 @@ export default function BoldPaymentButton({
           {tx.missingIntro} {missing.join(", ")}.
         </p>
       )}
-    </div>
+    </form>
   );
 }
 

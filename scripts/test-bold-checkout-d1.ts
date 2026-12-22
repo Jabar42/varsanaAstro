@@ -323,6 +323,20 @@ test('checkout regression: actual handler and atomic D1 SQL', async t => {
       assert.equal(order.customer_document, 'AB123456');
       assert.equal(order.customer_city, 'Medellín b');
       assert.equal(order.attendees, null);
+      assert.equal(order.terms_accepted_at, null, 'sin la casilla marcada no se presume la aceptación');
+      assert.equal(order.terms_version, null);
+    });
+    await t.test('the policies checkbox leaves a record: when and which version', async () => {
+      await reset();
+      for (const acceptedTerms of ['true', 1, false]) assert.equal((await sendWith({ acceptedTerms }, buyer, 1)).status, 200);
+      assert.ok((await state()).orders.every((o: any) => o.terms_accepted_at === null && o.terms_version === null), 'solo cuenta un true');
+      await reset();
+      const before = Date.now();
+      assert.equal((await sendWith({ acceptedTerms: true }, buyer, 1)).status, 200);
+      const order = (await state()).orders[0] as any;
+      assert.equal(order.terms_version, load('src/lib/legal-documents.ts').LEGAL_VERSION);
+      assert.match(order.terms_version, /^\d{4}-\d{2}-\d{2}/);
+      assert.ok(Date.parse(order.terms_accepted_at) >= before - 1000 && Date.parse(order.terms_accepted_at) <= Date.now() + 1000);
     });
     await t.test('companions are optional, capped at seats minus the buyer, and stored clean', async () => {
       await reset();

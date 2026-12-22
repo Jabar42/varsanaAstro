@@ -29,6 +29,9 @@ export interface PendingOrderReservation {
   customerDocument?: string | null;
   customerCity?: string | null;
   attendees?: string | null;
+  /** Constancia de la casilla de políticas: cuándo y qué versión (migración 0007). */
+  termsAcceptedAt?: string | null;
+  termsVersion?: string | null;
 }
 
 /**
@@ -95,12 +98,14 @@ export async function createOrderAndReserve(
     db.prepare(
       `INSERT INTO orders (bold_order_id, content_type, content_id, event_date,
          customer_email, customer_name, customer_phone, amount, currency, status, quantity, ticket_details, origen,
-         experimentos, sesion_umami, customer_document_type, customer_document, customer_city, attendees)
-       SELECT ?, ?, ?, ?, ?, ?, ?, ?, 'COP', 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE changes() = 1`
+         experimentos, sesion_umami, customer_document_type, customer_document, customer_city, attendees,
+         terms_accepted_at, terms_version)
+       SELECT ?, ?, ?, ?, ?, ?, ?, ?, 'COP', 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE changes() = 1`
     ).bind(order.orderId, contentType, contentId, eventDate, order.customerEmail,
       order.customerName, order.customerPhone ?? null, order.amount, quantity, order.ticketDetails, order.origen ?? null,
       order.experimentos ?? null, order.sesionUmami ?? null,
-      order.customerDocumentType ?? null, order.customerDocument ?? null, order.customerCity ?? null, order.attendees ?? null),
+      order.customerDocumentType ?? null, order.customerDocument ?? null, order.customerCity ?? null, order.attendees ?? null,
+      order.termsAcceptedAt ?? null, order.termsVersion ?? null),
     db.prepare(
       `SELECT stock_max - stock_reserved AS available FROM inventory
        WHERE content_type = ? AND content_id = ? AND event_date = ?`

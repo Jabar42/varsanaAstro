@@ -35,6 +35,7 @@ async function checkout(overrides: Record<string, unknown> = {}) {
     '@/src/lib/bold': boldExports,
     '@/src/lib/events': eventsExports,
     '@/src/lib/reserva': load('../src/lib/reserva.ts', {}),
+    '@/src/lib/legal-documents': { LEGAL_VERSION: 'fixture' },
     '@/src/lib/form-guard': load('../src/lib/form-guard.ts', { 'cloudflare:workers': { env: bindings } }),
     'node:crypto': crypto,
     'astro:content': { getEntry: async () => ({ data: { title: 'Fixture visit', stock_max: 10, prices: [{ label: 'Adulto', amount: 50000 }] } }) },

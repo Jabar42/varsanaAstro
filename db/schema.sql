@@ -33,6 +33,8 @@ CREATE TABLE IF NOT EXISTS orders (
   customer_document TEXT,    -- número, sin puntos ni espacios (migración 0006)
   customer_city TEXT,        -- ciudad de quien paga, para facturación (migración 0006)
   attendees TEXT,            -- JSON [{name, document?}] de los acompañantes (migración 0006)
+  terms_accepted_at TEXT,    -- cuándo marcó la casilla de políticas, ISO 8601 (migración 0007)
+  terms_version TEXT,        -- versión de las políticas que aceptó (migración 0007)
   bold_tx_status TEXT,
   created_at TEXT DEFAULT (datetime('now')),
   updated_at TEXT DEFAULT (datetime('now'))
