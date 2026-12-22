@@ -138,9 +138,17 @@ const TEXTS = {
     err_missing_city: "Escribe tu ciudad.",
     err_invalid_attendees: "Revisa los datos de tus acompañantes.",
     stepOf: "Paso {n} de {total}",
-    stepPeople: "Personas",
-    stepDatePeople: "Fecha y personas",
-    stepDetails: "Tus datos",
+    stepBooking: "Tu reserva",
+    stepFinish: "Para terminar",
+    billingLegend: "Datos para la factura",
+    acceptBefore: "He leído y acepto la ",
+    acceptPayments: "política de pagos y reservas",
+    acceptTerms: "los términos",
+    acceptPrivacy: "la política de privacidad",
+    acceptAnd: " y ",
+    acceptNote: "Aceptar no autoriza publicidad ni el uso de tu imagen.",
+    acceptChoices: "Tus decisiones sobre datos e imagen",
+    missingAccept: "aceptar las políticas",
     stepAttendees: "Quiénes te acompañan",
     continue: "Continuar",
     back: "Volver",
@@ -234,9 +242,17 @@ const TEXTS = {
     err_missing_city: "Please enter your city.",
     err_invalid_attendees: "Please check your companions' details.",
     stepOf: "Step {n} of {total}",
-    stepPeople: "Guests",
-    stepDatePeople: "Date and guests",
-    stepDetails: "Your details",
+    stepBooking: "Your booking",
+    stepFinish: "Almost done",
+    billingLegend: "Invoice details",
+    acceptBefore: "I have read and accept the ",
+    acceptPayments: "payments and bookings policy",
+    acceptTerms: "the terms",
+    acceptPrivacy: "the privacy policy",
+    acceptAnd: " and ",
+    acceptNote: "Accepting does not grant permission for advertising or use of your image.",
+    acceptChoices: "Your data and image choices",
+    missingAccept: "accepting the policies",
     stepAttendees: "Who is coming with you",
     continue: "Continue",
     back: "Back",
@@ -375,8 +391,8 @@ function openBoldCheckout(
 
 /** Indicativos más comunes para quien reserva; +57 por defecto. */
 const DIAL_CODES = ["57", "1", "34", "52", "54", "56", "51", "593", "58", "55", "44", "49", "33", "39"];
-/** Errores del servidor que se corrigen en el paso «Tus datos». */
-const DETAILS_ERRORS = new Set(["missing_customer", "invalid_email", "missing_document", "invalid_document", "missing_city"]);
+/** Errores del servidor que se corrigen en el segundo paso (documento y ciudad). */
+const DETAILS_ERRORS = new Set(["missing_document", "invalid_document", "missing_city"]);
 /** Errores que no dependen de un paso: el aviso sale donde está la persona. */
 const STAY_ERRORS = new Set(["invalid_attendees", "rate_limited", "server_error", "payment_unavailable", "forbidden_origin"]);
 /** Igual que MAX_PER_ORDER en src/pages/api/checkout.ts. */
@@ -428,8 +444,9 @@ export default function BoldPaymentButton({
   const [emailTouched, setEmailTouched] = useState(false);
   const [documentTouched, setDocumentTouched] = useState(false);
   const [attendees, setAttendees] = useState<AttendeeDraft[]>([]);
-  // Pasos: personas (y fecha) → tus datos → acompañantes (solo si reservas para más de una persona).
+  // Dos pasos: la reserva como siempre (fecha, personas y tus datos) → factura, acompañantes y aceptar.
   const [step, setStep] = useState(0);
+  const [accepted, setAccepted] = useState(false);
   const stepHeadingRef = useRef<HTMLHeadingElement>(null);
   const stepMounted = useRef(false);
   const [boldReady, setBoldReady] = useState(false);
@@ -605,25 +622,26 @@ export default function BoldPaymentButton({
   const missingPeople = [
     needsDatePicker && !selectedDate ? tx.missingDate : null,
     totalQuantity === 0 ? tx.missingPeople : null,
-  ].filter(Boolean) as string[];
-  const missingDetails = [
     !emailOk ? tx.missingEmail : null,
     !customerData.fullName.trim() ? tx.missingName : null,
+  ].filter(Boolean) as string[];
+  const missingDetails = [
     !documentOk ? tx.missingDocument : null,
     !cityOk ? tx.missingCity : null,
+    !accepted ? tx.missingAccept : null,
   ].filter(Boolean) as string[];
   const canSubmit = boldReady && missingPeople.length + missingDetails.length === 0 && phase !== "submitting";
 
-  // Un paso por pantalla, para no mostrar un formulario largo. El de acompañantes
-  // solo existe cuando la reserva es para más de una persona.
+  // La primera vista es la de siempre; lo nuevo (factura, acompañantes y aceptar) va en la segunda.
   const companions = Math.max(0, totalQuantity - 1);
-  const steps = companions > 0 ? (["people", "details", "attendees"] as const) : (["people", "details"] as const);
+  const steps = ["people", "details"] as const;
   const stepIndex = Math.min(step, steps.length - 1);
   const current = steps[stepIndex];
   const isLast = stepIndex === steps.length - 1;
-  const missing = current === "people" ? missingPeople : current === "details" ? missingDetails : [];
-  const stepTitle = current === "people" ? (needsDatePicker ? tx.stepDatePeople : tx.stepPeople)
-    : current === "details" ? tx.stepDetails : tx.stepAttendees;
+  const missing = current === "people" ? missingPeople : missingDetails;
+  const stepTitle = current === "people" ? tx.stepBooking : tx.stepFinish;
+  const legal = (path: string) => (locale === "en" ? `/en${path}` : path);
+  const legalLink = "underline underline-offset-2 hover:text-near-black";
 
   // Al cambiar de paso, el foco va a su título (o al error, si lo hay) para quien usa teclado o lector de pantalla.
   useEffect(() => {
@@ -808,9 +826,9 @@ export default function BoldPaymentButton({
       )}
 
       {/* Datos de quien reserva y paga */}
-      {current === "details" && (
-        <fieldset className="space-y-3" disabled={busy}>
-          <legend className="sr-only">{tx.yourDetails}</legend>
+      {current === "people" && (
+        <fieldset className="space-y-3 rounded-xl border border-near-black/10 p-3" disabled={busy}>
+          <legend className="px-1 text-sm font-semibold text-near-black">{tx.yourDetails}</legend>
           <div className="space-y-1.5">
             <label htmlFor="bold-email" className={labelCls}>{tx.emailLabel}{req}</label>
             <input
@@ -868,6 +886,13 @@ export default function BoldPaymentButton({
               />
             </div>
           </div>
+        </fieldset>
+      )}
+
+      {/* Para la factura: documento y ciudad */}
+      {current === "details" && (
+        <fieldset className="space-y-3" disabled={busy}>
+          <legend className="sr-only">{tx.billingLegend}</legend>
           <div className="space-y-1.5">
             <label htmlFor="bold-document" className={labelCls}>{tx.documentLabel}{req}</label>
             <div className="flex gap-2">
@@ -916,8 +941,9 @@ export default function BoldPaymentButton({
       )}
 
       {/* Acompañantes: opcional, para la lista de ingreso */}
-      {current === "attendees" && (
-        <div className="space-y-3">
+      {current === "details" && companions > 0 && (
+        <div className="space-y-3 border-t border-near-black/10 pt-3">
+          <p className={labelCls}>{tx.stepAttendees}</p>
           <p className="text-sm text-secondary-gray">{tx.attendeesIntro}</p>
           {Array.from({ length: companions }, (_, i) => {
             const a = attendees[i] ?? { name: "", document: "" };
@@ -948,6 +974,35 @@ export default function BoldPaymentButton({
               </fieldset>
             );
           })}
+        </div>
+      )}
+
+      {/* Lo último antes de reservar: aceptar las políticas, en una línea discreta */}
+      {current === "details" && (
+        <div className="space-y-1 text-xs leading-relaxed text-secondary-gray">
+          <label className="flex items-start gap-2">
+            <input
+              type="checkbox"
+              required
+              disabled={busy}
+              checked={accepted}
+              onChange={(e) => setAccepted(e.target.checked)}
+              className="mt-0.5 h-4 w-4 shrink-0 rounded border-near-black/30 accent-forest-dark"
+            />
+            <span>
+              {tx.acceptBefore}
+              <a className={legalLink} href={legal("/politica-de-pagos-y-reservaciones")} target="_blank" rel="noopener">{tx.acceptPayments}</a>
+              {", "}
+              <a className={legalLink} href={legal("/terminos-y-condiciones")} target="_blank" rel="noopener">{tx.acceptTerms}</a>
+              {tx.acceptAnd}
+              <a className={legalLink} href={legal("/politica-de-privacidad")} target="_blank" rel="noopener">{tx.acceptPrivacy}</a>
+              {"."}
+            </span>
+          </label>
+          <p className="pl-6">
+            {tx.acceptNote}{" "}
+            <a className={legalLink} href={legal("/autorizaciones")} target="_blank" rel="noopener">{tx.acceptChoices}</a>
+          </p>
         </div>
       )}
 

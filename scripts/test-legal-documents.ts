@@ -106,7 +106,12 @@ test('las diez páginas públicas no contienen instrucciones editoriales ni chec
 test('navegación: footer e índice HTML enlazan todos los documentos; avisos antes de formularios', () => {
   assert.match(read('src/components/Footer.astro'), /legalDocuments\[locale\]\.map/);
   assert.match(read('src/pages/mapa-del-sitio.astro'), /legalDocuments\[locale\]\.map/);
-  for (const path of ['src/pages/events/[slug].astro', 'src/pages/pasadias/[slug].astro', 'src/pages/hospedaje.astro', 'src/pages/hospedaje/[slug].astro']) assert.match(read(path), /<LegalNotice booking/);
+  for (const path of ['src/pages/hospedaje.astro', 'src/pages/hospedaje/[slug].astro']) assert.match(read(path), /<LegalNotice booking/);
+  // En eventos y pasadías el aviso va dentro del formulario de reserva, al final: una casilla que hay que marcar, con los cuatro enlaces.
+  const reserva = read('src/components/BoldPaymentButton.tsx');
+  for (const ruta of ['/politica-de-pagos-y-reservaciones', '/terminos-y-condiciones', '/politica-de-privacidad', '/autorizaciones']) assert.ok(reserva.includes(`legal("${ruta}")`), ruta);
+  assert.match(reserva, /type="checkbox"\s+required/);
+  assert.match(reserva, /!accepted \? tx\.missingAccept/);
   for (const path of ['src/pages/contacto.astro', 'src/pages/voluntariado/postular.astro']) assert.match(read(path), /<LegalNotice/);
   for (const slug of expected.slice(0, 3)) assert.ok(read('src/emails/OrderConfirmationEmail.tsx').includes(`https://varsana.com/${slug}`));
 });

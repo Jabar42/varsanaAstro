@@ -1,7 +1,6 @@
 ---
 
 import Layout from '@/src/layouts/Layout.astro';
-import LegalNotice from '@/src/components/LegalNotice.astro';
 import { render } from 'astro:content';
 import { baseSlug, getLocalizedEntry } from '@/src/lib/content-locale';
 import { displayPriceLabel } from '@/src/i18n/price-labels';
@@ -120,7 +119,6 @@ const numberLocale = locale === 'en' ? 'en-US' : 'es-CO';
           </div>
 
           <!-- Payment Button -->
-          <LegalNotice booking />
           <BoldPaymentButton
             client:load
             locale={locale}
