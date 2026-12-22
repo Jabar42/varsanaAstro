@@ -34,6 +34,7 @@ async function checkout(overrides: Record<string, unknown> = {}) {
     'cloudflare:workers': { env: bindings },
     '@/src/lib/bold': boldExports,
     '@/src/lib/events': eventsExports,
+    '@/src/lib/reserva': load('../src/lib/reserva.ts', {}),
     '@/src/lib/form-guard': load('../src/lib/form-guard.ts', { 'cloudflare:workers': { env: bindings } }),
     'node:crypto': crypto,
     'astro:content': { getEntry: async () => ({ data: { title: 'Fixture visit', stock_max: 10, prices: [{ label: 'Adulto', amount: 50000 }] } }) },
@@ -52,7 +53,7 @@ async function checkout(overrides: Record<string, unknown> = {}) {
     method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://varsana.com' }, body: JSON.stringify({
       contentType: 'pasadia', contentId: 'a-very-long-content-slug-that-must-not-appear-in-bold-reference-because-of-the-sixty-character-limit',
       eventDate: '2027-01-10', tickets: [{ label: 'Adulto', quantity: 2 }],
-      customerData: { email: 'fixture@example.invalid', fullName: 'Fixture' },
+      customerData: { email: 'fixture@example.invalid', fullName: 'Fixture', documentType: 'CC', document: '1.020.304.050', city: 'Bogotá' },
     }),
   });
   const response: Response = await exports.POST({ request });

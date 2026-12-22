@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { displayPriceLabel } from "../i18n/price-labels";
+import { DOCUMENT_TYPES, BOOKING_LIMITS, cleanCity, cleanDocument, isValidDocument, type DocumentType } from "../lib/reserva";
 
 // ---------------------------------------------------------------------------
 // Global type declaration — elimina todos los (window as any).BoldCheckout
@@ -21,6 +22,16 @@ interface CustomerData {
   fullName: string;
   phone?: string;
   dialCode?: string;
+  /** Documento y ciudad de quien paga: los pide la facturación. */
+  documentType: DocumentType;
+  document: string;
+  city: string;
+}
+
+/** Quien acompaña a quien paga: solo para la lista de asistentes. Opcional. */
+interface AttendeeDraft {
+  name: string;
+  document: string;
 }
 
 interface CheckoutPayload {
@@ -122,6 +133,36 @@ const TEXTS = {
     err_insufficient_stock: "Solo quedan {n} cupos para esa fecha.",
     err_insufficient_stock_none: "No quedan cupos para esa fecha. Prueba con otra.",
     err_server_error: "No pudimos crear la reserva. Inténtalo de nuevo en unos minutos.",
+    err_missing_document: "Escribe tu tipo y número de documento.",
+    err_invalid_document: "Revisa el número de documento: solo números, sin puntos (en pasaporte también letras).",
+    err_missing_city: "Escribe tu ciudad.",
+    err_invalid_attendees: "Revisa los datos de tus acompañantes.",
+    stepOf: "Paso {n} de {total}",
+    stepPeople: "Personas",
+    stepDatePeople: "Fecha y personas",
+    stepDetails: "Tus datos",
+    stepAttendees: "Quiénes te acompañan",
+    continue: "Continuar",
+    back: "Volver",
+    change: "Cambiar",
+    onePerson: "1 persona",
+    nPeople: "{n} personas",
+    documentTypeLabel: "Tipo de documento",
+    documentLabel: "Número de documento",
+    cityLabel: "Ciudad",
+    billingHelp: "El documento y la ciudad son para la factura.",
+    doc_CC: "Cédula de ciudadanía",
+    doc_CE: "Cédula de extranjería",
+    doc_TI: "Tarjeta de identidad",
+    doc_PA: "Pasaporte",
+    doc_NIT: "NIT",
+    invalidDocumentInline: "Revisa el número: solo números, sin puntos (en pasaporte también letras).",
+    missingDocument: "tu documento",
+    missingCity: "tu ciudad",
+    attendeesIntro: "Opcional. Con sus nombres preparamos la lista de ingreso. Puedes dejarlo vacío y reservar.",
+    attendeeN: "Acompañante {n}",
+    attendeeName: "Nombre completo",
+    attendeeDocument: "Documento (opcional)",
   },
   en: {
     loadFailed: "We couldn't load the payment gateway. Please try reloading the page.",
@@ -188,6 +229,36 @@ const TEXTS = {
     err_insufficient_stock: "Only {n} spots left for that date.",
     err_insufficient_stock_none: "There are no spots left for that date. Try another one.",
     err_server_error: "We couldn't create the booking. Please try again in a few minutes.",
+    err_missing_document: "Please enter your ID type and number.",
+    err_invalid_document: "Please check the ID number: digits only, no dots (passports may include letters).",
+    err_missing_city: "Please enter your city.",
+    err_invalid_attendees: "Please check your companions' details.",
+    stepOf: "Step {n} of {total}",
+    stepPeople: "Guests",
+    stepDatePeople: "Date and guests",
+    stepDetails: "Your details",
+    stepAttendees: "Who is coming with you",
+    continue: "Continue",
+    back: "Back",
+    change: "Change",
+    onePerson: "1 guest",
+    nPeople: "{n} guests",
+    documentTypeLabel: "ID type",
+    documentLabel: "ID number",
+    cityLabel: "City",
+    billingHelp: "We ask for your ID and city for the invoice.",
+    doc_CC: "Colombian ID (cédula)",
+    doc_CE: "Foreigner ID (cédula de extranjería)",
+    doc_TI: "Identity card (minors)",
+    doc_PA: "Passport",
+    doc_NIT: "NIT (company tax ID)",
+    invalidDocumentInline: "Please check the number: digits only, no dots (passports may include letters).",
+    missingDocument: "your ID",
+    missingCity: "your city",
+    attendeesIntro: "Optional. We use their names to prepare the entry list. You can leave this empty and book.",
+    attendeeN: "Guest {n}",
+    attendeeName: "Full name",
+    attendeeDocument: "ID (optional)",
   },
 } as const satisfies Record<Locale, Record<string, string>>;
 
@@ -294,6 +365,8 @@ function openBoldCheckout(
       fullName: customer.fullName,
       ...(customer.phone && { phone: customer.phone }),
       ...(customer.dialCode && { dialCode: customer.dialCode }),
+      // Bold acepta los mismos tipos (CC, CE, TI, PA, NIT): así no se escribe dos veces.
+      ...(customer.document && { documentNumber: cleanDocument(customer.document), documentType: customer.documentType }),
     }),
   });
 
@@ -302,6 +375,10 @@ function openBoldCheckout(
 
 /** Indicativos más comunes para quien reserva; +57 por defecto. */
 const DIAL_CODES = ["57", "1", "34", "52", "54", "56", "51", "593", "58", "55", "44", "49", "33", "39"];
+/** Errores del servidor que se corrigen en el paso «Tus datos». */
+const DETAILS_ERRORS = new Set(["missing_customer", "invalid_email", "missing_document", "invalid_document", "missing_city"]);
+/** Errores que no dependen de un paso: el aviso sale donde está la persona. */
+const STAY_ERRORS = new Set(["invalid_attendees", "rate_limited", "server_error", "payment_unavailable", "forbidden_origin"]);
 /** Igual que MAX_PER_ORDER en src/pages/api/checkout.ts. */
 const MAX_PER_ORDER = 10;
 
@@ -345,8 +422,16 @@ export default function BoldPaymentButton({
   // verifying: volviendo de Bold con ?bold-order-id (consulta D1). submitting: creando la orden.
   const [phase, setPhase] = useState<"idle" | "verifying" | "submitting" | "success" | "error">("idle");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [customerData, setCustomerData] = useState<CustomerData>({ email: "", fullName: "", dialCode: "57" });
+  const [customerData, setCustomerData] = useState<CustomerData>({
+    email: "", fullName: "", dialCode: "57", documentType: locale === "en" ? "PA" : "CC", document: "", city: "",
+  });
   const [emailTouched, setEmailTouched] = useState(false);
+  const [documentTouched, setDocumentTouched] = useState(false);
+  const [attendees, setAttendees] = useState<AttendeeDraft[]>([]);
+  // Pasos: personas (y fecha) → tus datos → acompañantes (solo si reservas para más de una persona).
+  const [step, setStep] = useState(0);
+  const stepHeadingRef = useRef<HTMLHeadingElement>(null);
+  const stepMounted = useRef(false);
   const [boldReady, setBoldReady] = useState(false);
   const [selectedDate, setSelectedDate] = useState(fixedDate || "");
   const needsDatePicker = contentType === "pasadia" && !fixedDate;
@@ -476,7 +561,10 @@ export default function BoldPaymentButton({
           contentId,
           eventDate: selectedDate || undefined,
           tickets: lines.filter((l) => l.quantity > 0).map((l) => ({ label: l.label, quantity: l.quantity, amount: l.unit })),
-          customerData,
+          customerData: { ...customerData, document: cleanDocument(customerData.document), city: cleanCity(customerData.city) },
+          attendees: attendees.slice(0, Math.max(0, totalQuantity - 1))
+            .filter((a) => a.name.trim())
+            .map((a) => ({ name: a.name.trim(), ...(a.document.trim() && { document: a.document.trim() }) })),
           locale,
           origen: (window as unknown as { varsanaAnalitica?: { origen?: () => string } }).varsanaAnalitica?.origen?.() ?? "",
           // Experimentos que vio y su sesión en Umami: el webhook de Bold atribuye el pago a esa variante y esa visita.
@@ -490,6 +578,9 @@ export default function BoldPaymentButton({
         // Volver al formulario con lo escrito y el motivo, en el idioma de la página.
         setPhase("idle");
         setErrorMsg(messageFor(body));
+        // El motivo se muestra en el paso donde se corrige.
+        if (DETAILS_ERRORS.has(body.code ?? "")) setStep(1);
+        else if (!STAY_ERRORS.has(body.code ?? "")) setStep(0);
         return;
       }
 
@@ -506,21 +597,54 @@ export default function BoldPaymentButton({
       setErrorMsg(err instanceof Error && err.message === tx.boldUnavailable ? tx.boldUnavailable : tx.err_server_error);
       onErrorRef.current?.(err instanceof Error ? err : new Error(tx.unexpectedError));
     }
-  }, [contentType, contentId, lines, customerData, selectedDate, phase, boldReady, needsDatePicker, tx, locale]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [contentType, contentId, lines, customerData, attendees, totalQuantity, selectedDate, phase, boldReady, needsDatePicker, tx, locale]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const emailOk = isValidEmail(customerData.email);
-  const missing = [
+  const documentOk = isValidDocument(customerData.documentType, customerData.document);
+  const cityOk = cleanCity(customerData.city).length >= 2;
+  const missingPeople = [
     needsDatePicker && !selectedDate ? tx.missingDate : null,
     totalQuantity === 0 ? tx.missingPeople : null,
+  ].filter(Boolean) as string[];
+  const missingDetails = [
     !emailOk ? tx.missingEmail : null,
     !customerData.fullName.trim() ? tx.missingName : null,
+    !documentOk ? tx.missingDocument : null,
+    !cityOk ? tx.missingCity : null,
   ].filter(Boolean) as string[];
-  const canSubmit = boldReady && missing.length === 0 && phase !== "submitting";
+  const canSubmit = boldReady && missingPeople.length + missingDetails.length === 0 && phase !== "submitting";
+
+  // Un paso por pantalla, para no mostrar un formulario largo. El de acompañantes
+  // solo existe cuando la reserva es para más de una persona.
+  const companions = Math.max(0, totalQuantity - 1);
+  const steps = companions > 0 ? (["people", "details", "attendees"] as const) : (["people", "details"] as const);
+  const stepIndex = Math.min(step, steps.length - 1);
+  const current = steps[stepIndex];
+  const isLast = stepIndex === steps.length - 1;
+  const missing = current === "people" ? missingPeople : current === "details" ? missingDetails : [];
+  const stepTitle = current === "people" ? (needsDatePicker ? tx.stepDatePeople : tx.stepPeople)
+    : current === "details" ? tx.stepDetails : tx.stepAttendees;
+
+  // Al cambiar de paso, el foco va a su título (o al error, si lo hay) para quien usa teclado o lector de pantalla.
+  useEffect(() => {
+    if (!stepMounted.current) { stepMounted.current = true; return; }
+    (errorRef.current ?? stepHeadingRef.current)?.focus();
+  }, [stepIndex]);
+
+  const goTo = (next: number) => { setErrorMsg(null); setStep(Math.max(0, next)); };
 
   const setQuantity = (label: string, next: number) =>
     setQuantities((q) => {
       const others = totalQuantity - (q[label] ?? 0);
       return { ...q, [label]: Math.max(0, Math.min(next, MAX_PER_ORDER - others)) };
+    });
+
+  const setAttendee = (index: number, patch: Partial<AttendeeDraft>) =>
+    setAttendees((prev) => {
+      const next = [...prev];
+      while (next.length <= index) next.push({ name: "", document: "" });
+      next[index] = { ...next[index], ...patch };
+      return next;
     });
 
   // ==================================================================
@@ -571,171 +695,303 @@ export default function BoldPaymentButton({
   const busy = phase === "submitting";
   const field =
     "w-full rounded-lg border border-near-black/15 bg-white px-3 py-2.5 text-base text-near-black placeholder:text-secondary-gray focus:border-forest-dark focus:outline-none focus:ring-2 focus:ring-forest-dark/20 disabled:opacity-60";
+  const selectCls =
+    "rounded-lg border border-near-black/15 bg-white px-2 py-2.5 text-base text-near-black focus:border-forest-dark focus:outline-none focus:ring-2 focus:ring-forest-dark/20";
   const labelCls = "block text-sm font-semibold text-near-black";
   const req = <span className="text-rausch" aria-hidden="true"> *</span>;
+  const documentInvalid = documentTouched && !!customerData.document && !documentOk;
 
   return (
     <div className="space-y-4">
-      {needsDatePicker && (
-        <div className="space-y-1.5">
-          <label htmlFor="bold-selected-date" className={labelCls}>
-            {tx.chooseDate}{req}
-          </label>
-          <input
-            id="bold-selected-date"
-            type="date"
-            min={minDate}
-            max={maxDate}
-            required
-            disabled={busy}
-            value={selectedDate}
-            onChange={(e) => setSelectedDate(e.target.value)}
-            className={field}
-          />
+      <div>
+        <p className="text-xs font-bold uppercase tracking-wide text-secondary-gray">
+          {tx.stepOf.replace("{n}", String(stepIndex + 1)).replace("{total}", String(steps.length))}
+        </p>
+        <h3 ref={stepHeadingRef} tabIndex={-1} className="mt-0.5 text-base font-bold text-near-black focus:outline-none">
+          {stepTitle}
+        </h3>
+      </div>
+
+      {/* Lo ya elegido, a la vista en los pasos siguientes */}
+      {current !== "people" && (
+        <div className="flex items-center justify-between gap-3 rounded-lg bg-sacred-sand/60 px-3 py-2 text-sm text-near-black">
+          <span>
+            {totalQuantity === 1 ? tx.onePerson : tx.nPeople.replace("{n}", String(totalQuantity))}
+            {" · "}
+            <strong>{formatCOP(totalAmount, locale)}</strong>
+          </span>
+          <button type="button" disabled={busy} onClick={() => goTo(0)} className="font-semibold text-rausch underline underline-offset-2 disabled:opacity-60">
+            {tx.change}
+          </button>
         </div>
       )}
 
-      {/* Personas: una fila por categoría (General con descuento por volumen, o Preventa/General/Pareja) */}
-      <fieldset className="space-y-2" disabled={busy}>
-        <legend className={`${labelCls} mb-2`}>{tx.people}</legend>
-        {lines.map((l) => {
-          const id = `bold-qty-${l.label.replace(/\W+/g, "-")}`;
-          return (
-            <div key={l.label} className="flex items-center justify-between gap-3 rounded-xl border border-near-black/10 bg-lotus-white px-3 py-2.5">
-              <div className="flex-1 min-w-0">
-                {categories.length > 1 && <p className="text-sm font-semibold text-near-black">{displayPriceLabel(l.label, locale)}</p>}
-                <p className="text-sm text-near-black">{tx.perPerson.replace("{price}", formatCOP(l.unit, locale))}</p>
-                {l.discountTier && l.quantity > 0 && (
-                  <p className="text-xs text-forest-deep mt-0.5">
-                    {l.unit < l.baseAmount
-                      ? tx.discountApplied
-                      : tx.buyForDiscount.replace("{n}", String(l.discountTier.min_quantity ?? 2))}
-                  </p>
-                )}
-              </div>
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  aria-label={`${tx.decrease}${categories.length > 1 ? ` (${displayPriceLabel(l.label, locale)})` : ""}`}
-                  aria-controls={id}
-                  onClick={() => setQuantity(l.label, l.quantity - 1)}
-                  disabled={l.quantity === 0}
-                  className="flex h-11 w-11 items-center justify-center rounded-full border border-near-black/15 text-lg font-medium text-near-black transition-colors hover:bg-sacred-sand/50 disabled:cursor-not-allowed disabled:opacity-30"
-                >
-                  −
-                </button>
-                <output id={id} aria-live="polite" className="w-8 text-center text-base font-bold tabular-nums">
-                  {l.quantity}
-                </output>
-                <button
-                  type="button"
-                  aria-label={`${tx.increase}${categories.length > 1 ? ` (${displayPriceLabel(l.label, locale)})` : ""}`}
-                  aria-controls={id}
-                  onClick={() => setQuantity(l.label, l.quantity + 1)}
-                  disabled={totalQuantity >= MAX_PER_ORDER}
-                  className="flex h-11 w-11 items-center justify-center rounded-full border border-near-black/15 text-lg font-medium text-near-black transition-colors hover:bg-sacred-sand/50 disabled:cursor-not-allowed disabled:opacity-30"
-                >
-                  +
-                </button>
-              </div>
+      {current === "people" && (
+        <>
+          {needsDatePicker && (
+            <div className="space-y-1.5">
+              <label htmlFor="bold-selected-date" className={labelCls}>
+                {tx.chooseDate}{req}
+              </label>
+              <input
+                id="bold-selected-date"
+                type="date"
+                min={minDate}
+                max={maxDate}
+                required
+                disabled={busy}
+                value={selectedDate}
+                onChange={(e) => setSelectedDate(e.target.value)}
+                className={field}
+              />
             </div>
-          );
-        })}
-        {totalQuantity >= MAX_PER_ORDER && (
-          <p className="text-xs text-secondary-gray">{tx.maxPerOrder.replace("{n}", String(MAX_PER_ORDER))}</p>
-        )}
-      </fieldset>
+          )}
 
-      {totalAmount > 0 && (
-        <div className="flex items-center justify-between border-t border-near-black/10 pt-2">
-          <span className="text-sm font-medium text-near-black">{tx.total}</span>
-          <span className="text-lg font-bold text-near-black">{formatCOP(totalAmount, locale)}</span>
-        </div>
+          {/* Personas: una fila por categoría (General con descuento por volumen, o Preventa/General/Pareja) */}
+          <fieldset className="space-y-2" disabled={busy}>
+            <legend className={`${labelCls} mb-2`}>{tx.people}</legend>
+            {lines.map((l) => {
+              const id = `bold-qty-${l.label.replace(/\W+/g, "-")}`;
+              return (
+                <div key={l.label} className="flex items-center justify-between gap-3 rounded-xl border border-near-black/10 bg-lotus-white px-3 py-2.5">
+                  <div className="flex-1 min-w-0">
+                    {categories.length > 1 && <p className="text-sm font-semibold text-near-black">{displayPriceLabel(l.label, locale)}</p>}
+                    <p className="text-sm text-near-black">{tx.perPerson.replace("{price}", formatCOP(l.unit, locale))}</p>
+                    {l.discountTier && l.quantity > 0 && (
+                      <p className="text-xs text-forest-deep mt-0.5">
+                        {l.unit < l.baseAmount
+                          ? tx.discountApplied
+                          : tx.buyForDiscount.replace("{n}", String(l.discountTier.min_quantity ?? 2))}
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      aria-label={`${tx.decrease}${categories.length > 1 ? ` (${displayPriceLabel(l.label, locale)})` : ""}`}
+                      aria-controls={id}
+                      onClick={() => setQuantity(l.label, l.quantity - 1)}
+                      disabled={l.quantity === 0}
+                      className="flex h-11 w-11 items-center justify-center rounded-full border border-near-black/15 text-lg font-medium text-near-black transition-colors hover:bg-sacred-sand/50 disabled:cursor-not-allowed disabled:opacity-30"
+                    >
+                      −
+                    </button>
+                    <output id={id} aria-live="polite" className="w-8 text-center text-base font-bold tabular-nums">
+                      {l.quantity}
+                    </output>
+                    <button
+                      type="button"
+                      aria-label={`${tx.increase}${categories.length > 1 ? ` (${displayPriceLabel(l.label, locale)})` : ""}`}
+                      aria-controls={id}
+                      onClick={() => setQuantity(l.label, l.quantity + 1)}
+                      disabled={totalQuantity >= MAX_PER_ORDER}
+                      className="flex h-11 w-11 items-center justify-center rounded-full border border-near-black/15 text-lg font-medium text-near-black transition-colors hover:bg-sacred-sand/50 disabled:cursor-not-allowed disabled:opacity-30"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+            {totalQuantity >= MAX_PER_ORDER && (
+              <p className="text-xs text-secondary-gray">{tx.maxPerOrder.replace("{n}", String(MAX_PER_ORDER))}</p>
+            )}
+          </fieldset>
+
+          {totalAmount > 0 && (
+            <div className="flex items-center justify-between border-t border-near-black/10 pt-2">
+              <span className="text-sm font-medium text-near-black">{tx.total}</span>
+              <span className="text-lg font-bold text-near-black">{formatCOP(totalAmount, locale)}</span>
+            </div>
+          )}
+        </>
       )}
 
-      {/* Datos de quien reserva */}
-      <fieldset className="space-y-3 rounded-lg border border-near-black/10 bg-lotus-white p-4" disabled={busy}>
-        <legend className="px-1 text-sm font-semibold text-near-black">{tx.yourDetails}</legend>
-        <div className="space-y-1.5">
-          <label htmlFor="bold-email" className={labelCls}>{tx.emailLabel}{req}</label>
-          <input
-            id="bold-email"
-            type="email"
-            inputMode="email"
-            autoComplete="email"
-            required
-            maxLength={254}
-            value={customerData.email}
-            aria-invalid={emailTouched && !!customerData.email && !emailOk}
-            aria-describedby={emailTouched && customerData.email && !emailOk ? "bold-email-error" : undefined}
-            onBlur={() => setEmailTouched(true)}
-            onChange={(e) => setCustomerData((prev) => ({ ...prev, email: e.target.value }))}
-            className={field}
-          />
-          {emailTouched && customerData.email && !emailOk && (
-            <p id="bold-email-error" className="text-sm text-red-700">{tx.invalidEmailInline}</p>
-          )}
-        </div>
-        <div className="space-y-1.5">
-          <label htmlFor="bold-name" className={labelCls}>{tx.nameLabel}{req}</label>
-          <input
-            id="bold-name"
-            type="text"
-            autoComplete="name"
-            required
-            maxLength={120}
-            value={customerData.fullName}
-            onChange={(e) => setCustomerData((prev) => ({ ...prev, fullName: e.target.value }))}
-            className={field}
-          />
-        </div>
-        <div className="space-y-1.5">
-          <label htmlFor="bold-phone" className={labelCls}>{tx.phoneLabel}</label>
-          <div className="flex gap-2">
-            <select
-              aria-label={tx.dialCodeLabel}
-              autoComplete="tel-country-code"
-              value={customerData.dialCode}
-              onChange={(e) => setCustomerData((prev) => ({ ...prev, dialCode: e.target.value }))}
-              className="rounded-lg border border-near-black/15 bg-white px-2 py-2.5 text-base text-near-black focus:border-forest-dark focus:outline-none focus:ring-2 focus:ring-forest-dark/20"
-            >
-              {DIAL_CODES.map((c) => <option key={c} value={c}>+{c}</option>)}
-            </select>
+      {/* Datos de quien reserva y paga */}
+      {current === "details" && (
+        <fieldset className="space-y-3" disabled={busy}>
+          <legend className="sr-only">{tx.yourDetails}</legend>
+          <div className="space-y-1.5">
+            <label htmlFor="bold-email" className={labelCls}>{tx.emailLabel}{req}</label>
             <input
-              id="bold-phone"
-              type="tel"
-              inputMode="tel"
-              autoComplete="tel-national"
-              maxLength={20}
-              value={customerData.phone || ""}
-              onChange={(e) => setCustomerData((prev) => ({ ...prev, phone: e.target.value }))}
+              id="bold-email"
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              required
+              maxLength={254}
+              value={customerData.email}
+              aria-invalid={emailTouched && !!customerData.email && !emailOk}
+              aria-describedby={emailTouched && customerData.email && !emailOk ? "bold-email-error" : undefined}
+              onBlur={() => setEmailTouched(true)}
+              onChange={(e) => setCustomerData((prev) => ({ ...prev, email: e.target.value }))}
+              className={field}
+            />
+            {emailTouched && customerData.email && !emailOk && (
+              <p id="bold-email-error" className="text-sm text-red-700">{tx.invalidEmailInline}</p>
+            )}
+          </div>
+          <div className="space-y-1.5">
+            <label htmlFor="bold-name" className={labelCls}>{tx.nameLabel}{req}</label>
+            <input
+              id="bold-name"
+              type="text"
+              autoComplete="name"
+              required
+              maxLength={120}
+              value={customerData.fullName}
+              onChange={(e) => setCustomerData((prev) => ({ ...prev, fullName: e.target.value }))}
               className={field}
             />
           </div>
-        </div>
-
-        {errorMsg && (
-          <div ref={errorRef} tabIndex={-1} role="alert" className="rounded-lg border border-rausch/25 bg-rausch/10 px-3 py-2.5 text-sm text-near-black">
-            {errorMsg}
+          <div className="space-y-1.5">
+            <label htmlFor="bold-phone" className={labelCls}>{tx.phoneLabel}</label>
+            <div className="flex gap-2">
+              <select
+                aria-label={tx.dialCodeLabel}
+                autoComplete="tel-country-code"
+                value={customerData.dialCode}
+                onChange={(e) => setCustomerData((prev) => ({ ...prev, dialCode: e.target.value }))}
+                className={selectCls}
+              >
+                {DIAL_CODES.map((c) => <option key={c} value={c}>+{c}</option>)}
+              </select>
+              <input
+                id="bold-phone"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel-national"
+                maxLength={20}
+                value={customerData.phone || ""}
+                onChange={(e) => setCustomerData((prev) => ({ ...prev, phone: e.target.value }))}
+                className={field}
+              />
+            </div>
           </div>
-        )}
+          <div className="space-y-1.5">
+            <label htmlFor="bold-document" className={labelCls}>{tx.documentLabel}{req}</label>
+            <div className="flex gap-2">
+              <select
+                aria-label={tx.documentTypeLabel}
+                value={customerData.documentType}
+                onChange={(e) => setCustomerData((prev) => ({ ...prev, documentType: e.target.value as DocumentType }))}
+                className={`${selectCls} max-w-[45%]`}
+              >
+                {DOCUMENT_TYPES.map((d) => <option key={d} value={d}>{tx[`doc_${d}`]}</option>)}
+              </select>
+              <input
+                id="bold-document"
+                type="text"
+                inputMode={customerData.documentType === "PA" ? "text" : "numeric"}
+                autoComplete="off"
+                required
+                maxLength={BOOKING_LIMITS.document + 6}
+                value={customerData.document}
+                aria-invalid={documentInvalid}
+                aria-describedby={documentInvalid ? "bold-document-error" : "bold-billing-help"}
+                onBlur={() => setDocumentTouched(true)}
+                onChange={(e) => setCustomerData((prev) => ({ ...prev, document: e.target.value }))}
+                className={field}
+              />
+            </div>
+            {documentInvalid && (
+              <p id="bold-document-error" className="text-sm text-red-700">{tx.invalidDocumentInline}</p>
+            )}
+          </div>
+          <div className="space-y-1.5">
+            <label htmlFor="bold-city" className={labelCls}>{tx.cityLabel}{req}</label>
+            <input
+              id="bold-city"
+              type="text"
+              autoComplete="address-level2"
+              required
+              maxLength={BOOKING_LIMITS.city}
+              value={customerData.city}
+              onChange={(e) => setCustomerData((prev) => ({ ...prev, city: e.target.value }))}
+              className={field}
+            />
+            <p id="bold-billing-help" className="text-xs text-secondary-gray">{tx.billingHelp}</p>
+          </div>
+        </fieldset>
+      )}
 
-        <button
-          onClick={handleReserve}
-          disabled={!canSubmit}
-          aria-describedby={missing.length ? "bold-missing" : undefined}
-          className="btn btn-block"
-        >
-          {busy ? (
-            <span className="inline-flex items-center gap-2"><Spinner /> {tx.checking}</span>
-          ) : !boldReady ? tx.loadingGateway : tx.reserveNow}
-        </button>
-        {boldReady && !busy && missing.length > 0 && (
-          <p id="bold-missing" className="text-sm text-secondary-gray" aria-live="polite">
-            {tx.missingIntro} {missing.join(", ")}.
-          </p>
+      {/* Acompañantes: opcional, para la lista de ingreso */}
+      {current === "attendees" && (
+        <div className="space-y-3">
+          <p className="text-sm text-secondary-gray">{tx.attendeesIntro}</p>
+          {Array.from({ length: companions }, (_, i) => {
+            const a = attendees[i] ?? { name: "", document: "" };
+            const legend = tx.attendeeN.replace("{n}", String(i + 1));
+            return (
+              <fieldset key={i} className="space-y-2" disabled={busy}>
+                <legend className={labelCls}>{legend}</legend>
+                <input
+                  type="text"
+                  autoComplete="off"
+                  aria-label={`${legend}: ${tx.attendeeName}`}
+                  placeholder={tx.attendeeName}
+                  maxLength={BOOKING_LIMITS.attendeeName}
+                  value={a.name}
+                  onChange={(e) => setAttendee(i, { name: e.target.value })}
+                  className={field}
+                />
+                <input
+                  type="text"
+                  autoComplete="off"
+                  aria-label={`${legend}: ${tx.attendeeDocument}`}
+                  placeholder={tx.attendeeDocument}
+                  maxLength={BOOKING_LIMITS.document + 6}
+                  value={a.document}
+                  onChange={(e) => setAttendee(i, { document: e.target.value })}
+                  className={field}
+                />
+              </fieldset>
+            );
+          })}
+        </div>
+      )}
+
+      {errorMsg && (
+        <div ref={errorRef} tabIndex={-1} role="alert" className="rounded-lg border border-rausch/25 bg-rausch/10 px-3 py-2.5 text-sm text-near-black">
+          {errorMsg}
+        </div>
+      )}
+
+      <div className="flex gap-2">
+        {stepIndex > 0 && (
+          <button type="button" onClick={() => goTo(stepIndex - 1)} disabled={busy} className="btn btn-outline">
+            {tx.back}
+          </button>
         )}
-      </fieldset>
+        {isLast ? (
+          <button
+            type="button"
+            onClick={handleReserve}
+            disabled={!canSubmit}
+            aria-describedby={missing.length ? "bold-missing" : undefined}
+            className="btn flex-1"
+          >
+            {busy ? (
+              <span className="inline-flex items-center gap-2"><Spinner /> {tx.checking}</span>
+            ) : !boldReady ? tx.loadingGateway : tx.reserveNow}
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => goTo(stepIndex + 1)}
+            disabled={missing.length > 0}
+            aria-describedby={missing.length ? "bold-missing" : undefined}
+            className="btn flex-1"
+          >
+            {tx.continue}
+          </button>
+        )}
+      </div>
+      {!busy && missing.length > 0 && (
+        <p id="bold-missing" className="text-sm text-secondary-gray" aria-live="polite">
+          {tx.missingIntro} {missing.join(", ")}.
+        </p>
+      )}
     </div>
   );
 }

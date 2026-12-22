@@ -10,7 +10,11 @@ const compiled = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
 }).outputText;
 
-// Única dependencia local del componente (etiquetas de tarifa traducidas), sin imports propios.
+// Dependencias locales del componente, sin imports propios: etiquetas de tarifa y reglas de la reserva.
+const reserva: Record<string, any> = {};
+runInNewContext(ts.transpileModule(readFileSync(new URL('../src/lib/reserva.ts', import.meta.url), 'utf8'), {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+}).outputText, { exports: reserva });
 const priceLabels: Record<string, any> = {};
 runInNewContext(ts.transpileModule(readFileSync(new URL('../src/i18n/price-labels.ts', import.meta.url), 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
@@ -41,6 +45,7 @@ async function renderResult(status: string, query = 'approved', locale = 'es', f
       if (name === 'react') return react;
       if (name === 'react/jsx-runtime') return { jsx: () => null, jsxs: () => null };
       if (name === '../i18n/price-labels') return priceLabels;
+      if (name === '../lib/reserva') return reserva;
       throw new Error(`Unexpected dependency: ${name}`);
     },
     window: { BoldCheckout: function () {}, history: { replaceState() {} }, location: {

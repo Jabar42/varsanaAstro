@@ -29,7 +29,8 @@ test('checkout regression: actual handler and atomic D1 SQL', async t => {
     const db = await mf.getD1Database('DB');
     await db.batch(schema.map(sql => db.prepare(sql)));
     let data: Record<string, any> = base;
-    const env = { DB: db, BOLD_API_KEY: 'fixture-public', BOLD_SECRET_KEY: 'fixture-secret' };
+    const collections: Record<string, any[]> = {};
+    const env: Record<string, unknown> = { DB: db, BOLD_API_KEY: 'fixture-public', BOLD_SECRET_KEY: 'fixture-secret' };
     const cache = new Map<string, any>();
     function load(file: string): any {
       if (cache.has(file)) return cache.get(file);
@@ -40,7 +41,7 @@ test('checkout regression: actual handler and atomic D1 SQL', async t => {
       }).outputText;
       const imports = (id: string): any => {
         if (id === 'cloudflare:workers') return { env };
-        if (id === 'astro:content') return { getEntry: async () => ({ data }) };
+        if (id === 'astro:content') return { getEntry: async () => ({ data }), getCollection: async (c: string) => collections[c] ?? [] };
         if (id.startsWith('@/')) return load(id.slice(2) + '.ts');
         if (id.startsWith('node:')) return require(id);
         throw new Error(`Unexpected import: ${id}`);
@@ -57,7 +58,7 @@ test('checkout regression: actual handler and atomic D1 SQL', async t => {
     const send = async (tickets: unknown = [{ label: 'Adulto', quantity: 2 }], contentType = 'pasadia') => {
       const response: Response = await post({ request: new Request('https://fixture.invalid/api/checkout', {
         method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://varsana.com' }, body: JSON.stringify({ contentType, contentId: 'fixture', eventDate: '2027-01-10',
-          tickets, customerData: { email: 'fixture@example.invalid', fullName: 'Fixture' } }),
+          tickets, customerData: { email: 'fixture@example.invalid', fullName: 'Fixture', documentType: 'CC', document: '1.020.304.050', city: 'Bogotá' } }),
       }) });
       return { status: response.status, payload: await response.json() as any };
     };
@@ -240,7 +241,7 @@ test('checkout regression: actual handler and atomic D1 SQL', async t => {
       const response: Response = await post({ request: new Request('https://fixture.invalid/api/checkout', {
         method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://varsana.com' }, body: JSON.stringify({ contentType: 'pasadia', contentId: 'fixture', eventDate: '2027-01-10',
           tickets: [{ label: 'Adulto', quantity: 1 }],
-          customerData: { email: 'fixture@example.invalid', fullName: 'Fixture', phone: '300 123-4567<script>', dialCode: '+57' } }),
+          customerData: { email: 'fixture@example.invalid', fullName: 'Fixture', documentType: 'CC', document: '1.020.304.050', city: 'Bogotá', phone: '300 123-4567<script>', dialCode: '+57' } }),
       }) });
       assert.equal(response.status, 200);
       assert.equal((await state()).orders[0].customer_phone, '+57 3001234567');
@@ -264,7 +265,7 @@ test('checkout regression: actual handler and atomic D1 SQL', async t => {
         const res: Response = await post({ request: new Request('https://fixture.invalid/api/checkout', {
           method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://varsana.com' },
           body: JSON.stringify({ contentType: 'pasadia', contentId: 'fixture', eventDate: date, tickets: [{ label: 'Adulto', quantity: 1 }],
-            customerData: { email: 'fixture@example.invalid', fullName: 'Fixture' } }) }) });
+            customerData: { email: 'fixture@example.invalid', fullName: 'Fixture', documentType: 'CC', document: '1.020.304.050', city: 'Bogotá' } }) }) });
         assert.equal(res.status, 400); assert.equal(((await res.json()) as any).code, code);
       }
       assert.deepEqual((await state()).orders, []);
@@ -276,7 +277,7 @@ test('checkout regression: actual handler and atomic D1 SQL', async t => {
       const res: Response = await post({ request: new Request('https://fixture.invalid/api/checkout', {
         method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://varsana.com' },
         body: JSON.stringify({ contentType: 'pasadia', contentId: 'fixture', eventDate: '2027-01-10', tickets: [{ label: 'Adulto', quantity: 1 }],
-          customerData: { email: 'no-es-correo', fullName: 'Fixture' } }) }) });
+          customerData: { email: 'no-es-correo', fullName: 'Fixture', documentType: 'CC', document: '1.020.304.050', city: 'Bogotá' } }) }) });
       assert.equal(((await res.json()) as any).code, 'invalid_email');
       assert.deepEqual((await state()).orders, []);
     });
@@ -285,7 +286,7 @@ test('checkout regression: actual handler and atomic D1 SQL', async t => {
       for (const headers of [{ 'Content-Type': 'application/json', Origin: 'https://evil.example' }, { 'Content-Type': 'application/json' }, { 'Content-Type': 'text/plain', Origin: 'https://varsana.com' }] as Record<string, string>[]) {
         const res: Response = await post({ request: new Request('https://fixture.invalid/api/checkout', {
           method: 'POST', headers, body: JSON.stringify({ contentType: 'pasadia', contentId: 'fixture', eventDate: '2027-01-10',
-            tickets: [{ label: 'Adulto', quantity: 1 }], customerData: { email: 'fixture@example.invalid', fullName: 'Fixture' } }) }) });
+            tickets: [{ label: 'Adulto', quantity: 1 }], customerData: { email: 'fixture@example.invalid', fullName: 'Fixture', documentType: 'CC', document: '1.020.304.050', city: 'Bogotá' } }) }) });
         assert.ok([403, 415].includes(res.status), JSON.stringify(headers));
       }
       assert.deepEqual(await state(), { orders: [], inventory: [] });
@@ -294,6 +295,109 @@ test('checkout regression: actual handler and atomic D1 SQL', async t => {
       await reset({ ...base, stock_max: 3 } as any);
       const r = await send([{ label: 'Adulto', quantity: 4 }]);
       assert.equal(r.status, 409); assert.equal(r.payload.code, 'insufficient_stock'); assert.equal(r.payload.available, 3);
+    });
+
+    const buyer = { email: 'fixture@example.invalid', fullName: 'Fixture', documentType: 'CC', document: '1.020.304.050', city: 'Bogotá' };
+    const sendWith = async (extra: Record<string, unknown>, customer: Record<string, unknown> = buyer, quantity = 3) => {
+      const response: Response = await post({ request: new Request('https://fixture.invalid/api/checkout', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://varsana.com' },
+        body: JSON.stringify({ contentType: 'pasadia', contentId: 'fixture', eventDate: '2027-01-10',
+          tickets: [{ label: 'Adulto', quantity }], customerData: customer, ...extra }) }) });
+      return { status: response.status, payload: await response.json() as any };
+    };
+    await t.test('document and city are required, validated and stored clean', async () => {
+      await reset();
+      for (const [customer, code] of [
+        [{ ...buyer, documentType: undefined }, 'missing_document'], [{ ...buyer, document: '  ' }, 'missing_document'],
+        [{ ...buyer, documentType: 'DNI' }, 'invalid_document'], [{ ...buyer, document: '12ab' }, 'invalid_document'],
+        [{ ...buyer, document: 'AB123456' }, 'invalid_document'], [{ ...buyer, document: '1'.repeat(21) }, 'invalid_document'],
+        [{ ...buyer, city: '' }, 'missing_city'], [{ ...buyer, city: '<>' }, 'missing_city'],
+      ] as const) {
+        const r = await sendWith({}, customer as any);
+        assert.equal(r.status, 400, code); assert.equal(r.payload.code, code);
+      }
+      assert.deepEqual(await state(), { orders: [], inventory: [] });
+      assert.equal((await sendWith({}, { ...buyer, documentType: 'PA', document: 'ab-123 456', city: '  Medellín <b> ' }, 1)).status, 200);
+      const order = (await state()).orders[0] as any;
+      assert.equal(order.customer_document_type, 'PA');
+      assert.equal(order.customer_document, 'AB123456');
+      assert.equal(order.customer_city, 'Medellín b');
+      assert.equal(order.attendees, null);
+    });
+    await t.test('companions are optional, capped at seats minus the buyer, and stored clean', async () => {
+      await reset();
+      for (const attendees of ['x', [1], [{ name: 5 }], [{ name: 'A' }, { name: 'B' }, { name: 'C' }]]) {
+        const r = await sendWith({ attendees });
+        assert.equal(r.status, 400, JSON.stringify(attendees)); assert.equal(r.payload.code, 'invalid_attendees');
+      }
+      assert.deepEqual(await state(), { orders: [], inventory: [] });
+      assert.equal((await sendWith({ attendees: [{ name: '  Ana <i>María</i> ', document: '52.111.222' }, { name: '   ' }] })).status, 200);
+      const order = (await state()).orders[0] as any;
+      assert.deepEqual(JSON.parse(order.attendees), [{ name: 'Ana i María /i', document: '52111222' }]);
+      assert.equal(order.quantity, 3);
+    });
+    await t.test('GET /api/reservas: closed without its key, lists attendees and stays with it, never health data', async () => {
+      await reset();
+      const get = load('src/pages/api/reservas.ts').GET;
+      const token = 'fixture-token-de-al-menos-24-caracteres';
+      const ask = async (query = '?desde=2027-01-01&hasta=2027-03-31', headers: Record<string, string> = { Authorization: `Bearer ${token}` }) => {
+        const url = new URL(`https://fixture.invalid/api/reservas${query}`);
+        const response: Response = await get({ request: new Request(url, { headers }), url });
+        return { status: response.status, cache: response.headers.get('cache-control'), payload: await response.json() as any };
+      };
+      // Sin secret configurado, o con clave ausente, corta o equivocada: 404 y nada más.
+      assert.equal((await ask()).status, 404);
+      env.OPSROOM_RESERVAS_TOKEN = 'corta';
+      assert.equal((await ask(undefined, { Authorization: 'Bearer corta' })).status, 404);
+      env.OPSROOM_RESERVAS_TOKEN = token;
+      for (const headers of [{}, { Authorization: 'Bearer otra-clave-de-al-menos-24-caracteres' }, { Authorization: token }] as Record<string, string>[]) {
+        const r = await ask(undefined, headers);
+        assert.equal(r.status, 404); assert.deepEqual(Object.keys(r.payload), ['error']);
+      }
+      assert.equal((await ask(`?desde=2027-01-01&hasta=2027-03-31&token=${token}`, {})).status, 404);
+      for (const q of ['?desde=ayer', '?desde=2027-02-30&hasta=2027-03-01', '?desde=2027-03-01&hasta=2027-01-01', '?desde=2027-01-01&hasta=2027-12-31']) {
+        assert.equal((await ask(q)).status, 400, q);
+      }
+
+      collections.events = [
+        { id: 'retiro', data: { title: 'Retiro de yoga', stock_max: 30, event_start: new Date('2027-03-01T15:00:00Z'), event_end: new Date('2027-03-03T15:00:00Z') } },
+        { id: 'en/retiro', data: { title: 'Yoga retreat', stock_max: 30, event_start: new Date('2027-03-01T15:00:00Z') } },
+        { id: 'viejo', data: { title: 'Ya pasó', stock_max: 5, event_start: new Date('2026-01-01T15:00:00Z') } },
+      ];
+      collections.pasadias = [{ id: 'fixture', data: { title: 'Pasadía de prueba', stock_max: 10 } }];
+      assert.equal((await sendWith({ attendees: [{ name: 'Ana María', document: '52111222' }] })).status, 200);
+      assert.equal((await sendWith({}, { ...buyer, fullName: 'En pago' }, 1)).status, 200);
+      assert.equal((await sendWith({}, { ...buyer, fullName: 'Abandonada' }, 1)).status, 200);
+      assert.equal((await sendWith({}, { ...buyer, fullName: 'Fallida' }, 1)).status, 200);
+      await db.prepare("UPDATE orders SET status = 'paid' WHERE quantity = 3").run();
+      await db.prepare("UPDATE orders SET created_at = datetime('now', '-3 hours') WHERE customer_name = 'Abandonada'").run();
+      await db.prepare("UPDATE orders SET status = 'failed' WHERE customer_name = 'Fallida'").run();
+      await db.prepare(`INSERT INTO volunteer_applications (nombre, email, telefono, pais, edad, llegada, salida, noches, flexibilidad, areas, datos, locale)
+        VALUES ('Vol Uno', 'vol@example.invalid', '+57 300', 'Colombia', 30, '2026-12-20', '2027-01-05', 16, 'si', '[]', '{"salud":"SECRETO-SALUD","alimentacion":"SECRETO-DIETA"}', 'es'),
+               ('Vol Fuera', 'fuera@example.invalid', NULL, 'Chile', 30, '2027-06-01', '2027-06-20', 19, 'si', '[]', '{}', 'es')`).run();
+
+      const r = await ask();
+      assert.equal(r.status, 200); assert.equal(r.cache, 'no-store');
+      assert.equal(r.payload.opsroom, 1); assert.equal(r.payload.completo, true);
+      assert.deepEqual(r.payload.fechas.map((f: any) => `${f.tipo}|${f.id}|${f.fecha}`), ['pasadia|fixture|2027-01-10', 'evento|retiro|2027-03-01']);
+      const [pasadia, retiro] = r.payload.fechas;
+      assert.equal(retiro.titulo, 'Retiro de yoga'); assert.equal(retiro.termina, '2027-03-03');
+      assert.equal(retiro.cupos_max, 30); assert.deepEqual(retiro.reservas, []);
+      assert.equal(pasadia.titulo, 'Pasadía de prueba'); assert.equal(pasadia.cupos_max, 10);
+      assert.equal(pasadia.cupos_pagados, 3); assert.equal(pasadia.cupos_en_pago, 1);
+      assert.deepEqual(pasadia.reservas.map((x: any) => `${x.nombre}:${x.estado}`).sort(), ['En pago:en-pago', 'Fixture:pagada']);
+      const pagada = pasadia.reservas.find((x: any) => x.estado === 'pagada');
+      assert.equal(pagada.documento_tipo, 'CC'); assert.equal(pagada.documento, '1020304050'); assert.equal(pagada.ciudad, 'Bogotá');
+      assert.equal(pagada.cupos, 3); assert.equal(pagada.total, 150000);
+      assert.deepEqual(pagada.acompanantes, [{ name: 'Ana María', document: '52111222' }]);
+      assert.deepEqual(pagada.entradas, [{ label: 'Adulto', quantity: 3, amount: 50000 }]);
+      assert.deepEqual(r.payload.estadias.map((e: any) => e.nombre), ['Vol Uno']);
+      assert.equal(r.payload.estadias[0].llegada, '2026-12-20');
+      assert.ok(!JSON.stringify(r.payload).includes('SECRETO'), 'salud y alimentación no salen');
+      // Sin rango: de hace 7 días en adelante, sin fallar.
+      assert.equal((await ask('')).status, 200);
+      delete env.OPSROOM_RESERVAS_TOKEN;
+      await db.prepare('DELETE FROM volunteer_applications').run();
     });
   } finally { await mf.dispose(); }
 });

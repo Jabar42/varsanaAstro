@@ -9,6 +9,7 @@ import { experimentosSanos } from "@/src/lib/experimentos";
 import { sesionSana } from "@/src/lib/medicion";
 import { getBoldEnvironment } from "@/src/lib/bold";
 import { getAvailablePrices } from "@/src/lib/events";
+import { cleanAttendees, cleanCity, cleanDocument, isDocumentType, isValidDocument } from "@/src/lib/reserva";
 import { EMAIL_RE, LIMITS, addDays, errorJSON, isAllowedOrigin, isCalendarDate, todayInBogota, withinRateLimit } from "@/src/lib/form-guard";
 
 /** Máximo de cupos por orden: frena que un solo envío bloquee la fecha entera. */
@@ -30,7 +31,7 @@ export function phoneOf(c: { phone?: string; dialCode?: string }): string | unde
 /**
  * Errores con `code` estable que la página traduce (BoldPaymentButton → TEXTS.errors):
  * forbidden_origin · rate_limited · invalid_request · payment_unavailable · missing_customer ·
- * invalid_email · invalid_date · past_date · date_too_far · event_past · presale_ended ·
+ * invalid_email · missing_document · invalid_document · missing_city · invalid_attendees · invalid_date · past_date · date_too_far · event_past · presale_ended ·
  * no_tickets · invalid_ticket · too_many · not_for_sale · insufficient_stock (+available) · server_error
  */
 export const POST: APIRoute = async ({ request }) => {
@@ -74,7 +75,7 @@ export const POST: APIRoute = async ({ request }) => {
     contentId?: string;
     eventDate?: string;
     tickets?: { label: string; quantity: number }[];
-    customerData?: { email?: string; fullName?: string; phone?: string; dialCode?: string };
+    customerData?: { email?: string; fullName?: string; phone?: string; dialCode?: string; documentType?: string; document?: string; city?: string };
     locale?: string;
   };
 
@@ -102,6 +103,17 @@ export const POST: APIRoute = async ({ request }) => {
   if (!customerData.fullName || customerData.fullName.length > LIMITS.name) {
     return errorJSON('missing_customer', 'Invalid name', 400);
   }
+
+  // Documento y ciudad de quien paga: obligatorios (facturación). Se guardan limpios.
+  if (!customerData.documentType || !String(customerData.document ?? '').trim()) {
+    return errorJSON('missing_document', 'Missing document type or number', 400);
+  }
+  if (!isDocumentType(customerData.documentType) || !isValidDocument(customerData.documentType, customerData.document)) {
+    return errorJSON('invalid_document', 'Invalid document', 400);
+  }
+  const customerDocument = cleanDocument(customerData.document);
+  const customerCity = cleanCity(customerData.city);
+  if (customerCity.length < 2) return errorJSON('missing_city', 'Missing city', 400);
 
   const today = todayInBogota();
 
@@ -217,6 +229,10 @@ export const POST: APIRoute = async ({ request }) => {
     resolvedTickets.push({ label: price.label, quantity, amount: price.amount });
   }
 
+  // Acompañantes (opcional): como mucho uno por cada cupo además de quien paga.
+  const attendees = cleanAttendees(body.attendees, totalQuantity - 1);
+  if (attendees === null) return errorJSON('invalid_attendees', 'Invalid attendees', 400);
+
   // stock_max is required in both events and pasadias schemas
   const stockMax = (entry.data as Record<string, unknown>).stock_max as number | undefined;
   if (typeof stockMax !== 'number' || !Number.isSafeInteger(stockMax) || stockMax < 1) {
@@ -250,6 +266,8 @@ export const POST: APIRoute = async ({ request }) => {
       experimentos: experimentosSanos(body.experimentos),
       sesionUmami: sesionSana(body.sesion),
       ticketDetails: JSON.stringify(resolvedTickets),
+      customerDocumentType: customerData.documentType, customerDocument, customerCity,
+      attendees: attendees.length ? JSON.stringify(attendees) : null,
     });
     if (!result.success) {
       return errorJSON('insufficient_stock', 'Insufficient stock', 409, {
