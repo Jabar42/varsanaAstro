@@ -9,6 +9,7 @@ import { experimentosSanos } from "@/src/lib/experimentos";
 import { sesionSana } from "@/src/lib/medicion";
 import { getBoldEnvironment } from "@/src/lib/bold";
 import { getAvailablePrices } from "@/src/lib/events";
+import { LEGAL_VERSION } from "@/src/lib/legal-documents";
 import { cleanAttendees, cleanCity, cleanDocument, isDocumentType, isValidDocument } from "@/src/lib/reserva";
 import { EMAIL_RE, LIMITS, addDays, errorJSON, isAllowedOrigin, isCalendarDate, todayInBogota, withinRateLimit } from "@/src/lib/form-guard";
 
@@ -268,6 +269,9 @@ export const POST: APIRoute = async ({ request }) => {
       ticketDetails: JSON.stringify(resolvedTickets),
       customerDocumentType: customerData.documentType, customerDocument, customerCity,
       attendees: attendees.length ? JSON.stringify(attendees) : null,
+      // Constancia de la casilla de políticas. Solo si el formulario dice que se marcó: nunca se presume.
+      termsAcceptedAt: body.acceptedTerms === true ? new Date().toISOString() : null,
+      termsVersion: body.acceptedTerms === true ? LEGAL_VERSION : null,
     });
     if (!result.success) {
       return errorJSON('insufficient_stock', 'Insufficient stock', 409, {
