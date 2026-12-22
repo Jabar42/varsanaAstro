@@ -29,6 +29,10 @@ CREATE TABLE IF NOT EXISTS orders (
   origen TEXT,               -- de dónde llegó la persona, según el navegador (migración 0004)
   experimentos TEXT,         -- «id~variante.…» de los experimentos que vio (migración 0005)
   sesion_umami TEXT,         -- token x-umami-cache de su visita (migración 0005)
+  customer_document_type TEXT, -- CC | CE | TI | PA | NIT (migración 0006)
+  customer_document TEXT,    -- número, sin puntos ni espacios (migración 0006)
+  customer_city TEXT,        -- ciudad de quien paga, para facturación (migración 0006)
+  attendees TEXT,            -- JSON [{name, document?}] de los acompañantes (migración 0006)
   bold_tx_status TEXT,
   created_at TEXT DEFAULT (datetime('now')),
   updated_at TEXT DEFAULT (datetime('now'))
