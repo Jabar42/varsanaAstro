@@ -81,6 +81,35 @@ for (const lang of ['es', 'en']) {
   });
 }
 
+for (const lang of ['es', 'en']) {
+  const cierre = 'temazcal-cierre-de-ciclos';
+  test(`Temazcal cierre de ciclos (${lang}): fecha, 20 cupos, foto y tarifas confirmadas`, () => {
+    const { data } = load(`${lang === 'en' ? 'en/' : ''}${cierre}.mdoc`);
+    assert.equal(String(data.event_start), '2026-12-27');
+    assert.equal(data.event_end, undefined);
+    assert.equal(data.stock_max, 20);
+    assert.deepEqual(data.prices, [
+      { label: 'General', amount: 230000 },
+      { label: 'Pareja', amount: 200000, min_quantity: 2 },
+    ]);
+    assert.match(pricesText(data.prices), /2 personas: \$400\.000 COP/);
+    assert.equal(data.image, '/images/eventos/temazcal-cierre-de-ciclos-20261227.webp');
+    const photo = new URL(`../public${data.image}`, import.meta.url);
+    assert.ok(existsSync(photo));
+    assert.ok(statSync(photo).size < 150000);
+  });
+
+  test(`Temazcal cierre de ciclos (${lang}): horarios, reserva web y limpieza editorial`, () => {
+    const { data, body } = load(`${lang === 'en' ? 'en/' : ''}${cierre}.mdoc`);
+    for (const time of ['8:00', '9:00', '10:30', '11:30', '2:30', '3:30', '6:00']) assert.ok(body.includes(time), time);
+    assert.doesNotMatch(body, manualPayment);
+    assert.doesNotMatch(body, /321|4538242/);
+    assert.doesNotMatch(`${data.title} ${data.description} ${body}`, /\p{Extended_Pictographic}/u);
+    assert.doesNotMatch(body, /fortuna|prosperidad|abundancia|fortune|prosperity|abundance/i);
+    assert.match(body, lang === 'es' ? /reserva y el pago aquí, en la página/ : /booking and payment here on the website/);
+  });
+}
+
 test('eventos vigentes ES/EN: sin emojis ni instrucciones de pago manual en el contenido', () => {
   const today = new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10);
   for (const lang of ['', 'en/']) {
