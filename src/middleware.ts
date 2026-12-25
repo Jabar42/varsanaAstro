@@ -19,6 +19,7 @@ import { defineMiddleware } from 'astro:middleware';
 import type { MiddlewareHandler } from 'astro';
 import { LOCALE_COOKIE, type Locale } from './i18n/utils';
 import { COOKIE_EXPERIMENTOS, DIAS_COOKIE, asignar } from './lib/experimentos';
+import { estaSuspendida, respuestaDeSuspension } from './lib/suspension';
 
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
@@ -82,6 +83,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
   if (hostname === 'www.varsana.com') {
     return new Response(null, { status: 301, headers: { Location: `https://varsana.com${pathname}${search}` } });
   }
+  // Suspensión temporal (src/lib/suspension.ts): las páginas muestran el aviso; API y pagos en curso siguen.
+  if (estaSuspendida(pathname)) return secure(respuestaDeSuspension(), pathname);
   return secure((await route(context, next)) as Response, pathname);
 });
 
