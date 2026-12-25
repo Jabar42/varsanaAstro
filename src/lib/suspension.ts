@@ -8,7 +8,7 @@
  *
  * Para reactivar: poner false, commit y push a main.
  */
-export const SITIO_SUSPENDIDO = true;
+export const SITIO_SUSPENDIDO = false;
 
 const SIGUE_VIVO = /^(?:\/api\/|\/_|(?:\/en)?\/pago\/exito\/?$)/;
 
