@@ -2,7 +2,7 @@
  * Aportes voluntarios («Invítanos un té», /donar). Sin dependencias del Worker:
  * lo usan igual la página, `POST /api/aportes` y las pruebas.
  *
- * - La unidad es un té (`TE` pesos). La página ofrece `TES` tés o un monto libre.
+ * - La unidad es un té (`TE` pesos). La página ofrece un selector de tés (− y +) o un monto libre.
  * - El monto lo elige la persona, pero el servidor lo valida y lo firma: Bold cobra
  *   exactamente ese valor y el webhook lo compara con el guardado en D1.
  * - Un aporte no reserva cupos ni tiene fecha: vive en la tabla `donations`, no en `orders`.
@@ -17,7 +17,9 @@ export const TE = 6000;
 /** Línea que el checkout de reservas agrega a la orden cuando la persona suma un té. No ocupa cupo. */
 export const LINEA_TE = 'Aporte voluntario · 1 té';
 /** Cuántos tés ofrece la página como opciones rápidas. */
-export const TES = [1, 3, 5] as const;
+/** Selector de /donar: empieza en `TES_INICIAL` y va de 1 a `TES_MAX`. Para más, el monto libre. */
+export const TES_INICIAL = 3;
+export const TES_MAX = 50;
 /** Mínimo y máximo de un aporte en pesos (límites de Bold para tarjeta y PSE). */
 export const APORTE_MIN = 1000;
 export const APORTE_MAX = 5_000_000;

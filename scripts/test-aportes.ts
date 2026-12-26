@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import vm from 'node:vm';
 import ts from 'typescript';
-import { APORTE_ALTO, APORTE_MAX, APORTE_MIN, TE, TES, checkAporte, esRefDeAporte, resumenAporte, tesDe } from '../src/lib/aportes';
+import { APORTE_ALTO, APORTE_MAX, APORTE_MIN, TE, TES_INICIAL, TES_MAX, checkAporte, esRefDeAporte, resumenAporte, tesDe } from '../src/lib/aportes';
 import { acknowledgementCopy } from '../src/emails/AcknowledgementEmail';
 import { es as donarEs, en as donarEn } from '../src/i18n/dictionaries/donarPage';
 
@@ -138,9 +138,13 @@ const persona = {nombre: 'Ana Pérez', email: 'ana@example.invalid'};
 
 // --- Reglas del monto ---
 
-test('un té cuesta $6.000 y la página ofrece 1, 3 y 5', () => {
+test('un té cuesta $6.000 y la página deja elegir cuántos con − y +', () => {
   assert.equal(TE, 6000);
-  assert.deepEqual([...TES], [1, 3, 5]);
+  assert.equal(TES_INICIAL, 3);
+  assert.ok(TES_MAX * TE <= APORTE_MAX, 'el tope del selector cabe en el monto máximo');
+  const form = read('src/components/AporteForm.tsx');
+  assert.match(form, /Math\.min\(TES_MAX, Math\.max\(1,/, 'el selector no baja de 1 ni pasa del tope');
+  assert.match(form, /disabled=\{tes <= 1\}/); assert.match(form, /disabled=\{tes >= TES_MAX\}/);
   assert.equal(tesDe(18000), 3);
   assert.equal(tesDe(15000), null);
   assert.equal(resumenAporte(6000), '1 té ($6.000 COP)');
