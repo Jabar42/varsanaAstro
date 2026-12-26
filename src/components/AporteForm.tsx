@@ -1,10 +1,10 @@
 import { useState, type SyntheticEvent } from "react";
 import { loadBoldScript } from "@/src/components/BoldPaymentButton";
-import { APORTE_MAX, APORTE_MIN, TE, TES, checkAporte, pesos, type AporteCode } from "@/src/lib/aportes";
+import { APORTE_MAX, APORTE_MIN, TE, TES_INICIAL, TES_MAX, checkAporte, pesos, type AporteCode } from "@/src/lib/aportes";
 
 /**
  * Formulario de aportes de /donar: «Invítanos un té».
- * Opciones rápidas en tés, o un monto libre. Pide solo nombre y correo.
+ * Selector de tés con − y +, o un monto libre. Pide solo nombre y correo.
  * `POST /api/aportes` guarda el aporte y firma el monto; luego se abre Bold.
  * El pago lo confirma el webhook: esta pantalla nunca da un aporte por recibido.
  */
@@ -13,6 +13,9 @@ export interface AporteTexts {
   tea: string;
   teas: string;
   other: string;
+  backToTeas: string;
+  decrease: string;
+  increase: string;
   amountLabel: string;
   amountHint: string;
   name: string;
@@ -38,10 +41,9 @@ interface CheckoutPayload {
 
 const INPUT =
   "w-full rounded-2xl border border-near-black/15 px-4 py-3.5 bg-sacred-sand/60 text-near-black placeholder:text-secondary-gray focus:outline-none focus:border-forest-dark focus:ring-2 focus:ring-forest/30 transition-colors duration-300";
-const CHIP =
-  "rounded-2xl border px-4 py-3 text-left transition-colors duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-forest/40";
-const CHIP_ON = "border-forest-dark bg-forest/10 text-near-black";
-const CHIP_OFF = "border-near-black/15 bg-sacred-sand/60 text-near-black hover:border-forest-dark";
+const PASO =
+  "flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-near-black/15 bg-lotus-white text-xl font-medium text-near-black transition-colors duration-300 hover:border-forest-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-forest/40 disabled:cursor-not-allowed disabled:opacity-30";
+const ENLACE = "text-sm font-semibold text-rausch underline underline-offset-4";
 
 type Ventana = Window & {
   varsanaAnalitica?: { origen?: () => string };
@@ -49,8 +51,9 @@ type Ventana = Window & {
 };
 
 export default function AporteForm({ locale, texts: tx }: { locale: "es" | "en"; texts: AporteTexts }) {
-  // null = «otro monto»; por defecto, la opción del medio.
-  const [tes, setTes] = useState<number | null>(TES[1]);
+  // null = «otro monto».
+  const [tes, setTes] = useState<number | null>(TES_INICIAL);
+  const mover = (d: number) => { setTes((n) => Math.min(TES_MAX, Math.max(1, (n ?? TES_INICIAL) + d))); setError(""); };
   const [libre, setLibre] = useState("");
   const [nombre, setNombre] = useState("");
   const [email, setEmail] = useState("");
@@ -118,29 +121,21 @@ export default function AporteForm({ locale, texts: tx }: { locale: "es" | "en";
     <form onSubmit={enviar} noValidate className="mt-10 max-w-xl space-y-6" data-no-grabar>
       <fieldset>
         <legend className="block text-sm font-semibold text-near-black mb-3">{tx.legend}</legend>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {TES.map((n) => (
-            <button
-              key={n}
-              type="button"
-              aria-pressed={tes === n}
-              onClick={() => { setTes(n); setError(""); }}
-              className={`${CHIP} ${tes === n ? CHIP_ON : CHIP_OFF}`}
-            >
-              <span className="block font-bold font-display text-lg">{n} {n === 1 ? tx.tea : tx.teas}</span>
-              <span className="block text-sm text-secondary-gray">{pesos(n * TE)}</span>
-            </button>
-          ))}
-          <button
-            type="button"
-            aria-pressed={tes === null}
-            onClick={() => { setTes(null); setError(""); }}
-            className={`${CHIP} ${tes === null ? CHIP_ON : CHIP_OFF}`}
-          >
-            <span className="block font-bold font-display text-lg">{tx.other}</span>
-            <span className="block text-sm text-secondary-gray">COP</span>
-          </button>
-        </div>
+        {tes !== null ? (
+          <>
+            <div className="flex items-center gap-4 rounded-2xl border border-near-black/15 bg-sacred-sand/60 p-3">
+              <button type="button" aria-label={tx.decrease} disabled={tes <= 1} onClick={() => mover(-1)} className={PASO}>−</button>
+              <p className="flex-1 text-center" aria-live="polite">
+                <span className="block font-bold font-display text-2xl text-near-black">{tes} {tes === 1 ? tx.tea : tx.teas}</span>
+                <span className="block text-sm text-secondary-gray">{pesos(tes * TE)}</span>
+              </p>
+              <button type="button" aria-label={tx.increase} disabled={tes >= TES_MAX} onClick={() => mover(1)} className={PASO}>+</button>
+            </div>
+            <button type="button" onClick={() => { setTes(null); setError(""); }} className={`${ENLACE} mt-3`}>{tx.other}</button>
+          </>
+        ) : (
+          <button type="button" onClick={() => { setTes(TES_INICIAL); setError(""); }} className={ENLACE}>{tx.backToTeas}</button>
+        )}
       </fieldset>
 
       {tes === null && (
