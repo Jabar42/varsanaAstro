@@ -60,13 +60,14 @@ Tres colecciones en `src/content/` (Zod + Markdoc):
 | `/api/events` | GET | Próximos eventos (máx. 5; `?slug=` uno). Para agentes: `url`/`url_en`, `tarifas_texto`, `detalle` (texto plano) y `cupos_disponibles` (D1; `null` si falla) |
 | `/api/pasadias` | GET | Pasadías (`[collection].ts`) con `url`/`url_en`, `tarifas_texto` y `detalle`; `?slug=…&fecha=AAAA-MM-DD` agrega `cupos_disponibles` de ese día |
 | `/api/images/[...key]` | GET/POST | Servicio de imágenes desde R2; POST requiere `Authorization: Bearer $IMAGES_UPLOAD_TOKEN` |
+| `/api/aportes` | POST/GET | Aportes voluntarios de `/donar`: POST guarda en D1 (`donations`) y firma el monto para Bold; GET `?ref=` consulta el estado |
 | `/api/contact` | POST | Formulario de contacto → D1 (`contacts`) + Telegram. Honeypot `website`, escape HTML |
 | `/api/volunteer` | POST | Postulación al voluntariado (`/voluntariado/postular`) → D1 (`volunteer_applications`) + Telegram + Opsroom. JSON, honeypot `website` |
 | `/sitemap.xml` | GET | Sitemap dinámico (ambos idiomas) |
 
 ### Database (D1)
 
-**D1** (`varsana-db`) con binding `DB`. Tablas: `inventory` (stock_max, stock_reserved), `orders` (bold_order_id, status, ticket_details), `contacts` (formulario) y `volunteer_applications` (postulaciones al voluntariado: columnas para filtrar + `datos` JSON completo). Esquema en `db/schema.sql`, idempotente (todo `IF NOT EXISTS`: se puede aplicar entero las veces que haga falta); aplicar con `wrangler d1 execute varsana-db --remote --file db/schema.sql`. `change_requests` y sus cambios viven aparte, en `db/migrations/`.
+**D1** (`varsana-db`) con binding `DB`. Tablas: `inventory` (stock_max, stock_reserved), `orders` (bold_order_id, status, ticket_details), `donations` (aportes voluntarios de `/donar`), `contacts` (formulario) y `volunteer_applications` (postulaciones al voluntariado: columnas para filtrar + `datos` JSON completo). Esquema en `db/schema.sql`, idempotente (todo `IF NOT EXISTS`: se puede aplicar entero las veces que haga falta); aplicar con `wrangler d1 execute varsana-db --remote --file db/schema.sql`. `change_requests` y sus cambios viven aparte, en `db/migrations/`.
 
 
 El acceso se hace via `import { env } from "cloudflare:workers"` → `env.DB` (D1Database). El wrapper está en `src/lib/d1.ts`. Las operaciones de inventario atómico en `src/lib/db-d1.ts`.
@@ -82,6 +83,10 @@ El sitio usa `@tp3/chat-widget` 0.6.2 (tarball del release de GitHub `Jabar42/ch
 ### Pagos Bold → Opsroom, Telegram, correo y Umami
 
 Contrato completo en `docs/bold-payments.md`. Venta aprobada: Telegram + correo + tarea y comprador en Opsroom (flujo «Ventas del sitio (Bold)», `OPSROOM_VENTAS_URL` + secret `OPSROOM_VENTAS_CLAVE`). Revisión manual: Telegram + tarea, una vez por orden. Órdenes `pending` de más de 2 h expiran y devuelven cupos en el siguiente checkout de esa fecha. Umami: eventos `checkout` y `pago-aprobado`.
+
+### Aportes voluntarios («Invítanos un té»)
+
+`/donar` (ES/EN) tiene el formulario `AporteForm.tsx`: 1, 3 o 5 tés de $4.000 o un monto libre entre $1.000 y $5.000.000, con nombre y correo. Reglas en `src/lib/aportes.ts` (sin dependencias del Worker; las usan igual la página y `POST /api/aportes`). El aporte vive en la tabla `donations` (migración `0008`), no en `orders`: no reserva cupos. El webhook de Bold reconoce la referencia `aporte-<UUID>` y lo pasa a `src/lib/aporte-pago.ts`: Telegram, agradecimiento por Resend, nota en el CRM por el flujo «Aportes del sitio» (`OPSROOM_APORTES_URL` + secret `OPSROOM_APORTES_CLAVE`; tarea solo si el aporte llega a `APORTE_ALTO` o el agradecimiento falló) y evento `aporte-recibido` en Umami. Retorno de Bold: `/donar/gracias`. Se dice «aporte», nunca «donación»: no se ofrece certificado ni beneficio tributario.
 
 ### Formularios públicos (contacto, voluntariado, solicitudes, reserva)
 
@@ -116,7 +121,8 @@ OPSROOM_VOLUNTARIADO_URL  # Webhook del flujo «Voluntariado del sitio» (var en
 OPSROOM_VOLUNTARIADO_CLAVE # Clave x-flujo-clave de ese webhook (secret)
 PUBLIC_HERMES_WS_URL      # Chat web: wss://…/e/varsana/chatweb (var en wrangler.jsonc)
 IMAGES_UPLOAD_TOKEN     # Token Bearer para POST /api/images (secret; sin él la subida queda deshabilitada)
-PUBLIC_DONATION_URL     # URL de donación (var en wrangler.jsonc)
+OPSROOM_APORTES_URL       # Webhook del flujo «Aportes del sitio» (var en wrangler.jsonc)
+OPSROOM_APORTES_CLAVE     # Clave x-flujo-clave de ese webhook (secret)
 ```
 
 Pruebas: `npm test` (todas las suites de `scripts/test-*.ts`).

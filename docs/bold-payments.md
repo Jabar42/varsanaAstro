@@ -13,6 +13,16 @@ Varsana usa **Botón de pagos personalizado (Embedded Checkout)**, no API Datáf
 7. **Órdenes abandonadas.** Quien abre el checkout y no paga no genera webhook. Una orden `pending` con más de `PENDING_ORDER_TTL_MINUTES` (120, `src/lib/db-d1.ts`) pasa a `expired` y devuelve sus cupos **dentro del mismo batch** del siguiente checkout de esa fecha (contenido + día), con un único corte de tiempo para las dos sentencias. Un `SALE_APPROVED` posterior a la expiración va a revisión manual; un `SALE_REJECTED` se acepta sin tocar nada.
 8. **Teléfono** del comprador: el checkout lo guarda en `orders.customer_phone` (indicativo + número, solo dígitos; migración `0003`).
 
+## Aportes voluntarios (`/donar`)
+
+Mismo botón, mismas llaves y mismo webhook, con otra tabla. `POST /api/aportes` valida el monto que eligió la persona (entero entre $1.000 y $5.000.000), guarda el aporte `pending` en `donations` con referencia `aporte-<UUID>` y firma ese monto. El webhook reconoce la referencia y delega en `src/lib/aporte-pago.ts`, con las mismas reglas de autoridad: firma, referencia, importe y moneda contra D1.
+
+- No hay cupos: un `SALE_APPROVED` posterior a un rechazo se acepta (la persona reintentó en la misma ventana de Bold). Un aporte `paid` nunca se degrada.
+- Monto o moneda distintos a lo guardado: 409 y revisión manual, avisada una sola vez (Telegram + tarea por el flujo de ventas).
+- Aprobado: Telegram «Nuevo aporte», agradecimiento por correo (clave de idempotencia por fila), nota en el CRM por el flujo «Aportes del sitio» y evento `aporte-recibido` en Umami.
+- Los aportes `pending` abandonados no expiran: no retienen nada.
+- `/donar/gracias` muestra el estado de D1 y consulta `GET /api/aportes?ref=` mientras siga pendiente.
+
 ## Defensas y validación del checkout (dic-2026)
 
 - Solo desde el sitio (`Origin`), `Content-Type: application/json` y límite `CHECKOUT_LIMITER` (10/min por IP): cada orden pendiente retiene cupos 2 h.

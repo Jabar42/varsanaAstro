@@ -1,8 +1,8 @@
 export type LegalLocale = 'es' | 'en';
 export interface LegalSection { id: string; title: string; paragraphs: string[]; items?: string[] }
 export interface LegalDocument { slug: string; title: string; summary: string; sections: LegalSection[] }
-export const LEGAL_VERSION = '2026-12-15.2';
-export const LEGAL_UPDATED = '2026-12-15';
+export const LEGAL_VERSION = '2026-12-26.1';
+export const LEGAL_UPDATED = '2026-12-26';
 export const legalDocuments: Record<LegalLocale, LegalDocument[]> = {
   "es": [
     {
@@ -84,6 +84,14 @@ export const legalDocuments: Record<LegalLocale, LegalDocument[]> = {
           "paragraphs": [
             "Escribe a contacto@varsana.com o comunícate al +57 3214538242 para cambios, saldos, conciliaciones o devoluciones. Indica el nombre de compra, referencia, fecha reservada, número de personas y la solución que solicitas. Conserva el resumen de compra, la confirmación y las comunicaciones del equipo.",
             "La sede de visita está en Km28 vía Silvania–Granada, Granada, Cundinamarca, Colombia. La atención de una solicitud no exige renunciar a reclamaciones ni entregar el documento de identidad como garantía. Si hay diferencias sobre lo contratado, solicita revisión con los soportes disponibles."
+          ]
+        },
+        {
+          "id": "aportes-voluntarios",
+          "title": "10. Aportes voluntarios",
+          "paragraphs": [
+            "Los aportes voluntarios que se hacen desde la página «Invítanos un té» no son la compra de un servicio: no reservan cupos ni dan derecho a una contraprestación. Se pagan mediante Bold en pesos colombianos y se confirman cuando el servidor verifica el pago aprobado; la constancia se envía al correo indicado.",
+            "La constancia que envía el sitio no es un certificado de donación para efectos tributarios. Si hiciste un aporte por error o por un monto equivocado, escribe a contacto@varsana.com con la referencia, la fecha y el importe; el equipo revisará la solicitud y gestionará la devolución que corresponda."
           ]
         }
       ]
@@ -525,6 +533,14 @@ export const legalDocuments: Record<LegalLocale, LegalDocument[]> = {
           "paragraphs": [
             "Write to contacto@varsana.com or contact +57 3214538242 for changes, credit, payment reconciliation or refunds. Provide the purchaser’s name, reference, booked date, number of participants and requested resolution. Keep the purchase summary, confirmation and communications from the team.",
             "The visitor location is Km28 vía Silvania–Granada, Granada, Cundinamarca, Colombia. Handling a request does not require waiving claims or leaving an identity document as security. If there is a disagreement about the purchase, request a review using the available records."
+          ]
+        },
+        {
+          "id": "aportes-voluntarios",
+          "title": "10. Voluntary contributions",
+          "paragraphs": [
+            "Voluntary contributions made from the “Treat us to a tea” page are not the purchase of a service: they do not reserve places or entitle you to anything in return. They are paid through Bold in Colombian pesos and are confirmed when the server verifies the approved payment; the receipt is sent to the email address provided.",
+            "The receipt sent by the site is not a donation certificate for tax purposes. If you made a contribution by mistake or for the wrong amount, write to contacto@varsana.com with the reference, date and amount; the team will review the request and handle the refund that applies."
           ]
         }
       ]

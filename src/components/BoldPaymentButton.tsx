@@ -300,7 +300,7 @@ function isValidEmail(email: string): boolean {
  * available on `window`.  Based on Bold's "Inicializar el script sólo en el
  * momento que lo necesites" pattern from the personalised-button docs.
  */
-function loadBoldScript(): Promise<void> {
+export function loadBoldScript(): Promise<void> {
   return new Promise((resolve, reject) => {
     // Already available
     if (typeof window.BoldCheckout !== "undefined") {

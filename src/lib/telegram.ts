@@ -78,6 +78,16 @@ export function buildSaleMessage(order: {
   );
 }
 
+/** Aporte voluntario aprobado. `resumen` ya viene armado («3 tés ($12.000 COP)»). */
+export function buildAporteMessage(a: { nombre: string; email: string; resumen: string; bold_order_id: string }): string {
+  return (
+    `🍵 <b>Nuevo aporte</b>\n` +
+    `<b>De:</b> ${escapeHTML(a.nombre)} (${escapeHTML(a.email)})\n` +
+    `<b>Aporte:</b> ${escapeHTML(a.resumen)}\n` +
+    `<b>Orden:</b> <code>${escapeHTML(a.bold_order_id)}</code>`
+  );
+}
+
 export function buildEmailErrorMessage(boldOrderId: string, error: string): string {
   return (
     `⚠️ <b>Email de confirmación falló</b>\n` +

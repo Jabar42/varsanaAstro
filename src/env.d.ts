@@ -18,7 +18,6 @@ declare namespace Cloudflare {
     ENVIRONMENT: string;
     /** Explicit Bold mode; absent defaults to production (not ENVIRONMENT). */
     BOLD_ENVIRONMENT?: 'production' | 'test';
-    PUBLIC_DONATION_URL: string;
     /** URL wss:// del chat web: plugin chatweb de Opsroom Varsana (…/e/varsana/chatweb). */
     PUBLIC_HERMES_WS_URL: string;
     /** Webhook del flujo de Opsroom que convierte cada solicitud de cambio en tarea. */
@@ -29,6 +28,8 @@ declare namespace Cloudflare {
     OPSROOM_CONTACTOS_URL?: string;
     /** Webhook del flujo «Voluntariado del sitio»: tarea por postulación y lead «Postulante a voluntariado». */
     OPSROOM_VOLUNTARIADO_URL?: string;
+    /** Webhook del flujo «Aportes del sitio»: persona y aporte al CRM. */
+    OPSROOM_APORTES_URL?: string;
     // Workers Rate Limiting (wrangler.jsonc → ratelimits)
     CONTACT_LIMITER?: RateLimit;
     CHECKOUT_LIMITER?: RateLimit;

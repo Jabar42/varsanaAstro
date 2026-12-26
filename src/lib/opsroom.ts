@@ -9,6 +9,7 @@
  * - Ventas y revisiones de Bold: OPSROOM_VENTAS_URL + OPSROOM_VENTAS_CLAVE
  * - Mensajes del formulario de contacto: OPSROOM_CONTACTOS_URL + OPSROOM_CONTACTOS_CLAVE
  * - Postulaciones al voluntariado: OPSROOM_VOLUNTARIADO_URL + OPSROOM_VOLUNTARIADO_CLAVE
+ * - Aportes voluntarios (/donar): OPSROOM_APORTES_URL + OPSROOM_APORTES_CLAVE
  */
 import { env } from 'cloudflare:workers';
 import {
@@ -16,7 +17,7 @@ import {
   type VolunteerApplication,
 } from '@/src/lib/volunteer';
 
-export type OpsroomFlow = 'SOLICITUDES' | 'VENTAS' | 'CONTACTOS' | 'VOLUNTARIADO';
+export type OpsroomFlow = 'SOLICITUDES' | 'VENTAS' | 'CONTACTOS' | 'VOLUNTARIADO' | 'APORTES';
 
 export async function postToOpsroomFlow(
   flow: OpsroomFlow,
@@ -128,6 +129,47 @@ export function buildSaleTask(o: SaleForOpsroom, confirmacion?: Acuse) {
     nombre: o.customer_name.slice(0, 120),
     correo: o.customer_email.slice(0, 160),
     telefono: (o.customer_phone ?? '').slice(0, 40),
+  };
+}
+
+/**
+ * Aporte voluntario aprobado (flujo «Aportes del sitio»): la persona entra al CRM con el aporte como nota firmada por
+ * ella. No lleva tarea, porque nadie tiene que hacer nada, salvo en dos casos: el aporte es alto (`alto`: agradecer en
+ * persona) o el agradecimiento automático no salió. `resumen` ya viene armado («3 tés ($12.000 COP)»).
+ */
+export function buildAporteNote(a: {
+  bold_order_id: string; nombre: string; email: string; resumen: string; locale: string; origen?: string | null; alto?: boolean;
+}, agradecimiento?: Acuse) {
+  const lines = [
+    'Aporte voluntario aprobado por Bold (webhook autenticado).',
+    '',
+    `Aporte: ${a.resumen}`,
+    `Nombre: ${a.nombre}`,
+    `Correo: ${a.email}`,
+    ...lineaOrigen(a.origen),
+    '',
+    `Orden: ${a.bold_order_id}`,
+    !agradecimiento ? ''
+      : agradecimiento.enviado ? `Agradecimiento automático enviado desde el sitio: «${agradecimiento.asunto}».`
+        : 'No se pudo enviar el agradecimiento automático: la persona no tiene constancia de su aporte.',
+    'Es un aporte voluntario: no se le ofreció certificado de donación.',
+  ];
+  const cuerpo = lines.filter((l, i) => l !== '' || lines[i - 1] !== '').join('\n').slice(0, 8000);
+  const sinGracias = agradecimiento && !agradecimiento.enviado;
+  const idioma = a.locale === 'en' ? ' (en inglés)' : '';
+  const tarea = a.alto
+    ? `Agradecer en persona a ${a.nombre} en ${a.email}${idioma}: hizo un aporte de ${a.resumen}. El detalle está en su ficha del CRM.${sinGracias ? ' No le llegó el agradecimiento automático.' : ''}`
+    : sinGracias ? `Agradecer a ${a.nombre} en ${a.email}${idioma}: hizo un aporte y no le llegó el agradecimiento automático. El detalle está en su ficha del CRM.` : '';
+  return {
+    tipo: 'aporte',
+    titulo: `Aporte · ${a.nombre} · ${a.resumen}`.slice(0, 300),
+    cuerpo,
+    nota: cuerpo,
+    ...(tarea ? { tarea: tarea.slice(0, 8000) } : {}),
+    nombre: a.nombre.slice(0, 120),
+    correo: a.email.slice(0, 160),
+    telefono: '',
+    idioma: a.locale === 'en' ? 'inglés' : 'español',
   };
 }
 
