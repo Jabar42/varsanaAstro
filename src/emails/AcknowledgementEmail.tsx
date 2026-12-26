@@ -18,7 +18,7 @@ import {
  * mensaje libre (el formulario no debe servir para mandar texto ajeno desde
  * varsana.com) ni datos de salud.
  */
-export type AcknowledgementKind = 'contacto' | 'voluntariado';
+export type AcknowledgementKind = 'contacto' | 'voluntariado' | 'aporte';
 export type AcknowledgementLocale = 'es' | 'en';
 
 export interface AcknowledgementEmailProps {
@@ -30,6 +30,9 @@ export interface AcknowledgementEmailProps {
   salida?: string;
   noches?: number;
   llegaHoy?: boolean;
+  /** Solo aporte: pesos recibidos y, si es un múltiplo exacto, cuántos tés. */
+  monto?: number;
+  tes?: number | null;
 }
 
 function formatDate(iso: string, locale: AcknowledgementLocale): string {
@@ -60,6 +63,37 @@ export function acknowledgementCopy(p: AcknowledgementEmailProps): { subject: st
           'Si quieres agregar algo, solo responde a este correo.',
         ],
         pie: 'Este es un correo automático porque nos escribiste desde varsana.com.',
+      };
+  }
+  if (p.kind === 'aporte') {
+    const monto = '$' + (p.monto ?? 0).toLocaleString('es-CO') + ' COP';
+    const tes = p.tes ?? 0;
+    return en
+      ? {
+        subject: 'Thank you for your contribution — Varsana',
+        preview: 'We received your contribution to Varsana Eco Yoga Village',
+        parrafos: [
+          tes > 0
+            ? `Thank you for treating us to ${tes === 1 ? 'a cup of tea' : `${tes} cups of tea`}. We received your contribution of ${monto}.`
+            : `Thank you. We received your contribution of ${monto}.`,
+          'It helps us look after the garden, the temple and community life at Varsana.',
+          'This email is the record of your voluntary contribution. It is not a donation certificate for tax purposes.',
+          'If you would like to write to us, just reply to this email.',
+        ],
+        pie: 'This is an automatic email sent because you made a contribution through varsana.com.',
+      }
+      : {
+        subject: 'Gracias por tu aporte — Varsana',
+        preview: 'Recibimos tu aporte a Varsana Eco Yoga Aldea',
+        parrafos: [
+          tes > 0
+            ? `Gracias por invitarnos ${tes === 1 ? 'un té' : `${tes} tés`}. Recibimos tu aporte de ${monto}.`
+            : `Gracias. Recibimos tu aporte de ${monto}.`,
+          'Con él seguimos cuidando la huerta, el templo y la vida en comunidad de Varsana.',
+          'Este correo es la constancia de tu aporte voluntario. No es un certificado de donación para efectos tributarios.',
+          'Si quieres escribirnos, solo responde a este correo.',
+        ],
+        pie: 'Este es un correo automático porque hiciste un aporte desde varsana.com.',
       };
   }
   const estancia = p.llegada && p.salida

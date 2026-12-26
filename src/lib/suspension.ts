@@ -10,7 +10,7 @@
  */
 export const SITIO_SUSPENDIDO = false;
 
-const SIGUE_VIVO = /^(?:\/api\/|\/_|(?:\/en)?\/pago\/exito\/?$)/;
+const SIGUE_VIVO = /^(?:\/api\/|\/_|(?:\/en)?\/(?:pago\/exito|donar\/gracias)\/?$)/;
 
 export function estaSuspendida(pathname: string): boolean {
   if (!SITIO_SUSPENDIDO) return false;

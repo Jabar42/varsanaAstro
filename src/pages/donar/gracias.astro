@@ -1,0 +1,117 @@
+---
+import Layout from '@/src/layouts/Layout.astro';
+import { getLocale, localizePath } from '@/src/i18n/utils';
+import { es as donarEs, en as donarEn } from '@/src/i18n/dictionaries/donarPage';
+import { CheckCircle, XCircle, Search, ArrowLeft } from 'lucide-react';
+import { env } from 'cloudflare:workers';
+import { getDB } from '@/src/lib/d1';
+import { esRefDeAporte } from '@/src/lib/aportes';
+
+/**
+ * Retorno de Bold tras un aporte (/donar → Bold → aquí con ?bold-order-id=aporte-…).
+ * Muestra solo el estado guardado en D1: el parámetro bold-tx-status de la URL no
+ * es evidencia de pago y no se lee. Mientras siga pendiente, consulta cada 5 s.
+ */
+const locale = getLocale(Astro);
+const l = (p: string) => localizePath(locale, p);
+const tx = (locale === 'en' ? donarEn : donarEs).gracias;
+
+const ref = Astro.url.searchParams.get('bold-order-id');
+let status: 'paid' | 'pending' | 'failed' | 'unknown' = 'unknown';
+if (esRefDeAporte(ref)) {
+  try {
+    const row = await getDB(env)
+      .prepare('SELECT status FROM donations WHERE bold_order_id = ?')
+      .bind(ref)
+      .first<{ status: string }>();
+    if (row?.status === 'paid' || row?.status === 'pending' || row?.status === 'failed') status = row.status;
+  } catch {
+    console.error('[aportes] Result lookup failed');
+  }
+}
+
+const ui = {
+  paid: { icon: CheckCircle, title: tx.paidTitle, message: tx.paidMessage, color: 'text-green-700', box: 'border-green-200 bg-green-50' },
+  pending: { icon: Search, title: tx.pendingTitle, message: tx.pendingMessage, color: 'text-amber-700', box: 'border-amber-200 bg-amber-50' },
+  failed: { icon: XCircle, title: tx.failedTitle, message: tx.failedMessage, color: 'text-red-700', box: 'border-red-200 bg-red-50' },
+  unknown: { icon: Search, title: tx.unknownTitle, message: tx.unknownMessage, color: 'text-gray-500', box: 'border-gray-200 bg-gray-50' },
+}[status];
+const Icon = ui.icon;
+const isPending = status === 'pending';
+---
+
+<Layout title={tx.metaTitle} description={tx.metaDescription} noindex>
+  <div class="min-h-[70vh] flex items-center justify-center px-4 py-16">
+    <div
+      id="aporte-result"
+      data-no-grabar
+      data-ref={isPending && ref ? ref : undefined}
+      class={`w-full max-w-md rounded-[24px] border ${ui.box} p-8 shadow-airbnb text-center space-y-6`}
+    >
+      <div class="flex justify-center">
+        {
+          isPending ? (
+            <svg class="h-14 w-14 animate-spin text-amber-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" role="img" aria-label={tx.statusIconAlt}>
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+            </svg>
+          ) : (
+            <Icon size={56} className={ui.color} strokeWidth={1.5} aria-label={tx.statusIconAlt} />
+          )
+        }
+      </div>
+
+      <h1 class={`text-2xl font-bold font-display ${ui.color}`}>{ui.title}</h1>
+      <p class="text-gray-600 text-sm leading-relaxed">{ui.message}</p>
+
+      {status !== 'unknown' && ref && (
+        <div class="border-t border-sacred-sand pt-4">
+          <p class="text-xs text-gray-400 uppercase tracking-wide font-semibold">{tx.reference}</p>
+          <p class="text-sm font-mono text-gray-600 mt-1 break-all">{ref}</p>
+        </div>
+      )}
+
+      <div class="space-y-3 pt-2">
+        {status === 'failed' && (
+          <a href={l('/donar') + '#donar'} class="btn btn-lg w-full">{tx.retry}</a>
+        )}
+        <a
+          href={l('/')}
+          class="flex items-center justify-center gap-2 w-full rounded-xl border border-sacred-sand px-4 py-3 font-medium text-sacred-900 transition-colors hover:bg-sacred-sand/50"
+        >
+          <ArrowLeft size={16} aria-hidden="true" />
+          {tx.backHome}
+        </a>
+      </div>
+    </div>
+  </div>
+</Layout>
+
+<script>
+  // Con <ClientRouter /> este módulo corre una vez por sesión: se inicia en
+  // astro:page-load y se limpia en astro:before-swap.
+  let timer: ReturnType<typeof setInterval> | null = null;
+  const stop = () => { if (timer !== null) { clearInterval(timer); timer = null; } };
+
+  function start() {
+    stop();
+    const ref = document.getElementById('aporte-result')?.dataset.ref;
+    if (!ref) return;
+    let attempts = 0;
+    // Bold puede tardar hasta diez minutos en entregar el aviso.
+    timer = setInterval(async () => {
+      attempts++;
+      try {
+        const res = await fetch('/api/aportes?ref=' + encodeURIComponent(ref));
+        if (res.ok) {
+          const data = (await res.json()) as { status?: string };
+          if (data.status && data.status !== 'pending') { stop(); window.location.reload(); return; }
+        }
+      } catch { /* se reintenta */ }
+      if (attempts >= 120) stop();
+    }, 5000);
+  }
+
+  document.addEventListener('astro:page-load', start);
+  document.addEventListener('astro:before-swap', stop);
+</script>

@@ -14,7 +14,6 @@
   "vars": {
     "ENVIRONMENT": "production",
     "BOLD_ENVIRONMENT": "production",
-    "PUBLIC_DONATION_URL": "https://donar.varsana.com",
     "PUBLIC_HERMES_WS_URL": "wss://opsroom.varsana.com/e/varsana/chatweb",
     "OPSROOM_SOLICITUDES_URL": "https://opsroom.varsana.com/e/varsana/api/flujos/webhook/flujo_091414bf652b4314bc2b",
     "OPSROOM_VENTAS_URL": "https://opsroom.varsana.com/e/varsana/api/flujos/webhook/flujo_7f1394c6112d408ba8f5",

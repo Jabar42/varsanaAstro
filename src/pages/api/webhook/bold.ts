@@ -10,6 +10,8 @@ import { datosDeExperimentos } from '@/src/lib/experimentos';
 import {
   boldJSON, getBoldWebhookSecret, isBoldSale, isNonEmptyString, isRecord, verifyBoldSignature,
 } from '@/src/lib/bold';
+import { esRefDeAporte } from '@/src/lib/aportes';
+import { procesarAporte } from '@/src/lib/aporte-pago';
 
 export const prerender = false;
 
@@ -168,6 +170,8 @@ export const POST: APIRoute = async ({ request }) => {
   const { total, currency } = payload.data.amount;
   try {
     const db = getDB(env);
+    // Aportes voluntarios (/donar): otra tabla y sin cupos. Misma firma ya verificada arriba.
+    if (esRefDeAporte(orderId)) return await procesarAporte(db, payload);
     const order = await db.prepare(
       `SELECT status, content_type, content_id, quantity, event_date,
               customer_email, customer_name, customer_phone, ticket_details, amount, currency, origen,
