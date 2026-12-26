@@ -370,6 +370,26 @@ test('nombre y correo llevan name y autocomplete para que el navegador ofrezca l
   assert.match(form, /id="aporte-nombre" name="name" type="text"[^>]*autoComplete="name"/);
 });
 
+test('la invitación al aporte aparece tras un pago confirmado y al pie del blog, con el precio de la constante', () => {
+  const exito = read('src/pages/pago/exito.astro');
+  assert.match(exito, /\{orderStatus === 'paid' && \(\s*<div[^>]*data-invitacion-aporte/, 'solo con el pago confirmado');
+  const blog = read('src/pages/blog/[slug].astro');
+  for (const pagina of [exito, blog]) {
+    assert.match(pagina, /href=\{l\('\/donar#donar'\)\}/);
+    assert.match(pagina, /replace\('\{te\}', pesos\(TE\)\)/);
+    assert.match(pagina, /data-umami-event="aporte-invitacion"/);
+  }
+});
+
+test('el té que se suma a una reserva sale aparte de las entradas en /api/reservas', () => {
+  const api = read('src/pages/api/reservas.ts');
+  assert.match(api, /entradas: parseJsonList\(o\.ticket_details\)\.filter\(\(e\) => !esLineaDeAporte\(e\)\)/);
+  assert.match(api, /aporte: parseJsonList\(o\.ticket_details\)\.filter\(esLineaDeAporte\)/);
+  const boton = read('src/components/BoldPaymentButton.tsx');
+  assert.match(boton, /const \[conTe, setConTe\] = useState\(false\)/, 'nunca viene marcado');
+  assert.match(boton, /aporteTes: conTe \? 1 : 0/);
+});
+
 test('el retorno de Bold muestra solo lo guardado en D1 y no se indexa', () => {
   const gracias = read('src/pages/donar/gracias.astro');
   assert.match(gracias, /FROM donations WHERE bold_order_id = \?/);

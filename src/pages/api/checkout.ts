@@ -1,3 +1,4 @@
+import { TE, LINEA_TE } from '@/src/lib/aportes';
 import type { APIRoute } from "astro";
 import { env } from "cloudflare:workers";
 import { getEntry } from "astro:content";
@@ -216,7 +217,7 @@ export const POST: APIRoute = async ({ request }) => {
 
   // Agregar antes de elegir escala impide cambiar el precio dividiendo líneas.
   // Nunca usar amount del cliente; guardar únicamente los detalles resueltos.
-  const resolvedTickets: { label: string; quantity: number; amount: number }[] = [];
+  const resolvedTickets: { label: string; quantity: number; amount: number; aporte?: true }[] = [];
   let totalAmount = 0;
   for (const [label, quantity] of grouped) {
     const price = catalog.filter(p => singleBase !== undefined || p.label === label)
@@ -228,6 +229,15 @@ export const POST: APIRoute = async ({ request }) => {
     }
     totalAmount += price.amount * quantity;
     resolvedTickets.push({ label: price.label, quantity, amount: price.amount });
+  }
+
+  // Té opcional para la aldea: 0 o 1, al precio del servidor. No ocupa cupo ni cambia la tarifa.
+  if (body.aporteTes !== undefined && body.aporteTes !== 0 && body.aporteTes !== 1) {
+    return errorJSON('invalid_request', 'Invalid aporteTes', 400);
+  }
+  if (body.aporteTes === 1) {
+    totalAmount += TE;
+    resolvedTickets.push({ label: LINEA_TE, quantity: 1, amount: TE, aporte: true });
   }
 
   // Acompañantes (opcional): como mucho uno por cada cupo además de quien paga.

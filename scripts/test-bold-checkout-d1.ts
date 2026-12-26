@@ -120,6 +120,31 @@ test('checkout regression: actual handler and atomic D1 SQL', async t => {
       assert.equal((await send([{ label: 'Adulto', quantity: 1 }, { label: 'Niño', quantity: 2 }])).payload.amount, 90000);
       assert.equal((await send([{ label: 'Adulto', quantity: 1 }, { label: 'Adulto', quantity: 1 }, { label: 'Niño', quantity: 1 }])).payload.amount, 100000);
     });
+    await t.test('el té opcional suma su precio del servidor, va como línea aparte y no ocupa cupo', async () => {
+      const conTe = async (aporteTes: unknown) => {
+        const response: Response = await post({ request: new Request('https://fixture.invalid/api/checkout', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://varsana.com' }, body: JSON.stringify({ contentType: 'pasadia', contentId: 'fixture', eventDate: '2027-01-10',
+            tickets: [{ label: 'Adulto', quantity: 2 }], aporteTes, customerData: { email: 'fixture@example.invalid', fullName: 'Fixture', documentType: 'CC', document: '1.020.304.050', city: 'Bogotá' } }),
+        }) });
+        return { status: response.status, payload: await response.json() as any };
+      };
+      const { TE, LINEA_TE } = load('src/lib/aportes.ts');
+      await reset();
+      const r = await conTe(1);
+      assert.equal(r.status, 200);
+      assert.equal(r.payload.amount, 100000 + TE);
+      assert.equal(r.payload.integritySignature, createHash('sha256').update(`${r.payload.orderId}${100000 + TE}COPfixture-secret`).digest('hex'));
+      const s1 = await state();
+      const order = s1.orders[0] as any;
+      assert.equal(order.amount, 100000 + TE);
+      assert.equal(order.quantity, 2, 'el té no cuenta como persona');
+      assert.equal((s1.inventory[0] as any).stock_reserved, 2, 'el té no ocupa cupo');
+      assert.deepEqual(JSON.parse(order.ticket_details), [{ label: 'Adulto', quantity: 2, amount: 50000 }, { label: LINEA_TE, quantity: 1, amount: TE, aporte: true }]);
+      await reset();
+      assert.equal((await conTe(0)).payload.amount, 100000);
+      // el monto del té nunca lo pone el navegador: solo 0 o 1
+      for (const malo of [2, -1, '1', true, 6000, null, 1.5]) assert.equal((await conTe(malo)).status, 400, String(malo));
+    });
     await t.test('unmet standalone minimum fails before inventory and orders exist', async () => {
       await reset({ ...base, prices: [{ label: 'Adulto', amount: 40000, min_quantity: 2 }] } as any);
       assert.equal((await send([{ label: 'Adulto', quantity: 1 }])).status, 400);

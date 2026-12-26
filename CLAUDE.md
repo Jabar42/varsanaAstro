@@ -86,6 +86,8 @@ Contrato completo en `docs/bold-payments.md`. Venta aprobada: Telegram + correo 
 
 ### Aportes voluntarios («Invítanos un té»)
 
+Etapa 2 (26-dic): invitación al aporte en `/pago/exito` (solo con el pago confirmado) y al pie de cada artículo del blog; y casilla «Sumar un té» en el checkout de reservas (`aporteTes` 0|1 → línea `LINEA_TE` con `aporte: true` en `ticket_details`, sin cupo; `/api/reservas` la entrega en `aporte`, fuera de `entradas`).
+
 `/donar` (ES/EN) tiene el formulario `AporteForm.tsx`: 1, 3 o 5 tés (`TE` = $6.000 desde el 26-dic; el precio vive solo en esa constante) o un monto libre entre $1.000 y $5.000.000, con nombre y correo. Reglas en `src/lib/aportes.ts` (sin dependencias del Worker; las usan igual la página y `POST /api/aportes`). El aporte vive en la tabla `donations` (migración `0008`), no en `orders`: no reserva cupos. El webhook de Bold reconoce la referencia `aporte-<UUID>` y lo pasa a `src/lib/aporte-pago.ts`: Telegram, agradecimiento por Resend, nota en el CRM por el flujo «Aportes del sitio» (`OPSROOM_APORTES_URL` + secret `OPSROOM_APORTES_CLAVE`; tarea solo si el aporte llega a `APORTE_ALTO` o el agradecimiento falló) y evento `aporte-recibido` en Umami. Retorno de Bold: `/donar/gracias`. Se dice «aporte», nunca «donación»: no se ofrece certificado ni beneficio tributario.
 
 ### Formularios públicos (contacto, voluntariado, solicitudes, reserva)

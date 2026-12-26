@@ -1,4 +1,6 @@
 ---
+import { es as donarEs, en as donarEn } from '@/src/i18n/dictionaries/donarPage';
+import { TE, pesos } from '@/src/lib/aportes';
 import Layout from '@/src/layouts/Layout.astro';
 import { useTranslations, getLocale, localizePath } from '@/src/i18n/utils';
 import { CheckCircle, XCircle, Clock, Search, ArrowLeft } from 'lucide-react';
@@ -8,6 +10,7 @@ import { getDB } from '@/src/lib/d1';
 const locale = getLocale(Astro);
 const t = useTranslations(locale);
 const l = (p: string) => localizePath(locale, p);
+const inv = (locale === 'en' ? donarEn : donarEs).invitacion;
 
 
 const boldOrderId = Astro.url.searchParams.get('bold-order-id');
@@ -155,6 +158,16 @@ const isPending = orderStatus === 'pending';
         <div class="border-t border-sacred-sand pt-4">
           <p class="text-xs text-gray-400 uppercase tracking-wide font-semibold">{t('payment.reference')}</p>
           <p class="text-sm font-mono text-gray-600 mt-1 break-all">{boldOrderId}</p>
+        </div>
+      )}
+
+      {orderStatus === 'paid' && (
+        <div class="rounded-2xl bg-sacred-sand/50 p-4 text-left" data-invitacion-aporte>
+          <p class="font-display font-bold text-near-black">{inv.titulo}</p>
+          <p class="mt-1 text-sm text-gray-600 leading-relaxed">{inv.trasPago.replace('{te}', pesos(TE))}</p>
+          <a href={l('/donar#donar')} data-umami-event="aporte-invitacion" data-umami-event-lugar="pago-exito" class="mt-3 inline-block text-sm font-semibold text-rausch underline underline-offset-4">
+            {inv.boton} →
+          </a>
         </div>
       )}
 

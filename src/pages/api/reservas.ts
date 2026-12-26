@@ -65,6 +65,8 @@ interface Fecha {
   cupos_max: number | null; cupos_pagados: number; cupos_en_pago: number; reservas: Record<string, unknown>[];
 }
 
+const esLineaDeAporte = (e: unknown) => !!e && typeof e === 'object' && (e as { aporte?: unknown }).aporte === true;
+
 export const GET: APIRoute = async ({ request, url }) => {
   if (!authorized(request)) return json({ error: 'No encontrado' }, 404);
 
@@ -151,7 +153,9 @@ export const GET: APIRoute = async ({ request, url }) => {
         cupos: o.quantity,
         total: o.amount,
         moneda: o.currency,
-        entradas: parseJsonList(o.ticket_details),
+        // El té que se suma a la reserva no es una entrada: va aparte para que nadie lo cuente como cupo.
+        entradas: parseJsonList(o.ticket_details).filter((e) => !esLineaDeAporte(e)),
+        aporte: parseJsonList(o.ticket_details).filter(esLineaDeAporte).reduce((n: number, e) => n + (Number((e as { amount?: unknown }).amount) || 0), 0),
         acompanantes: parseJsonList(o.attendees),
         creada: `${o.created_at.replace(' ', 'T')}Z`,
       });

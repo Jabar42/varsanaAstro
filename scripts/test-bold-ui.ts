@@ -46,6 +46,7 @@ async function renderResult(status: string, query = 'approved', locale = 'es', f
       if (name === 'react/jsx-runtime') return { jsx: () => null, jsxs: () => null };
       if (name === '../i18n/price-labels') return priceLabels;
       if (name === '../lib/reserva') return reserva;
+      if (name === '../lib/aportes') return { TE: 6000 };
       throw new Error(`Unexpected dependency: ${name}`);
     },
     window: { BoldCheckout: function () {}, history: { replaceState() {} }, location: {

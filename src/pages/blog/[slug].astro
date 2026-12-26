@@ -4,10 +4,13 @@ import { render } from 'astro:content';
 import { getLocalizedEntry } from '@/src/lib/content-locale';
 import { Calendar, User } from 'lucide-react';
 import { getLocale, useTranslations, localizePath, formatDate } from '@/src/i18n/utils';
+import { es as donarEs, en as donarEn } from '@/src/i18n/dictionaries/donarPage';
+import { TE, pesos } from '@/src/lib/aportes';
 
 const locale = getLocale(Astro);
 const t = useTranslations(locale);
 const l = (p: string) => localizePath(locale, p);
+const inv = (locale === 'en' ? donarEn : donarEs).invitacion;
 
 const { slug } = Astro.params;
 // Slug desconocido: 404 real con la página de error del idioma (antes 302 a un 404 «blando»).
@@ -78,6 +81,15 @@ const formattedDate = formatDate(date, locale, {
       <!-- Article Body -->
       <div class="article-body lg:col-span-8 max-w-none">
         <Content />
+
+        <!-- Invitación al aporte, al terminar de leer -->
+        <aside class="not-prose mt-14 rounded-3xl bg-lotus-white ring-1 ring-near-black/5 p-6 md:p-8" data-invitacion-aporte>
+          <p class="font-display font-bold text-xl text-near-black">{inv.titulo}</p>
+          <p class="mt-2 text-secondary-gray leading-relaxed">{inv.enBlog.replace('{te}', pesos(TE))}</p>
+          <a href={l('/donar#donar')} data-umami-event="aporte-invitacion" data-umami-event-lugar="blog" class="btn btn-outline btn-sm mt-5">
+            {inv.boton}
+          </a>
+        </aside>
       </div>
 
       <!-- Sidebar -->
