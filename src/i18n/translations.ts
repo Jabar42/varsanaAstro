@@ -678,7 +678,7 @@ export const translations: Record<Locale, TranslationDict> = {
       storyText1: 'Varsana no es solo un lugar — es un proyecto vivo que crece gracias a quienes creen en una forma distinta de habitar el mundo. Cada aporte riega las raíces de esta comunidad.',
       storyText2: 'Desde las semillas en la huerta hasta las velas del templo, tu apoyo se traduce en acciones concretas que cuidan la tierra, el cuerpo y el espíritu.',
       ctaBannerTitle: 'Invítanos un té',
-      ctaBannerText: 'Un té cuesta $4.000. Invítanos uno, varios, o pon el monto que quieras: con cada aporte cuidamos la huerta, el templo y la vida en comunidad.',
+      ctaBannerText: 'Un té cuesta {te}. Invítanos uno, varios, o pon el monto que quieras: con cada aporte cuidamos la huerta, el templo y la vida en comunidad.',
       ctaBannerDonate: 'Invítanos un té',
       ctaBannerMore: 'Conoce más',
       impactAreas: [
@@ -1171,7 +1171,7 @@ export const translations: Record<Locale, TranslationDict> = {
       storyText1: 'Varsana is not just a place — it is a living project that grows thanks to those who believe in a different way of inhabiting the world. Each contribution waters the roots of this community.',
       storyText2: 'From the seeds in the garden to the candles in the temple, your support translates into concrete actions that care for the earth, the body, and the spirit.',
       ctaBannerTitle: 'Treat us to a tea',
-      ctaBannerText: 'A cup of tea is $4.000 COP. Treat us to one, to several, or choose your own amount: every contribution helps us care for the garden, the temple and community life.',
+      ctaBannerText: 'A cup of tea is {te} COP. Treat us to one, to several, or choose your own amount: every contribution helps us care for the garden, the temple and community life.',
       ctaBannerDonate: 'Treat us to a tea',
       ctaBannerMore: 'Learn more',
       impactAreas: [
