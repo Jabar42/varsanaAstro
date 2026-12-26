@@ -121,7 +121,7 @@ OPSROOM_VOLUNTARIADO_URL  # Webhook del flujo «Voluntariado del sitio» (var en
 OPSROOM_VOLUNTARIADO_CLAVE # Clave x-flujo-clave de ese webhook (secret)
 PUBLIC_HERMES_WS_URL      # Chat web: wss://…/e/varsana/chatweb (var en wrangler.jsonc)
 IMAGES_UPLOAD_TOKEN     # Token Bearer para POST /api/images (secret; sin él la subida queda deshabilitada)
-OPSROOM_APORTES_URL       # Webhook del flujo «Aportes del sitio» (var en wrangler.jsonc; aún sin crear en Opsroom)
+OPSROOM_APORTES_URL       # Webhook del flujo «Aportes del sitio» (var en wrangler.jsonc)
 OPSROOM_APORTES_CLAVE     # Clave x-flujo-clave de ese webhook (secret)
 ```
 
