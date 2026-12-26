@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
+import { TE } from "../lib/aportes";
 import { displayPriceLabel } from "../i18n/price-labels";
 import { DOCUMENT_TYPES, BOOKING_LIMITS, cleanCity, cleanDocument, isValidDocument, type DocumentType } from "../lib/reserva";
 
@@ -93,6 +94,8 @@ const TEXTS = {
     decrease: "Quitar una persona",
     increase: "Agregar una persona",
     total: "Total",
+    addTea: "Sumar un té para la aldea",
+    addTeaHint: "Aporte voluntario, no cambia tu reserva.",
     yourDetails: "Tus datos",
     emailPlaceholder: "Correo electrónico *",
     namePlaceholder: "Nombre completo *",
@@ -197,6 +200,8 @@ const TEXTS = {
     decrease: "Remove one guest",
     increase: "Add one guest",
     total: "Total",
+    addTea: "Add a cup of tea for the village",
+    addTeaHint: "A voluntary contribution; it does not change your booking.",
     yourDetails: "Your details",
     emailPlaceholder: "Email address *",
     namePlaceholder: "Full name *",
@@ -474,7 +479,8 @@ export default function BoldPaymentButton({
     return { ...c, quantity, unit, baseAmount, discountTier, subtotal: unit * quantity };
   });
   const totalQuantity = lines.reduce((n, l) => n + l.quantity, 0);
-  const totalAmount = lines.reduce((n, l) => n + l.subtotal, 0);
+  const [conTe, setConTe] = useState(false);
+  const totalAmount = lines.reduce((n, l) => n + l.subtotal, 0) + (conTe ? TE : 0);
 
   // Mínimo: mañana en hora de Colombia (antes se calculaba en UTC y después
   // de las 7 p. m. saltaba un día). Máximo: un año, como el servidor.
@@ -583,6 +589,7 @@ export default function BoldPaymentButton({
           tickets: lines.filter((l) => l.quantity > 0).map((l) => ({ label: l.label, quantity: l.quantity, amount: l.unit })),
           customerData: { ...customerData, document: cleanDocument(customerData.document), city: cleanCity(customerData.city) },
           acceptedTerms: accepted,
+          aporteTes: conTe ? 1 : 0,
           attendees: attendees.slice(0, Math.max(0, totalQuantity - 1))
             .filter((a) => a.name.trim())
             .map((a) => ({ name: a.name.trim(), ...(a.document.trim() && { document: a.document.trim() }) })),
@@ -848,7 +855,25 @@ export default function BoldPaymentButton({
             )}
           </fieldset>
 
-          {totalAmount > 0 && (
+          {totalQuantity > 0 && (
+            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-near-black/10 p-3 text-sm text-near-black has-[:checked]:border-forest has-[:checked]:bg-forest/5">
+              <input
+                type="checkbox"
+                name="aporte-te"
+                checked={conTe}
+                disabled={busy}
+                onChange={(e) => setConTe(e.target.checked)}
+                className="mt-0.5 h-5 w-5 shrink-0 accent-forest"
+              />
+              <span className="flex-1">
+                <span className="font-medium">{tx.addTea}</span>
+                <span className="block text-xs text-secondary-gray">{tx.addTeaHint}</span>
+              </span>
+              <span className="font-semibold">+{formatCOP(TE, locale)}</span>
+            </label>
+          )}
+
+          {totalQuantity > 0 && (
             <div className="flex items-center justify-between border-t border-near-black/10 pt-2">
               <span className="text-sm font-medium text-near-black">{tx.total}</span>
               <span className="text-lg font-bold text-near-black">{formatCOP(totalAmount, locale)}</span>

@@ -138,13 +138,14 @@ const persona = {nombre: 'Ana Pérez', email: 'ana@example.invalid'};
 
 // --- Reglas del monto ---
 
-test('un té cuesta $4.000 y la página ofrece 1, 3 y 5', () => {
-  assert.equal(TE, 4000);
+test('un té cuesta $6.000 y la página ofrece 1, 3 y 5', () => {
+  assert.equal(TE, 6000);
   assert.deepEqual([...TES], [1, 3, 5]);
-  assert.equal(tesDe(12000), 3);
+  assert.equal(tesDe(18000), 3);
   assert.equal(tesDe(15000), null);
-  assert.equal(resumenAporte(4000), '1 té ($4.000 COP)');
-  assert.equal(resumenAporte(12000), '3 tés ($12.000 COP)');
+  assert.equal(resumenAporte(6000), '1 té ($6.000 COP)');
+  assert.equal(resumenAporte(4000), '$4.000 COP', 'un aporte hecho con el precio anterior se muestra como monto');
+  assert.equal(resumenAporte(18000), '3 tés ($18.000 COP)');
   assert.equal(resumenAporte(15000), '$15.000 COP');
 });
 
@@ -188,14 +189,14 @@ test('crear un aporte lo guarda pendiente y firma exactamente el monto guardado'
   const p = await json(r);
   assert.ok(esRefDeAporte(p.orderId));
   assert.ok(p.orderId.length < 60, 'Bold limita la referencia a 60 caracteres');
-  assert.equal(p.amount, 12000); assert.equal(p.currency, 'COP');
-  assert.equal(p.integritySignature, createHash('sha256').update(`${p.orderId}12000COP${SECRET}`).digest('hex'));
+  assert.equal(p.amount, 18000); assert.equal(p.currency, 'COP');
+  assert.equal(p.integritySignature, createHash('sha256').update(`${p.orderId}18000COP${SECRET}`).digest('hex'));
   assert.equal(p.apiKey, 'dummy-identity-key');
   assert.equal(p.redirectionUrl, 'https://varsana.com/en/donar/gracias');
   assert.doesNotMatch(JSON.stringify(p), new RegExp(SECRET), 'la llave secreta nunca sale del servidor');
   const [fila] = h.db.rows();
   assert.deepEqual([fila.bold_order_id, fila.amount, fila.currency, fila.status, fila.donor_name, fila.donor_email, fila.locale, fila.origen],
-    [p.orderId, 12000, 'COP', 'pending', 'Ana Pérez', 'ana@example.invalid', 'en', 'Instagram · entró por /donar']);
+    [p.orderId, 18000, 'COP', 'pending', 'Ana Pérez', 'ana@example.invalid', 'en', 'Instagram · entró por /donar']);
   assert.equal(h.db.rows('orders').length, 0, 'un aporte no crea una orden de reserva');
   assert.equal(h.db.rows('inventory').length, 0, 'un aporte no toca cupos');
   assert.deepEqual(h.sent, [], 'nada se avisa antes de que Bold confirme');
@@ -249,16 +250,16 @@ test('aprobado: pasa a paid y avisa una sola vez (Telegram, correo, CRM, Umami)'
   assert.deepEqual([fila.status, fila.bold_tx_status], ['paid', 'approved']);
   assert.deepEqual(h.canales(), ['telegram', 'correo', 'opsroom:APORTES:aporte', 'umami']);
   const [telegram, correo, opsroom, umami] = h.sent;
-  assert.equal(telegram.text, 'aporte:3 tés ($12.000 COP)');
+  assert.equal(telegram.text, 'aporte:3 tés ($18.000 COP)');
   assert.deepEqual([correo.to, correo.id], ['ana@example.invalid', fila.id]);
   // Los objetos nacen en otro contexto (vm): se comparan por valor.
-  assert.deepEqual(JSON.parse(JSON.stringify(correo.props)), {kind: 'aporte', locale: 'es', nombre: 'Ana Pérez', monto: 12000, tes: 3});
+  assert.deepEqual(JSON.parse(JSON.stringify(correo.props)), {kind: 'aporte', locale: 'es', nombre: 'Ana Pérez', monto: 18000, tes: 3});
   assert.equal(opsroom.p.correo, 'ana@example.invalid');
-  assert.match(opsroom.p.nota, /Aporte: 3 tés \(\$12\.000 COP\)/);
+  assert.match(opsroom.p.nota, /Aporte: 3 tés \(\$18\.000 COP\)/);
   assert.match(opsroom.p.nota, /Llegó desde: Instagram/);
   assert.match(opsroom.p.nota, /Agradecimiento automático enviado desde el sitio: «Gracias por tu aporte — Varsana»/);
   assert.equal('tarea' in opsroom.p, false, 'un aporte corriente no le deja tarea a nadie');
-  assert.deepEqual(JSON.parse(JSON.stringify([umami.nombre, umami.datos])), ['aporte-recibido', {monto: 12000, tes: 3}]);
+  assert.deepEqual(JSON.parse(JSON.stringify([umami.nombre, umami.datos])), ['aporte-recibido', {monto: 18000, tes: 3}]);
 
   // Bold reintenta o duplica: no se agradece dos veces.
   const otra = await h.bold();
@@ -323,15 +324,15 @@ test('un aporte alto deja una tarea para agradecer en persona', async () => {
   assert.equal((await h.bold('SALE_APPROVED', APORTE_ALTO)).status, 200);
   const opsroom = h.sent.find((s) => s.canal === 'opsroom');
   assert.match(opsroom.p.tarea, /^Agradecer en persona a Ana Pérez/);
-  assert.match(opsroom.p.titulo, /^Aporte · Ana Pérez · 125 tés/);
+  assert.match(opsroom.p.titulo, /^Aporte · Ana Pérez · \$500\.000 COP$/);
 });
 
 // --- Textos ---
 
 test('el agradecimiento dice cuánto se recibió y que no es un certificado de donación', () => {
-  const es = acknowledgementCopy({kind: 'aporte', locale: 'es', nombre: 'Ana', monto: 12000, tes: 3});
+  const es = acknowledgementCopy({kind: 'aporte', locale: 'es', nombre: 'Ana', monto: 18000, tes: 3});
   assert.equal(es.subject, 'Gracias por tu aporte — Varsana');
-  assert.match(es.parrafos[0], /^Gracias por invitarnos 3 tés\. Recibimos tu aporte de \$12\.000 COP\.$/);
+  assert.match(es.parrafos[0], /^Gracias por invitarnos 3 tés\. Recibimos tu aporte de \$18\.000 COP\.$/);
   assert.match(es.parrafos.join(' '), /No es un certificado de donación para efectos tributarios/);
   assert.match(acknowledgementCopy({kind: 'aporte', locale: 'es', nombre: 'Ana', monto: 4000, tes: 1}).parrafos[0], /invitarnos un té\./);
   assert.match(acknowledgementCopy({kind: 'aporte', locale: 'es', nombre: 'Ana', monto: 15000, tes: null}).parrafos[0], /^Gracias\. Recibimos tu aporte de \$15\.000 COP\.$/);
@@ -354,6 +355,39 @@ test('la página habla de aportes y no promete certificado ni deducción', () =>
   const bloque = traducciones.slice(traducciones.indexOf("title: 'Invítanos un té | Varsana"), traducciones.indexOf("ctaBannerMore: 'Conoce más'"));
   assert.ok(bloque.length > 200);
   assert.doesNotMatch(bloque, /donaci|Dona |deducible/i);
+});
+
+test('el precio del té sale de una sola constante: ningún texto lo escribe a mano', () => {
+  const textos = read('src/i18n/translations.ts') + read('src/i18n/dictionaries/donarPage.ts');
+  assert.doesNotMatch(textos, /té cuesta \$\d|tea is \$\d/);
+  assert.match(textos, /Un té cuesta \{te\}/); assert.match(textos, /A cup of tea is \{te\} COP/);
+  assert.match(read('src/pages/donar.astro'), /replace\('\{te\}', pesos\(TE\)\)/);
+});
+
+test('nombre y correo llevan name y autocomplete para que el navegador ofrezca lo guardado', () => {
+  const form = read('src/components/AporteForm.tsx');
+  assert.match(form, /id="aporte-email" name="email" type="email"[^>]*autoComplete="email"/);
+  assert.match(form, /id="aporte-nombre" name="name" type="text"[^>]*autoComplete="name"/);
+});
+
+test('la invitación al aporte aparece tras un pago confirmado y al pie del blog, con el precio de la constante', () => {
+  const exito = read('src/pages/pago/exito.astro');
+  assert.match(exito, /\{orderStatus === 'paid' && \(\s*<div[^>]*data-invitacion-aporte/, 'solo con el pago confirmado');
+  const blog = read('src/pages/blog/[slug].astro');
+  for (const pagina of [exito, blog]) {
+    assert.match(pagina, /href=\{l\('\/donar#donar'\)\}/);
+    assert.match(pagina, /replace\('\{te\}', pesos\(TE\)\)/);
+    assert.match(pagina, /data-umami-event="aporte-invitacion"/);
+  }
+});
+
+test('el té que se suma a una reserva sale aparte de las entradas en /api/reservas', () => {
+  const api = read('src/pages/api/reservas.ts');
+  assert.match(api, /entradas: parseJsonList\(o\.ticket_details\)\.filter\(\(e\) => !esLineaDeAporte\(e\)\)/);
+  assert.match(api, /aporte: parseJsonList\(o\.ticket_details\)\.filter\(esLineaDeAporte\)/);
+  const boton = read('src/components/BoldPaymentButton.tsx');
+  assert.match(boton, /const \[conTe, setConTe\] = useState\(false\)/, 'nunca viene marcado');
+  assert.match(boton, /aporteTes: conTe \? 1 : 0/);
 });
 
 test('el retorno de Bold muestra solo lo guardado en D1 y no se indexa', () => {

@@ -1,7 +1,7 @@
 export type LegalLocale = 'es' | 'en';
 export interface LegalSection { id: string; title: string; paragraphs: string[]; items?: string[] }
 export interface LegalDocument { slug: string; title: string; summary: string; sections: LegalSection[] }
-export const LEGAL_VERSION = '2026-12-26.1';
+export const LEGAL_VERSION = '2026-12-26.2';
 export const LEGAL_UPDATED = '2026-12-26';
 export const legalDocuments: Record<LegalLocale, LegalDocument[]> = {
   "es": [
@@ -91,7 +91,8 @@ export const legalDocuments: Record<LegalLocale, LegalDocument[]> = {
           "title": "10. Aportes voluntarios",
           "paragraphs": [
             "Los aportes voluntarios que se hacen desde la página «Invítanos un té» no son la compra de un servicio: no reservan cupos ni dan derecho a una contraprestación. Se pagan mediante Bold en pesos colombianos y se confirman cuando el servidor verifica el pago aprobado; la constancia se envía al correo indicado.",
-            "La constancia que envía el sitio no es un certificado de donación para efectos tributarios. Si hiciste un aporte por error o por un monto equivocado, escribe a contacto@varsana.com con la referencia, la fecha y el importe; el equipo revisará la solicitud y gestionará la devolución que corresponda."
+            "La constancia que envía el sitio no es un certificado de donación para efectos tributarios. Si hiciste un aporte por error o por un monto equivocado, escribe a contacto@varsana.com con la referencia, la fecha y el importe; el equipo revisará la solicitud y gestionará la devolución que corresponda.",
+            "Al reservar puedes sumar un aporte voluntario al mismo pago. Es opcional, aparece como una línea aparte en la confirmación y no cambia el precio ni las condiciones de la reserva. Si la reserva se reembolsa, ese aporte se devuelve en la misma proporción."
           ]
         }
       ]
@@ -540,7 +541,8 @@ export const legalDocuments: Record<LegalLocale, LegalDocument[]> = {
           "title": "10. Voluntary contributions",
           "paragraphs": [
             "Voluntary contributions made from the “Treat us to a tea” page are not the purchase of a service: they do not reserve places or entitle you to anything in return. They are paid through Bold in Colombian pesos and are confirmed when the server verifies the approved payment; the receipt is sent to the email address provided.",
-            "The receipt sent by the site is not a donation certificate for tax purposes. If you made a contribution by mistake or for the wrong amount, write to contacto@varsana.com with the reference, date and amount; the team will review the request and handle the refund that applies."
+            "The receipt sent by the site is not a donation certificate for tax purposes. If you made a contribution by mistake or for the wrong amount, write to contacto@varsana.com with the reference, date and amount; the team will review the request and handle the refund that applies.",
+            "When booking you may add a voluntary contribution to the same payment. It is optional, appears as a separate line in the confirmation and does not change the price or the terms of the booking. If the booking is refunded, that contribution is returned in the same proportion."
           ]
         }
       ]

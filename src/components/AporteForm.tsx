@@ -168,7 +168,7 @@ export default function AporteForm({ locale, texts: tx }: { locale: "es" | "en";
         <div className="space-y-2">
           <label htmlFor="aporte-nombre" className="block text-sm font-semibold text-near-black">{tx.name}</label>
           <input
-            id="aporte-nombre" type="text" required maxLength={120} autoComplete="name"
+            id="aporte-nombre" name="name" type="text" required maxLength={120} autoComplete="name"
             value={nombre} onChange={(e) => setNombre(e.target.value)}
             placeholder={tx.namePlaceholder} aria-describedby="aporte-msg" className={INPUT}
           />
@@ -176,7 +176,7 @@ export default function AporteForm({ locale, texts: tx }: { locale: "es" | "en";
         <div className="space-y-2">
           <label htmlFor="aporte-email" className="block text-sm font-semibold text-near-black">{tx.email}</label>
           <input
-            id="aporte-email" type="email" required maxLength={254} autoComplete="email" inputMode="email"
+            id="aporte-email" name="email" type="email" required maxLength={254} autoComplete="email" inputMode="email"
             value={email} onChange={(e) => setEmail(e.target.value)}
             placeholder={tx.emailPlaceholder} aria-describedby="aporte-msg" className={INPUT}
           />

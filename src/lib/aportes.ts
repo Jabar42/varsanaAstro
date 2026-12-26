@@ -13,7 +13,9 @@
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Lo que cuesta un té, en pesos. */
-export const TE = 4000;
+export const TE = 6000;
+/** Línea que el checkout de reservas agrega a la orden cuando la persona suma un té. No ocupa cupo. */
+export const LINEA_TE = 'Aporte voluntario · 1 té';
 /** Cuántos tés ofrece la página como opciones rápidas. */
 export const TES = [1, 3, 5] as const;
 /** Mínimo y máximo de un aporte en pesos (límites de Bold para tarjeta y PSE). */

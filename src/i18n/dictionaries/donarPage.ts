@@ -49,6 +49,12 @@ export const es = {
       generic: 'Algo salió mal. Inténtalo de nuevo.',
     },
   },
+  invitacion: {
+    titulo: 'Invítanos un té',
+    trasPago: 'Si quieres acompañar a la aldea un poco más, un té cuesta {te}.',
+    enBlog: 'Estos textos nacen de la vida en la aldea. Si te acompañaron, un té cuesta {te}.',
+    boton: 'Invitar un té',
+  },
   gracias: {
     metaTitle: 'Gracias por tu aporte | Varsana Eco Yoga Aldea',
     metaDescription: 'Resultado de tu aporte a Varsana',
@@ -116,6 +122,12 @@ export const en = {
       payment_unavailable: 'We could not open the payment. Please try again in a moment.',
       generic: 'Something went wrong. Please try again.',
     },
+  },
+  invitacion: {
+    titulo: 'Treat us to a tea',
+    trasPago: 'If you would like to support the village a little more, a cup of tea is {te} COP.',
+    enBlog: 'These writings come from life in the village. If they kept you company, a cup of tea is {te} COP.',
+    boton: 'Treat us to a tea',
   },
   gracias: {
     metaTitle: 'Thank you for your contribution | Varsana Eco Yoga Aldea',
