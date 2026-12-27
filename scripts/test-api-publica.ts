@@ -178,13 +178,8 @@ test('contrato: lo que responde cada ruta cumple el esquema que declara', async 
   assert.ok(errores({ nombre: 1 }, respuestaDe('restaurante')).length > 0);
 });
 
-test('mientras exista, /.well-known/opsroom.json (formato anterior) dice lo mismo que el documento OpenAPI', { skip: !existsSync(new URL('../public/.well-known/opsroom.json', import.meta.url)) }, () => {
-  const viejo = JSON.parse(read('public/.well-known/opsroom.json'));
-  for (const f of viejo.fuentes) {
-    const op = doc.paths[f.ruta]?.get;
-    assert.equal(op?.operationId, f.id, f.id);
-    assert.deepEqual(Object.fromEntries(op.parameters.map((p: any) => [p.name, p.schema.pattern])), Object.fromEntries(Object.entries(f.parametros ?? {}).map(([n, p]: [string, any]) => [n, p.patron])));
-  }
+test('el formato anterior (/.well-known/opsroom.json) ya no se publica', () => {
+  assert.ok(!existsSync(new URL('../public/.well-known/opsroom.json', import.meta.url)));
 });
 
 test('llms.txt: título, resumen y enlaces a la descripción y a las rutas (sin los experimentos)', () => {

@@ -152,7 +152,7 @@ La API pública de solo lectura está descrita con estándares abiertos, y todo 
 
 La leen por el mismo canal los agentes de fuera y el paquete «Sitio web» (`sitio-web`) de Opsroom71 Varsana (Ananda, con `sitio_consultar`). Una fuente nueva = su ruta JSON + su entrada en `FUENTES`; `scripts/test-api-publica.ts` exige que la respuesta cumpla el esquema declarado y que `robots.txt` la permita. El `id` de una fuente es el nombre con el que los agentes la piden: no se cambia.
 
-`public/.well-known/opsroom.json` es el formato anterior (propio de Opsroom71): se conserva hasta que ninguna instancia lo lea, y una prueba exige que diga lo mismo que el OpenAPI.
+El formato anterior (`/.well-known/opsroom.json`, propio de Opsroom71) se retiró el 26-dic-2026: `sitio-web` 0.5.0 lee el catálogo estándar. No se vuelve a publicar.
 
 Respaldo mientras tanto: la nota generada «Eventos y temazcales» del vault del espacio. Tras publicar o cambiar un evento, regenerar con `npx tsx scripts/export-agent-knowledge.ts --notas > notas.json`, copiarlo a `/root/vs-op/notas.json` en `vpskynet` y correr `python3 /root/vs-op/actualizar-notas.py` (solo cambia las notas que difieren).
 

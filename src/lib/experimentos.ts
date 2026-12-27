@@ -13,10 +13,10 @@
  *    public/analitica.js cuenta una exposición por sesión (evento «experimento» con `exp_<id>: variante`) y agrega
  *    `exp_<id>: variante` a la primera conversión de cada tipo en la sesión.
  * 4. Un pago lleva sus variantes a D1 (orders.experimentos) y el webhook de Bold manda «pago-aprobado» con ellas.
- * 5. El complemento Sitio web de Opsroom lee esta lista en /api/experimentos (antes en /.well-known/opsroom.json), cuenta exposiciones y
+ * 5. El complemento Sitio web de Opsroom lee esta lista en /api/experimentos, cuenta exposiciones y
  *    conversiones por variante en Umami y muestra el resultado en el Inicio.
  *
- * Para empezar uno: agregarlo aquí y en public/.well-known/opsroom.json (una prueba exige que coincidan), usar
+ * Para empezar uno: agregarlo aquí (/api/experimentos lo publica solo), usar
  * `variante()` en la página y publicar. Para terminarlo: `activo: false` (deja de repartirse; los resultados siguen).
  * Cambiar las variantes de un experimento ya empezado mezcla datos: mejor uno nuevo con otro id.
  */
@@ -124,6 +124,6 @@ export function experimentosSanos(valor: unknown, lista: Experimento[] = EXPERIM
 export const datosDeExperimentos = (valor: string | null | undefined): Record<string, string> =>
   Object.fromEntries(Object.entries(leerAsignacion(valor)).map(([id, v]) => [`exp_${id}`, v]));
 
-/** Lo que publica /.well-known/opsroom.json para el complemento Sitio web de Opsroom. */
+/** Lo que publica /api/experimentos para el complemento Sitio web de Opsroom. */
 export const manifiesto = (lista: Experimento[] = EXPERIMENTOS) =>
   lista.map(({ id, pregunta, variantes, meta, desde, activo }) => ({ id, pregunta, variantes, meta, desde, activo }));
