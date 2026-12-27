@@ -24,9 +24,30 @@ const { Content } = await render(pasadia);
 const currentPrice = getCurrentPrice(prices);
 const numberLocale = locale === 'en' ? 'en-US' : 'es-CO';
 
+// Datos estructurados (schema.org): la pasadía como producto con sus tarifas, para buscadores y agentes.
+const pageUrl = new URL(Astro.originPathname, Astro.site ?? 'https://varsana.com').href;
+const pasadiaLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Product',
+  name: title,
+  description,
+  ...(image && { image: [image] }),
+  category: 'Pasadía',
+  brand: { '@type': 'Organization', name: 'Varsana Eco Yoga Aldea', url: 'https://varsana.com' },
+  ...(prices?.length > 0 && {
+    offers: prices.map((p: { label: string; amount: number }) => ({
+      '@type': 'Offer', name: p.label, price: p.amount, priceCurrency: 'COP',
+      availability: 'https://schema.org/InStock', url: pageUrl,
+    })),
+  }),
+};
+
 ---
 
 <Layout title={t('pasadiaDetail.metaTitle', { title })} description={description} ogImage={image} ogType="website">
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={JSON.stringify(pasadiaLd).replace(/</g, '\\u003c')} />
+  </Fragment>
 
   <div class="max-w-7xl mx-auto px-6 md:px-12 lg:px-20 pt-6 md:pt-10 pb-8">
     <div class="grid grid-cols-1 lg:grid-cols-12 lg:grid-rows-[auto_1fr] gap-x-12 xl:gap-x-16 gap-y-10">

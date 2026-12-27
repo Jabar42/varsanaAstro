@@ -13,7 +13,7 @@
  *    public/analitica.js cuenta una exposición por sesión (evento «experimento» con `exp_<id>: variante`) y agrega
  *    `exp_<id>: variante` a la primera conversión de cada tipo en la sesión.
  * 4. Un pago lleva sus variantes a D1 (orders.experimentos) y el webhook de Bold manda «pago-aprobado» con ellas.
- * 5. El complemento Sitio web de Opsroom lee esta lista en /.well-known/opsroom.json, cuenta exposiciones y
+ * 5. El complemento Sitio web de Opsroom lee esta lista en /api/experimentos (antes en /.well-known/opsroom.json), cuenta exposiciones y
  *    conversiones por variante en Umami y muestra el resultado en el Inicio.
  *
  * Para empezar uno: agregarlo aquí y en public/.well-known/opsroom.json (una prueba exige que coincidan), usar

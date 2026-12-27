@@ -30,6 +30,8 @@ function publicData(collection: string, data: Record<string, unknown>): Record<s
  * tarifas legibles y el texto completo). Las demás colecciones salen tal cual.
  */
 function forAgents(collection: string, slug: string, data: Record<string, unknown>, body: string | undefined) {
+  // Hospedaje: solo el enlace de su página (lo demás ya viene en el frontmatter).
+  if (collection === "hospedaje") return pageUrls("hospedaje", slug);
   if (collection !== "pasadias") return {};
   return {
     ...pageUrls("pasadias", slug),

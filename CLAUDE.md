@@ -143,7 +143,16 @@ Tailwind v4 con tokens en `src/styles/design-tokens.css`:
 
 ### Tool-calling del agente
 
-`/api/events` y `/api/pasadias` están pensados para agentes (`src/lib/agent-api.ts`: texto plano, tarifas legibles con el total del mínimo, enlaces, cupos). El sitio los declara en `public/.well-known/opsroom.json`: el paquete «Sitio web» (`sitio-web`) de Opsroom Varsana lee ese catálogo y Ananda los consulta en vivo con `sitio_consultar` (desde el 10-dic-2026). Una fuente nueva para el agente = un endpoint JSON + su entrada en `opsroom.json`.
+La API pública de solo lectura está descrita con estándares abiertos, y todo sale de una sola lista, `FUENTES` en `src/lib/api-publica.ts`:
+
+- `/openapi.json` — descripción OpenAPI 3.1 de cada ruta (`/api/events`, `/api/pasadias`, `/api/voluntariado`, `/api/hospedaje`, `/api/restaurante`, `/api/experimentos`).
+- `/.well-known/api-catalog` — catálogo de APIs (RFC 9727, Linkset) que apunta a esa descripción; las páginas lo anuncian con la cabecera `Link: …; rel="api-catalog"`.
+- `/llms.txt` — índice en texto para modelos.
+- `public/robots.txt` permite esas rutas y mantiene cerrado el resto de `/api/`; el middleware les pone límite por IP (`API_LIMITER`, 60/min), `X-Robots-Tag: noindex` y cuenta en Umami (evento `lectura-agente`) las lecturas de agentes de fuera.
+
+La leen por el mismo canal los agentes de fuera y el paquete «Sitio web» (`sitio-web`) de Opsroom71 Varsana (Ananda, con `sitio_consultar`). Una fuente nueva = su ruta JSON + su entrada en `FUENTES`; `scripts/test-api-publica.ts` exige que la respuesta cumpla el esquema declarado y que `robots.txt` la permita. El `id` de una fuente es el nombre con el que los agentes la piden: no se cambia.
+
+`public/.well-known/opsroom.json` es el formato anterior (propio de Opsroom71): se conserva hasta que ninguna instancia lo lea, y una prueba exige que diga lo mismo que el OpenAPI.
 
 Respaldo mientras tanto: la nota generada «Eventos y temazcales» del vault del espacio. Tras publicar o cambiar un evento, regenerar con `npx tsx scripts/export-agent-knowledge.ts --notas > notas.json`, copiarlo a `/root/vs-op/notas.json` en `vpskynet` y correr `python3 /root/vs-op/actualizar-notas.py` (solo cambia las notas que difieren).
 

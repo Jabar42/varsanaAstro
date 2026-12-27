@@ -14,12 +14,19 @@
  *   comprobar que Bold, Umami, el chat y los mapas no se rompen con ella.
  * - Páginas internas (pago, solicitudes, design system): noindex; el
  *   resultado del pago además sin caché (muestra el nombre del cliente).
+ * - API pública de solo lectura (src/lib/api-publica.ts): límite por IP, noindex
+ *   (se puede leer, no se indexa como página) y una cuenta de qué agentes de
+ *   fuera la leen. Las páginas anuncian el catálogo de APIs con la cabecera Link.
  */
 import { defineMiddleware } from 'astro:middleware';
+import { waitUntil } from 'cloudflare:workers';
 import type { MiddlewareHandler } from 'astro';
 import { LOCALE_COOKIE, type Locale } from './i18n/utils';
 import { COOKIE_EXPERIMENTOS, DIAS_COOKIE, asignar } from './lib/experimentos';
 import { estaSuspendida, respuestaDeSuspension } from './lib/suspension';
+import { EVENTO_LECTURA, LINK_CATALOGO, RUTAS_PUBLICAS, agenteDe } from './lib/api-publica';
+import { withinRateLimit } from './lib/form-guard';
+import { enviarEventoServidor } from './lib/medicion';
 
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
@@ -70,18 +77,43 @@ function secure(res: Response, pathname: string): Response {
   set('Referrer-Policy', 'strict-origin-when-cross-origin');
   set('X-Frame-Options', 'SAMEORIGIN');
   set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), interest-cohort=()');
+  if (RUTAS_PUBLICAS.has(pathname)) set('X-Robots-Tag', 'noindex');
   if ((out.headers.get('content-type') || '').includes('text/html')) {
     set('Content-Security-Policy-Report-Only', CSP);
+    set('Link', LINK_CATALOGO);
     if (NOINDEX.test(pathname)) set('X-Robots-Tag', 'noindex, nofollow');
     if (/^(?:\/en)?\/pago(?:\/|$)/.test(pathname)) set('Cache-Control', 'no-store');
   }
   return out;
 }
 
+/**
+ * Cuenta en Umami (evento «lectura-agente») cada lectura de la API pública hecha por un agente de fuera, sin esperar
+ * la respuesta de Umami. No cuenta a Opsroom71 ni a los navegadores (agenteDe). Nunca lanza: medir no rompe la API.
+ */
+function contarLectura(request: Request, pathname: string): void {
+  try {
+    const agente = agenteDe(request.headers.get('user-agent'));
+    if (!agente) return;
+    const envio = enviarEventoServidor({ nombre: EVENTO_LECTURA, url: pathname, datos: { agente, ruta: pathname } });
+    waitUntil(envio);
+  } catch {
+    // sin contexto de ejecución (pruebas, desarrollo): no se cuenta
+  }
+}
+
 export const onRequest = defineMiddleware(async (context, next) => {
   const { hostname, pathname, search } = context.url;
   if (hostname === 'www.varsana.com') {
     return new Response(null, { status: 301, headers: { Location: `https://varsana.com${pathname}${search}` } });
+  }
+  if (RUTAS_PUBLICAS.has(pathname)) {
+    if (!(await withinRateLimit('API_LIMITER', context.request))) {
+      return secure(new Response(JSON.stringify({ error: 'Demasiadas consultas: espera un minuto.' }), {
+        status: 429, headers: { 'Content-Type': 'application/json', 'Retry-After': '60', 'Cache-Control': 'no-store' },
+      }), pathname);
+    }
+    contarLectura(context.request, pathname);
   }
   // Suspensión temporal (src/lib/suspension.ts): las páginas muestran el aviso; API y pagos en curso siguen.
   if (estaSuspendida(pathname)) return secure(respuestaDeSuspension(), pathname);
@@ -94,8 +126,8 @@ const route: MiddlewareHandler = async (context, next) => {
 
   const { pathname, search } = context.url;
 
-  // API, assets de Astro y archivos estáticos: sin lógica de idioma.
-  if (pathname.startsWith('/api/') || pathname.startsWith('/_') || /\.[a-z0-9]+$/i.test(pathname)) {
+  // API, assets de Astro, /.well-known y archivos estáticos: sin lógica de idioma ni cookies.
+  if (pathname.startsWith('/api/') || pathname.startsWith('/_') || pathname.startsWith('/.well-known/') || /\.[a-z0-9]+$/i.test(pathname)) {
     return next();
   }
 
