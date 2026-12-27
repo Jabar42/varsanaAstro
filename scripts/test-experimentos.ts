@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
   EXPERIMENTOS, type Experimento, asignar, datosDeExperimentos, escribirAsignacion, experimentosSanos, expuestos,
@@ -62,9 +61,9 @@ test('lo que manda el navegador al pagar se limpia: solo experimentos y variante
   assert.deepEqual(datosDeExperimentos('boton-pasadias~quiero-ir'), { 'exp_boton-pasadias': 'quiero-ir' });
 });
 
-test('/.well-known/opsroom.json publica los mismos experimentos que el código', () => {
-  const publicado = JSON.parse(readFileSync(new URL('../public/.well-known/opsroom.json', import.meta.url), 'utf8'));
-  assert.deepEqual(publicado.experimentos, manifiesto(EXPERIMENTOS));
+test('/api/experimentos publica los experimentos del código, con ids y variantes que Umami acepta', () => {
+  assert.deepEqual(manifiesto(EXPERIMENTOS).map((e) => e.id), EXPERIMENTOS.map((e) => e.id));
+  assert.deepEqual(Object.keys(manifiesto(EXPERIMENTOS)[0] ?? { id: 0, pregunta: 0, variantes: 0, meta: 0, desde: 0, activo: 0 }), ['id', 'pregunta', 'variantes', 'meta', 'desde', 'activo']);
   for (const e of EXPERIMENTOS) {
     assert.match(e.id, /^[a-z0-9][a-z0-9-]{0,39}$/);
     assert.ok(e.variantes.length >= 2 && e.variantes.every((v) => /^[a-z0-9][a-z0-9-]{0,39}$/.test(v)));

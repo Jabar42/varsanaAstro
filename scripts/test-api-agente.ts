@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import * as agentApi from '../src/lib/agent-api';
+import { FUENTES } from '../src/lib/api-publica';
 
 function load(path: string, deps: Record<string, unknown>) {
   const exports: Record<string, unknown> = {};
@@ -91,8 +92,8 @@ test('voluntariado: program for agents from the page texts, form rules and the a
   const en = programa('en');
   assert.equal(en.nombre, 'Volunteer Program');
   assert.match(en.aporte.calculo, /nights/);
-  const manifiesto = JSON.parse(readFileSync(new URL('../public/.well-known/opsroom.json', import.meta.url), 'utf8'));
-  const fuente = manifiesto.fuentes.find((f: any) => f.id === 'voluntariado');
+  // la fuente se anuncia en la descripción OpenAPI (scripts/test-api-publica.ts comprueba el contrato de cada una)
+  const fuente = FUENTES.find((f) => f.id === 'voluntariado')!;
   assert.equal(fuente.ruta, '/api/voluntariado');
-  assert.ok(new RegExp(fuente.parametros.locale.patron).test('en'));
+  assert.ok(new RegExp(fuente.parametros!.find((p) => p.nombre === 'locale')!.patron).test('en'));
 });

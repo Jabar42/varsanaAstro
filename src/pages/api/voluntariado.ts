@@ -1,6 +1,6 @@
 /**
- * GET /api/voluntariado — el programa de voluntariado para agentes (fuente «voluntariado» de
- * /.well-known/opsroom.json). Todo sale de lo que ya publica el sitio: los textos de la página
+ * GET /api/voluntariado — el programa de voluntariado para agentes (operación «voluntariado» de
+ * /openapi.json). Todo sale de lo que ya publica el sitio: los textos de la página
  * /voluntariado (i18n/dictionaries/voluntariadoPage.ts), las reglas del formulario
  * (src/lib/volunteer.ts) y sus pasos (voluntariadoForm.ts). No hay una segunda copia que mantener.
  * `?locale=en` lo da en inglés.
