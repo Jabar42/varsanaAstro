@@ -3,14 +3,14 @@
  *
  * Con SITIO_SUSPENDIDO en true, toda página responde 503 con un aviso neutro.
  * Siguen vivos: /api/* (aviso de pagos de Bold, consulta de órdenes, lectura de
- * reservas desde Opsroom71), /pago/exito (quien ya estaba pagando ve su
- * resultado) y los archivos estáticos.
+ * reservas desde Opsroom71), /.well-known/* (el catálogo de APIs), /pago/exito
+ * (quien ya estaba pagando ve su resultado) y los archivos estáticos.
  *
  * Para reactivar: poner false, commit y push a main.
  */
 export const SITIO_SUSPENDIDO = false;
 
-const SIGUE_VIVO = /^(?:\/api\/|\/_|(?:\/en)?\/(?:pago\/exito|donar\/gracias)\/?$)/;
+const SIGUE_VIVO = /^(?:\/api\/|\/_|\/\.well-known\/|(?:\/en)?\/(?:pago\/exito|donar\/gracias)\/?$)/;
 
 export function estaSuspendida(pathname: string): boolean {
   if (!SITIO_SUSPENDIDO) return false;

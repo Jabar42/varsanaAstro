@@ -1,5 +1,13 @@
 User-agent: *
 Allow: /
+# La API pública de solo lectura (descrita en /openapi.json y anunciada en /.well-known/api-catalog) se puede leer.
+# El resto de /api/ es del propio sitio (formularios, pagos, imágenes) y sigue cerrado.
+Allow: /api/events
+Allow: /api/pasadias
+Allow: /api/voluntariado
+Allow: /api/hospedaje
+Allow: /api/restaurante
+Allow: /api/experimentos
 Disallow: /api/
 Disallow: /pago/
 Disallow: /design-system

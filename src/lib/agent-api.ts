@@ -33,6 +33,6 @@ export function pricesText(prices: { label: string; amount: number; min_quantity
 }
 
 /** Enlaces de la página (y reserva) en los dos idiomas. */
-export function pageUrls(section: 'events' | 'pasadias', slug: string) {
+export function pageUrls(section: 'events' | 'pasadias' | 'hospedaje', slug: string) {
   return { url: `${SITE}/${section}/${slug}`, url_en: `${SITE}/en/${section}/${slug}` };
 }

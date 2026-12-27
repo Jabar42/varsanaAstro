@@ -29,7 +29,7 @@ export function isAllowedOrigin(request: Request): boolean {
   }
 }
 
-export type LimiterName = 'CONTACT_LIMITER' | 'CHECKOUT_LIMITER' | 'CHANGE_REQUEST_LIMITER' | 'VOLUNTEER_LIMITER';
+export type LimiterName = 'CONTACT_LIMITER' | 'CHECKOUT_LIMITER' | 'CHANGE_REQUEST_LIMITER' | 'VOLUNTEER_LIMITER' | 'API_LIMITER';
 
 /** true si el envío está dentro del límite. Nunca lanza: si el limitador falla, deja pasar. */
 export async function withinRateLimit(name: LimiterName, request: Request): Promise<boolean> {
