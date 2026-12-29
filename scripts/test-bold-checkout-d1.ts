@@ -115,6 +115,16 @@ test('checkout regression: actual handler and atomic D1 SQL', async t => {
       assert.equal(result.status, 200);
       assert.equal(result.payload.amount, 1230000);
     });
+    await t.test('festival de Harijan Maharaj: cuatro aportes independientes por hospedaje y días', async () => {
+      await reset(realContent('events/festival-de-harijan-maharaj'));
+      for (const [label, quantity, expected] of [['Ashram · un día', 1, 35000], ['Ashram · dos días', 2, 140000], ['Cabaña · un día', 3, 195000], ['Cabaña · dos días', 1, 130000]] as const) {
+        const result = await send([{ label, quantity, amount: 1 }], 'event');
+        assert.equal(result.status, 200);
+        assert.equal(result.payload.amount, expected, `harijan: ${label} x ${quantity}`);
+      }
+      const mixto = await send([{ label: 'Ashram · dos días', quantity: 1 }, { label: 'Cabaña · un día', quantity: 2 }], 'event');
+      assert.equal(mixto.payload.amount, 200000);
+    });
     await t.test('genuine Adulto/Niño categories keep their own quantity tiers', async () => {
       await reset({ ...base, prices: [{ label: 'Adulto', amount: 50000 }, { label: 'Niño', amount: 20000 }, { label: 'Adulto', amount: 40000, min_quantity: 2 }] } as any);
       assert.equal((await send([{ label: 'Adulto', quantity: 1 }, { label: 'Niño', quantity: 2 }])).payload.amount, 90000);

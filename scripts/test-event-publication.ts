@@ -110,6 +110,39 @@ for (const lang of ['es', 'en']) {
   });
 }
 
+for (const lang of ['es', 'en']) {
+  const harijan = 'festival-de-harijan-maharaj';
+  test(`Festival de Harijan Maharaj (${lang}): fechas, 100 cupos, foto y aportes confirmados`, () => {
+    const { data } = load(`${lang === 'en' ? 'en/' : ''}${harijan}.mdoc`);
+    assert.equal(String(data.event_start), '2027-01-16');
+    assert.equal(String(data.event_end), '2027-01-17');
+    // Convocatoria para devotos: no va en el carrusel del encabezado del inicio.
+    assert.equal(data.destacado, false);
+    assert.equal(data.stock_max, 100);
+    // Aporte por persona y por día: cuatro entradas independientes, sin escalas de volumen.
+    assert.deepEqual(data.prices, [
+      { label: 'Ashram · un día', amount: 35000 },
+      { label: 'Ashram · dos días', amount: 70000 },
+      { label: 'Cabaña · un día', amount: 65000 },
+      { label: 'Cabaña · dos días', amount: 130000 },
+    ]);
+    assert.equal(data.image, '/images/eventos/festival-de-harijan-maharaj-20270116.webp');
+    const photo = new URL(`../public${data.image}`, import.meta.url);
+    assert.ok(existsSync(photo));
+    assert.ok(statSync(photo).size < 150000);
+  });
+
+  test(`Festival de Harijan Maharaj (${lang}): aportes, reserva web y limpieza editorial`, () => {
+    const { data, body } = load(`${lang === 'en' ? 'en/' : ''}${harijan}.mdoc`);
+    for (const amount of lang === 'es' ? ['$35.000', '$70.000', '$65.000', '$130.000'] : ['$35,000', '$70,000', '$65,000', '$130,000']) assert.ok(body.includes(amount), amount);
+    assert.doesNotMatch(body, manualPayment);
+    assert.doesNotMatch(`${data.title} ${data.description} ${body}`, /\p{Extended_Pictographic}/u);
+    assert.doesNotMatch(body, /sanador|healer|healing/i);
+    assert.doesNotMatch(body, /\d{1,2}:\d{2}/, 'el mensaje no trae horarios: no se inventan');
+    assert.match(body, lang === 'es' ? /reserva y el pago aquí, en la página/ : /booking and payment here on the website/);
+  });
+}
+
 test('eventos vigentes ES/EN: sin emojis ni instrucciones de pago manual en el contenido', () => {
   const today = new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10);
   for (const lang of ['', 'en/']) {
