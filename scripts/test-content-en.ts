@@ -159,7 +159,7 @@ test('las etiquetas de tarifa se muestran traducidas en inglés', async () => {
   assert.equal(displayPriceLabel('Preventa', 'en'), 'Presale');
   assert.equal(displayPriceLabel('General', 'en'), 'General');
   assert.equal(displayPriceLabel('Pareja', 'es'), 'Pareja');
-  assert.equal(displayPriceLabel('Cabaña · dos días', 'en'), 'Cabin · two days');
-  assert.equal(displayPriceLabel('Ashram · un día', 'en'), 'Ashram · one day');
+  assert.equal(displayPriceLabel('Cabaña · por día', 'en'), 'Cabin · per day');
+  assert.equal(displayPriceLabel('Ashram · por día', 'en'), 'Ashram · per day');
   assert.equal(displayPriceLabel('Otra', 'en'), 'Otra');
 });

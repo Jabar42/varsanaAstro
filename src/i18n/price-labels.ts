@@ -10,10 +10,8 @@ const EN_PRICE_LABELS: Record<string, string> = {
   Preventa: 'Presale',
   Adulto: 'Adult',
   Niño: 'Child',
-  'Ashram · un día': 'Ashram · one day',
-  'Ashram · dos días': 'Ashram · two days',
-  'Cabaña · un día': 'Cabin · one day',
-  'Cabaña · dos días': 'Cabin · two days',
+  'Ashram · por día': 'Ashram · per day',
+  'Cabaña · por día': 'Cabin · per day',
 };
 
 export function displayPriceLabel(label: string, locale: string | undefined): string {

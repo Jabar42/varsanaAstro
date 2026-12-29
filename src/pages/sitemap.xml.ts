@@ -56,7 +56,7 @@ export const GET: APIRoute = async ({ site }) => {
   const entries: { path: string; lastmod?: Date }[] = STATIC_PATHS.map((path) => ({ path }));
   for (const e of events) {
     const end = e.data.event_end ?? e.data.event_start;
-    if (end >= now) entries.push({ path: `/events/${e.id}` });
+    if (end >= now && e.data.listado !== false) entries.push({ path: `/events/${e.id}` });
   }
   for (const p of pasadias) entries.push({ path: `/pasadias/${p.id}` });
   for (const b of blog) entries.push({ path: `/blog/${b.id}`, lastmod: b.data.date });

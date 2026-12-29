@@ -34,7 +34,7 @@ const hospedajes = allHospedajes
 const allEvents = await getLocalizedCollection('events', locale);
 const now = new Date();
 const eventos = allEvents
-  .filter((e) => new Date(e.data.event_start) >= now)
+  .filter((e) => e.data.listado !== false && new Date(e.data.event_start) >= now)
   .sort((a, b) => new Date(a.data.event_start).getTime() - new Date(b.data.event_start).getTime())
   .slice(0, 3)
   .map((e) => ({

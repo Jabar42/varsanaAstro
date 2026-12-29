@@ -48,6 +48,8 @@ const eventsCollection = defineCollection({
     host_name: z.string().optional().default('Varsana'),
     host_tagline: z.string().optional().default('Comunidad intencional · 15 años de sabiduría'),
     host_image: z.string().optional(),
+    /** false = convocatoria interna: la página existe y se llega por enlace directo, pero no sale en listados, carrusel, sitemap ni listas de la API. */
+    listado: z.boolean().optional().default(true),
   })),
 });
 

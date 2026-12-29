@@ -24,6 +24,8 @@ export async function getUpcomingEvents(locale = 'es') {
 
   return sourceEvents
     .filter(event => {
+      // Convocatorias internas (listado: false): solo por enlace directo.
+      if (event.data.listado === false) return false;
       const eventEnd = event.data.event_end
         ? new Date(event.data.event_end)
         : new Date(event.data.event_start);

@@ -37,7 +37,7 @@ export async function getFeaturedItems(
     const sourceEvents = await getLocalizedCollection('events', locale);
     const now = new Date();
     for (const entry of sourceEvents) {
-      if (!entry.data.destacado) continue;
+      if (!entry.data.destacado || entry.data.listado === false) continue;
       const end = entry.data.event_end
         ? new Date(entry.data.event_end)
         : new Date(entry.data.event_start);

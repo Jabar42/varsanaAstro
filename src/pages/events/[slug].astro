@@ -17,7 +17,7 @@ const notFound = () => Astro.rewrite('/404');
 const event = await getLocalizedEntry('events', slug, locale);
 if (!event) return notFound();
 
-const { title, description, event_start, event_end, image, prices, stock_max, location, host_name, host_tagline, host_image } = event.data;
+const { title, description, event_start, event_end, image, prices, stock_max, location, host_name, host_tagline, host_image, listado } = event.data;
 const { Content } = await render(event);
 
 const availablePrices = getAvailablePrices(prices, event_start);
@@ -66,7 +66,7 @@ const numberLocale = locale === 'en' ? 'en-US' : 'es-CO';
 
 ---
 
-<Layout title={t('eventDetail.metaTitle', { title })} description={description} ogImage={image} ogType="website" noindex={isPast}>
+<Layout title={t('eventDetail.metaTitle', { title })} description={description} ogImage={image} ogType="website" noindex={isPast || listado === false}>
   <Fragment slot="head">
     <script type="application/ld+json" set:html={JSON.stringify(eventLd).replace(/</g, '\\u003c')} />
   </Fragment>

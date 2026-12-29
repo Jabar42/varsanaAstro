@@ -98,7 +98,7 @@ export const GET: APIRoute = async ({ params, request }) => {
     }
 
     // Lista sin body, máximo MAX_ITEMS
-    const list = entries.slice(0, MAX_ITEMS).map((e) => {
+    const list = entries.filter((e) => (e.data as { listado?: boolean }).listado !== false).slice(0, MAX_ITEMS).map((e) => {
       const { body: _body, ...data } = e.data as any;
       return { slug: e.id, ...publicData(collectionName, data), ...forAgents(collectionName, e.id, data, e.body) };
     });

@@ -57,7 +57,7 @@ for (const e of load('pasadias')) {
 }
 
 out.push('## Eventos', '');
-const events = load('events').sort((a, b) => String(a.data.event_start).localeCompare(String(b.data.event_start)));
+const events = load('events').filter((e) => e.data.listado !== false).sort((a, b) => String(a.data.event_start).localeCompare(String(b.data.event_start)));
 const upcoming = events.filter((e) => !e.data.event_start || new Date(e.data.event_start).toISOString().slice(0, 10) >= today);
 if (!upcoming.length) out.push('No hay eventos próximos publicados. Si preguntan, ofrece pasadías u hospedaje y sugiere escribir por WhatsApp para conocer la próxima fecha.', '');
 for (const e of events) {

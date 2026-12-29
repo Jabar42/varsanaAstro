@@ -117,7 +117,7 @@ export const GET: APIRoute = async ({ request }) => {
     }
 
     // Listado de próximos eventos (sin el HTML del body; con `detalle` en texto plano)
-    const list = upcoming.slice(0, MAX_EVENTS);
+    const list = upcoming.filter((e) => (e.data as { listado?: boolean }).listado !== false).slice(0, MAX_EVENTS);
     const cupos = await availability(list);
     return jsonResponse(list.map((e) => forAgents(e, cupos)), 200);
 
