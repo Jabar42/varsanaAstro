@@ -126,7 +126,7 @@ for (const lang of ['es', 'en']) {
       { label: 'Ashram · por día', amount: 35000 },
       { label: 'Cabaña · por día', amount: 65000 },
     ]);
-    assert.equal(data.image, '/images/eventos/festival-de-harijan-maharaj-20270116.webp');
+    assert.equal(data.image, '/images/eventos/srila-harijan-maharaj-20270116.webp');
     const photo = new URL(`../public${data.image}`, import.meta.url);
     assert.ok(existsSync(photo));
     assert.ok(statSync(photo).size < 150000);
@@ -141,6 +141,38 @@ for (const lang of ['es', 'en']) {
     assert.match(body, lang === 'es' ? /Encuentro para devotos/ : /Gathering for devotees/);
     assert.match(body, lang === 'es' ? /una entrada por cada persona y por cada día/ : /one entry per person and per day/);
     assert.doesNotMatch(body, /\d{1,2}:\d{2}/, 'el mensaje no trae horarios: no se inventan');
+    assert.match(body, lang === 'es' ? /reserva y el pago aquí, en la página/ : /booking and payment here on the website/);
+  });
+}
+
+for (const lang of ['es', 'en']) {
+  const santo = 'festival-hindu-el-santo-sanador';
+  test(`Festival hindú: el Santo Sanador (${lang}): fecha, 600 cupos, foto y tarifa confirmadas`, () => {
+    const { data } = load(`${lang === 'en' ? 'en/' : ''}${santo}.mdoc`);
+    assert.equal(String(data.event_start), '2027-01-17');
+    assert.equal(data.event_end, undefined);
+    // Abierto a todo público: listado y en el carrusel (a diferencia del encuentro para devotos).
+    assert.equal(data.destacado, true);
+    assert.equal(data.listado, undefined);
+    assert.equal(data.stock_max, 600);
+    assert.deepEqual(data.prices, [{ label: 'General', amount: 108000 }]);
+    // La portada es la foto que antes llevaba el Festival de Harijan Maharaj.
+    assert.equal(data.image, '/images/eventos/festival-hindu-el-santo-sanador-20270117.webp');
+    const photo = new URL(`../public${data.image}`, import.meta.url);
+    assert.ok(existsSync(photo));
+    assert.ok(statSync(photo).size < 150000);
+  });
+
+  test(`Festival hindú: el Santo Sanador (${lang}): horarios, reserva web y limpieza editorial`, () => {
+    const { data, body } = load(`${lang === 'en' ? 'en/' : ''}${santo}.mdoc`);
+    for (const time of ['8:00', '9:00', '10:30', '2:00', '6:00']) assert.ok(body.includes(time), time);
+    assert.ok(body.includes(lang === 'es' ? '$108.000' : '$108,000'));
+    assert.doesNotMatch(body, manualPayment);
+    assert.doesNotMatch(body, /321|4538242/);
+    assert.doesNotMatch(`${data.title} ${data.description} ${body}`, /\p{Extended_Pictographic}/u);
+    // «Santo Sanador» es el nombre del festival; no se prometen curaciones.
+    assert.doesNotMatch(body, /sanar|sanaci[oó]n|cura|heals|healing power|inquebrantable/i);
+    assert.doesNotMatch(body, /Encuentro para devotos|Gathering for devotees/);
     assert.match(body, lang === 'es' ? /reserva y el pago aquí, en la página/ : /booking and payment here on the website/);
   });
 }
