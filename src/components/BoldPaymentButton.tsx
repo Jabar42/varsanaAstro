@@ -729,9 +729,9 @@ export default function BoldPaymentButton({
 
   const busy = phase === "submitting";
   const field =
-    "w-full rounded-lg border border-near-black/15 bg-white px-3 py-2.5 text-base text-near-black placeholder:text-secondary-gray focus:border-forest-dark focus:outline-none focus:ring-2 focus:ring-forest-dark/20 disabled:opacity-60";
+    "w-full min-w-0 max-w-full rounded-lg border border-near-black/15 bg-white px-3 py-2.5 text-base text-near-black placeholder:text-secondary-gray focus:border-forest-dark focus:outline-none focus:ring-2 focus:ring-forest-dark/20 disabled:opacity-60";
   const selectCls =
-    "rounded-lg border border-near-black/15 bg-white px-2 py-2.5 text-base text-near-black focus:border-forest-dark focus:outline-none focus:ring-2 focus:ring-forest-dark/20";
+    "min-w-0 rounded-lg border border-near-black/15 bg-white px-2 py-2.5 text-base text-near-black focus:border-forest-dark focus:outline-none focus:ring-2 focus:ring-forest-dark/20";
   const labelCls = "block text-sm font-semibold text-near-black";
   const req = <span className="text-rausch" aria-hidden="true"> *</span>;
   const documentInvalid = documentTouched && !!customerData.document && !documentOk;
@@ -799,13 +799,13 @@ export default function BoldPaymentButton({
                 disabled={busy}
                 value={selectedDate}
                 onChange={(e) => setSelectedDate(e.target.value)}
-                className={field}
+                className={`${field} min-h-[2.875rem] appearance-none`}
               />
             </div>
           )}
 
           {/* Personas: una fila por categoría (General con descuento por volumen, o Preventa/General/Pareja) */}
-          <fieldset className="space-y-2" disabled={busy}>
+          <fieldset className="min-w-0 space-y-2" disabled={busy}>
             <legend className={`${labelCls} mb-2`}>{tx.people}</legend>
             {lines.map((l) => {
               const id = `bold-qty-${l.label.replace(/\W+/g, "-")}`;
@@ -884,7 +884,7 @@ export default function BoldPaymentButton({
 
       {/* Datos de quien reserva y paga */}
       {current === "people" && (
-        <fieldset className="space-y-3 rounded-xl border border-near-black/10 p-3" disabled={busy}>
+        <fieldset className="min-w-0 space-y-3 rounded-xl border border-near-black/10 p-3" disabled={busy}>
           <legend className="px-1 text-sm font-semibold text-near-black">{tx.yourDetails}</legend>
           <div className="space-y-1.5">
             <label htmlFor="bold-email" className={labelCls}>{tx.emailLabel}{req}</label>
@@ -930,7 +930,7 @@ export default function BoldPaymentButton({
                 autoComplete="tel-country-code"
                 value={customerData.dialCode}
                 onChange={(e) => setCustomerData((prev) => ({ ...prev, dialCode: e.target.value }))}
-                className={selectCls}
+                className={`${selectCls} shrink-0`}
               >
                 {DIAL_CODES.map((c) => <option key={c} value={c}>+{c}</option>)}
               </select>
@@ -952,7 +952,7 @@ export default function BoldPaymentButton({
 
       {/* Para la factura: documento y ciudad */}
       {current === "details" && (
-        <fieldset className="space-y-3" disabled={busy}>
+        <fieldset className="min-w-0 space-y-3" disabled={busy}>
           <legend className="sr-only">{tx.billingLegend}</legend>
           <div className="space-y-1.5">
             <label htmlFor="bold-document" className={labelCls}>{tx.documentLabel}{req}</label>
@@ -1012,7 +1012,7 @@ export default function BoldPaymentButton({
             const a = attendees[i] ?? { name: "", document: "" };
             const legend = tx.attendeeN.replace("{n}", String(i + 1));
             return (
-              <fieldset key={i} className="space-y-2" disabled={busy}>
+              <fieldset key={i} className="min-w-0 space-y-2" disabled={busy}>
                 <legend className={labelCls}>{legend}</legend>
                 <input
                   type="text"

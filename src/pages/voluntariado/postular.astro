@@ -748,6 +748,8 @@ const input = 'field-input';
   /* 16 px y 48 px de alto: sin zoom en iPhone y cómodos para el pulgar. */
   :global(.field-input) {
     width: 100%;
+    min-width: 0;
+    max-width: 100%;
     min-height: 3rem;
     border-radius: var(--radius-DEFAULT);
     border: 1px solid rgb(34 34 34 / 0.15);
@@ -757,6 +759,8 @@ const input = 'field-input';
     color: var(--color-near-black);
     transition: border-color 0.3s, box-shadow 0.3s;
   }
+  /* En iPhone el campo de fecha nativo trae un ancho mínimo propio y se sale de la tarjeta. */
+  :global(input[type='date'].field-input) { -webkit-appearance: none; appearance: none; }
   :global(.field-input::placeholder) { color: var(--color-secondary-gray); }
   :global(.field-input:focus) { outline: none; border-color: var(--color-forest-dark); box-shadow: 0 0 0 3px rgb(119 155 5 / 0.3); }
   :global(.field-input[aria-invalid='true']) { border-color: #b91c1c; }
@@ -788,7 +792,7 @@ const input = 'field-input';
   }
   .area:hover { border-color: var(--color-forest-dark); }
   .area__icon { display: flex; width: 2.5rem; height: 2.5rem; align-items: center; justify-content: center; border-radius: 0.75rem; background: rgb(119 155 5 / 0.12); color: var(--color-forest-deep); }
-  .area__label { font-weight: 600; font-size: 0.9375rem; line-height: 1.25; }
+  .area__label { max-width: 100%; font-weight: 600; font-size: 0.9375rem; line-height: 1.25; overflow-wrap: anywhere; }
   .area__check { position: absolute; top: 0.6rem; right: 0.6rem; display: flex; width: 1.4rem; height: 1.4rem; align-items: center; justify-content: center; border-radius: 9999px; background: var(--color-forest-dark); color: #fff; opacity: 0; transform: scale(0.6); transition: opacity 0.2s, transform 0.2s; }
   .area:has(input:checked) { border-color: var(--color-forest-dark); background: rgb(119 155 5 / 0.08); }
   .area:has(input:checked) .area__check { opacity: 1; transform: scale(1); }
