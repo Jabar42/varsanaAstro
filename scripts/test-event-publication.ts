@@ -177,6 +177,37 @@ for (const lang of ['es', 'en']) {
   });
 }
 
+for (const lang of ['es', 'en']) {
+  const constelacional = 'temazcal-constelacional-ritual-de-ano-nuevo';
+  test(`Temazcal constelacional (${lang}): fecha, 40 cupos, foto y tarifas confirmadas`, () => {
+    const { data } = load(`${lang === 'en' ? 'en/' : ''}${constelacional}.mdoc`);
+    assert.equal(String(data.event_start), '2027-01-17');
+    assert.equal(data.event_end, undefined);
+    assert.equal(data.stock_max, 40);
+    assert.deepEqual(data.prices, [
+      { label: 'General', amount: 230000 },
+      { label: 'Pareja', amount: 200000, min_quantity: 2 },
+    ]);
+    assert.match(pricesText(data.prices), /2 personas: \$400\.000 COP/);
+    assert.equal(data.image, '/images/eventos/temazcal-constelacional-20270117.webp');
+    const photo = new URL(`../public${data.image}`, import.meta.url);
+    assert.ok(existsSync(photo));
+    // Grupo numeroso en el agua con follaje: a 1200x1600 no baja de ~300 KB sin degradarse.
+    assert.ok(statSync(photo).size < 350000);
+  });
+
+  test(`Temazcal constelacional (${lang}): horarios, reserva web y limpieza editorial`, () => {
+    const { data, body } = load(`${lang === 'en' ? 'en/' : ''}${constelacional}.mdoc`);
+    for (const time of ['8:00', '9:00', '10:30', '11:30', '2:00', '6:00']) assert.ok(body.includes(time), time);
+    assert.doesNotMatch(body, manualPayment);
+    assert.doesNotMatch(body, /321|4538242/);
+    assert.doesNotMatch(`${data.title} ${data.description} ${body}`, /\p{Extended_Pictographic}/u);
+    // Sin promesas de salud ni de fortuna: el mensaje hablaba de órganos, chakras y fortuna.
+    assert.doesNotMatch(body, /[oó]rganos|chakras|fortuna|masaje|organs|fortune|massage|cura|heals/i);
+    assert.match(body, lang === 'es' ? /reserva y el pago aquí, en la página/ : /booking and payment here on the website/);
+  });
+}
+
 test('eventos no listados: fuera de listados, carrusel, sitemap y listas de la API; la ficha no se indexa', () => {
   const src = (f: string) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
   for (const f of ['src/lib/events.ts', 'src/lib/slider.ts', 'src/pages/experiencias.astro', 'src/pages/sitemap.xml.ts',
