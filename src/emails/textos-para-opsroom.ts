@@ -10,7 +10,7 @@
  *
  * Los textos salen del sitio para que se escriban en un solo lugar y en los dos idiomas.
  */
-import { acknowledgementCopy, type AcknowledgementLocale } from '@/src/emails/AcknowledgementEmail';
+import { acknowledgementCopy, nombreDePila, type AcknowledgementLocale } from '@/src/emails/AcknowledgementEmail';
 import { APORTE_TIERS, aportePorNoche } from '@/src/lib/volunteer';
 import { es as volEs, en as volEn } from '@/src/i18n/dictionaries/voluntariadoPage';
 
@@ -22,7 +22,7 @@ export function acuseDeContactoEnTexto(nombre: string, locale: AcknowledgementLo
   const c = acknowledgementCopy({ kind: 'contacto', locale, nombre });
   return {
     asunto: c.subject,
-    texto: [`${locale === 'en' ? 'Hello' : 'Hola'} ${nombre},`, ...c.parrafos, firma(locale), c.pie].join('\n\n'),
+    texto: [`${locale === 'en' ? 'Hello' : 'Hola'} ${nombreDePila(nombre)},`, ...c.parrafos, firma(locale), c.pie].join('\n\n'),
   };
 }
 
@@ -66,7 +66,7 @@ export function aceptacionDeVoluntariado(a: AceptacionVoluntariado): { asunto: s
     return {
       asunto: 'Your Varsana volunteer application was accepted: secure your place',
       texto: [
-        `Hello ${a.nombre},`,
+        `Hello ${nombreDePila(a.nombre)},`,
         `Welcome to the Varsana volunteer program! Your application has been accepted for your stay from ${fecha(a.llegada, 'en')} to ${fecha(a.salida, 'en')} (${noches}).`,
         lista('Secure your place:', [
           `Your place is secured once you pay 100% of your maintenance contribution before you arrive: ${cop(a.aporteEstimado)} (${cop(porNoche)} per night, ${noches}). It supports food, lodging and materials.`,
@@ -104,7 +104,7 @@ export function aceptacionDeVoluntariado(a: AceptacionVoluntariado): { asunto: s
   return {
     asunto: 'Tu postulación al voluntariado de Varsana fue aceptada: asegura tu cupo',
     texto: [
-      `Hola ${a.nombre},`,
+      `Hola ${nombreDePila(a.nombre)},`,
       `¡Te damos la bienvenida al voluntariado de Varsana! Tu postulación quedó aceptada para tu estancia del ${fecha(a.llegada, 'es')} al ${fecha(a.salida, 'es')} (${noches}).`,
       lista('Asegura tu cupo:', [
         `Tu cupo queda asegurado cuando pagas el 100 % de tu aporte de manutención antes de llegar: ${cop(a.aporteEstimado)} (${cop(porNoche)} por noche, ${noches}). Apoya la alimentación, el hospedaje y los materiales.`,
@@ -149,7 +149,7 @@ export function recordatorioDePagoDeVoluntariado(a: Pick<AceptacionVoluntariado,
     return {
       asunto: 'Reminder: secure your place in the Varsana volunteer program',
       texto: [
-        `Hello ${a.nombre},`,
+        `Hello ${nombreDePila(a.nombre)},`,
         `Your volunteer stay at Varsana starts on ${fecha(a.llegada, 'en')} and we have not received your maintenance contribution of ${cop(a.aporteEstimado)} yet.`,
         'Your place is secured once the full contribution is paid before you arrive.',
         `Pay online here: ${a.pagoUrl}`,
@@ -162,7 +162,7 @@ export function recordatorioDePagoDeVoluntariado(a: Pick<AceptacionVoluntariado,
   return {
     asunto: 'Recordatorio: asegura tu cupo en el voluntariado de Varsana',
     texto: [
-      `Hola ${a.nombre},`,
+      `Hola ${nombreDePila(a.nombre)},`,
       `Tu voluntariado en Varsana empieza el ${fecha(a.llegada, 'es')} y todavía no hemos recibido tu aporte de manutención de ${cop(a.aporteEstimado)}.`,
       'Tu cupo queda asegurado cuando pagas el aporte completo antes de llegar.',
       `Paga en línea aquí: ${a.pagoUrl}`,

@@ -42,6 +42,18 @@ function formatDate(iso: string, locale: AcknowledgementLocale): string {
 }
 
 /** Asunto, vista previa y párrafos del acuse, en el idioma de quien escribió. */
+/**
+ * Con qué nombre se saluda: solo el primero, con mayúscula inicial si la persona lo escribió todo en
+ * minúsculas o en mayúsculas. «Hola Arley bernal» o «Hola JUAN PÉREZ GÓMEZ» suenan a máquina
+ * (Jaime, 31-dic-2026).
+ */
+export function nombreDePila(nombre: string): string {
+  const primero = nombre.trim().split(/\s+/)[0] ?? '';
+  if (!primero) return '';
+  const parejo = primero === primero.toLowerCase() || primero === primero.toUpperCase();
+  return parejo && primero.length > 1 ? primero[0].toUpperCase() + primero.slice(1).toLowerCase() : primero;
+}
+
 export function acknowledgementCopy(p: AcknowledgementEmailProps): { subject: string; preview: string; parrafos: string[]; pie: string } {
   const en = p.locale === 'en';
   if (p.kind === 'contacto') {
@@ -197,7 +209,7 @@ export default function AcknowledgementEmail(props: AcknowledgementEmailProps) {
             <Hr className="border-saffron border-solid my-6" />
 
             <Text className="text-lg text-gray-800 m-0 mb-4">
-              {saludo} {props.nombre},
+              {saludo} {nombreDePila(props.nombre)},
             </Text>
             {parrafos.map((p, i) => (
               <Text key={i} className="text-base text-gray-600 m-0 mb-4">

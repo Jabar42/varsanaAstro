@@ -226,7 +226,9 @@ for (const mode of ['network', 'http', 'body', 'malformed', 'null', 'missing-ok'
       return Response.json(mode === 'null' ? null : {});
     };
     await assert.doesNotReject(h.telegram.sendTelegramMessage('message'));
-    assert.deepEqual(h.logs, ['[telegram] sendMessage failed']); h.safe();
+    // el motivo dice la etapa y el código, nunca lo que respondió Telegram (ahí puede venir el token)
+    const motivo = { network: 'red', http: 'http 429', body: 'rechazado', malformed: 'respuesta', null: 'rechazado', 'missing-ok': 'rechazado' }[mode];
+    assert.deepEqual(h.logs, [`[telegram] sendMessage failed (${motivo})`]); h.safe();
   });
 }
 for (const phase of ['fetch', 'body']) {
@@ -239,7 +241,7 @@ for (const phase of ['fetch', 'body']) {
     assert.deepEqual([...h.timers.values()].map(t => t.delay), [5_000]);
     h.expire(); await assert.doesNotReject(delivery);
     assert.equal(h.requests[0].init.signal?.aborted, true);
-    assert.deepEqual(h.logs, ['[telegram] sendMessage failed']); h.safe();
+    assert.deepEqual(h.logs, ['[telegram] sendMessage failed (plazo)']); h.safe();
   });
 }
 test('Telegram message builders escape all dynamic HTML while retaining labels and totals', () => {

@@ -16,6 +16,8 @@ function getTelegramConfig(): { token: string; chatId: string } | null {
 
 export async function sendTelegramMessage(text: string): Promise<void> {
   let timeout: ReturnType<typeof setTimeout> | undefined;
+  // Por qué falló, sin nada que venga de Telegram ni de la URL (ahí viaja el token): solo la etapa y el código.
+  let motivo = 'red';
   try {
     const config = getTelegramConfig();
     if (!config) return;
@@ -23,6 +25,7 @@ export async function sendTelegramMessage(text: string): Promise<void> {
     const deadline = new Promise<never>((_, reject) => {
       timeout = setTimeout(() => {
         controller.abort();
+        motivo = 'plazo';
         reject(new Error('Telegram delivery unavailable'));
       }, TELEGRAM_TIMEOUT_MS);
     });
@@ -35,16 +38,22 @@ export async function sendTelegramMessage(text: string): Promise<void> {
           body: JSON.stringify({ chat_id: config.chatId, text, parse_mode: 'HTML' }),
           signal: controller.signal,
         });
-        if (!response.ok) throw new Error('Telegram delivery unavailable');
-        const body: unknown = await response.json();
-        if (!body || typeof body !== 'object' || !('ok' in body) || body.ok !== true) {
+        if (!response.ok) {
+          motivo = `http ${response.status}`;
           throw new Error('Telegram delivery unavailable');
         }
+        motivo = 'respuesta';
+        const body: unknown = await response.json();
+        if (!body || typeof body !== 'object' || !('ok' in body) || body.ok !== true) {
+          motivo = 'rechazado';
+          throw new Error('Telegram delivery unavailable');
+        }
+        console.log('[telegram] sendMessage ok');
       })(),
     ]);
   } catch {
     // Fetch errors can contain the Bot API URL (and therefore the token).
-    console.error('[telegram] sendMessage failed');
+    console.error(`[telegram] sendMessage failed (${motivo})`);
   } finally {
     clearTimeout(timeout);
   }
