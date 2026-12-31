@@ -199,6 +199,13 @@ const facts = dict.cta.facts.map((f) => ({ ...f, value: f.value.replace('{price}
             ))}
           </div>
           <div class="mt-6 flex items-start gap-4 px-5 md:px-8">
+            <Wallet className="text-saffron-deep shrink-0 mt-1" size={22} />
+            <div>
+              <p class="font-bold text-lg mb-1">{t('voluntariadoPage.aporte.secureTitle')}</p>
+              <p class="text-secondary-gray">{t('voluntariadoPage.aporte.secureText')}</p>
+            </div>
+          </div>
+          <div class="mt-6 flex items-start gap-4 px-5 md:px-8">
             <Clock className="text-saffron-deep shrink-0 mt-1" size={22} />
             <div>
               <p class="font-bold text-lg mb-1">{t('voluntariadoPage.aporte.checkinTitle')}</p>

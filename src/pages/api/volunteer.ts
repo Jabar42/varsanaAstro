@@ -12,6 +12,10 @@
  *
  * Una postulación no se pierde si D1 falla: si Opsroom la recibió, se responde éxito.
  * Los datos de salud no van a Telegram: solo a D1 y a la tarea de Opsroom.
+ *
+ * Cada postulación guardada lleva su enlace de pago (`pago_token`, src/lib/voluntariado-pago.ts): va en la
+ * aceptación que manda el flujo, porque el cupo solo se asegura con el pago del 100 % del aporte antes de llegar.
+ * Si D1 falla no hay enlace: la aceptación lo dice y el aviso de Telegram pide cobrar a mano (no se crea tarea).
  */
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
@@ -19,7 +23,8 @@ import { errorJSON, isAllowedOrigin, todayInBogota, withinRateLimit } from '@/sr
 import { escapeHTML, sendTelegramMessage } from '@/src/lib/telegram';
 import { acuseDe, buildVolunteerTask, origenSano, postToOpsroomFlow } from '@/src/lib/opsroom';
 import { sendAcknowledgementEmail } from '@/src/lib/email';
-import { aceptacionDeVoluntariado } from '@/src/emails/textos-para-opsroom';
+import { aceptacionDeVoluntariado, recordatorioDePagoDeVoluntariado } from '@/src/emails/textos-para-opsroom';
+import { nuevoTokenDePago, urlDeEstadoDePago, urlDePago } from '@/src/lib/voluntariado-pago';
 import {
   FLEXIBILIDAD, areaLines, checkApplication, companyLine, copCOP, formatStay, languagesLine,
   type VolunteerApplication,
@@ -44,11 +49,11 @@ function telegramMessage(a: VolunteerApplication, locale: string, guardado: bool
     `🗣 ${escapeHTML(languagesLine(a))}`,
     `🧰 ${escapeHTML(areaLines(a).join(' · '))}`,
     a.experiencia === 'si' ? '🏡 Con experiencia en ecoaldeas o voluntariados' : '',
-    `💰 Aporte estimado: ${copCOP(a.aporteEstimado)}`,
+    `💰 Aporte: ${copCOP(a.aporteEstimado)} · el cupo se asegura con el pago antes de llegar`,
     '',
     `<i>${escapeHTML(a.motivacion.slice(0, 600))}${a.motivacion.length > 600 ? '…' : ''}</i>`,
     a.salud ? '\n⚕️ Indicó información de salud o alimentación (ver la tarea en Opsroom).' : '',
-    guardado ? '' : '\n⚠️ No se guardó en la base de datos: la tarea de Opsroom es la copia.',
+    guardado ? '' : '\n⚠️ No se guardó en la base de datos: la ficha de Opsroom es la copia. No tiene enlace de pago: hay que cobrarle el aporte a mano.',
   ];
   return lines.filter((l, i, arr) => l !== '' || arr[i - 1] !== '').join('\n');
 }
@@ -83,20 +88,24 @@ export const POST: APIRoute = async ({ request }) => {
   const locale = raw.locale === 'en' ? 'en' : 'es';
 
   let id: number | null = null;
+  const token = nuevoTokenDePago();
   try {
     const res = await env.DB.prepare(
       `INSERT INTO volunteer_applications
-        (nombre, email, telefono, pais, edad, llegada, salida, noches, flexibilidad, areas, datos, locale, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        (nombre, email, telefono, pais, edad, llegada, salida, noches, flexibilidad, areas, datos, locale, created_at, pago_token, aporte)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).bind(
       data.nombre, data.email, data.telefono, data.pais, data.edad, data.llegada, data.salida, data.noches,
       data.flexibilidad, data.areas.map((a) => a.id).join(','), JSON.stringify(data), locale, new Date().toISOString(),
+      token, data.aporteEstimado,
     ).run();
     id = Number(res?.meta?.last_row_id ?? 0) || null;
   } catch {
     console.error('[volunteer] D1 insert failed');
   }
   const guardado = id !== null;
+  // El enlace solo sirve si la postulación quedó guardada: la página de pago la busca en D1.
+  const pagoUrl = guardado ? urlDePago(token, locale) : undefined;
 
   const [, opsroom] = await Promise.allSettled([
     sendTelegramMessage(telegramMessage(data, locale, guardado, llegaHoy)),
@@ -107,7 +116,14 @@ export const POST: APIRoute = async ({ request }) => {
       llegada: data.llegada, salida: data.salida, noches: data.noches, llegaHoy,
     }, id)).then((acuse) => postToOpsroomFlow('VOLUNTARIADO', buildVolunteerTask(data, {
       locale, id, llegaHoy, origen: origenSano(raw.origen), acuse,
-      aceptacion: aceptacionDeVoluntariado({ nombre: data.nombre, locale, llegada: data.llegada, salida: data.salida, noches: data.noches, aporteEstimado: data.aporteEstimado }),
+      aceptacion: aceptacionDeVoluntariado({
+        nombre: data.nombre, locale, llegada: data.llegada, salida: data.salida, noches: data.noches,
+        aporteEstimado: data.aporteEstimado, pagoUrl, acompanado: data.compania !== 'solo',
+      }),
+      ...(pagoUrl ? {
+        pago: { url: pagoUrl, estadoUrl: urlDeEstadoDePago(token) },
+        recordatorio: recordatorioDePagoDeVoluntariado({ nombre: data.nombre, locale, llegada: data.llegada, aporteEstimado: data.aporteEstimado, pagoUrl }),
+      } : {}),
     }))),
   ]);
   const enOpsroom = opsroom.status === 'fulfilled' && opsroom.value === true;

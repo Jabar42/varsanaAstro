@@ -12,6 +12,8 @@ import {
 } from '@/src/lib/bold';
 import { esRefDeAporte } from '@/src/lib/aportes';
 import { procesarAporte } from '@/src/lib/aporte-pago';
+import { esRefDePagoVoluntariado } from '@/src/lib/voluntariado-pago';
+import { procesarPagoDeVoluntariado } from '@/src/lib/voluntariado-pago-bold';
 
 export const prerender = false;
 
@@ -172,6 +174,8 @@ export const POST: APIRoute = async ({ request }) => {
     const db = getDB(env);
     // Aportes voluntarios (/donar): otra tabla y sin cupos. Misma firma ya verificada arriba.
     if (esRefDeAporte(orderId)) return await procesarAporte(db, payload);
+    // Aporte de manutención del voluntariado (/pago/voluntariado): tampoco tiene cupos contados.
+    if (esRefDePagoVoluntariado(orderId)) return await procesarPagoDeVoluntariado(db, payload);
     const order = await db.prepare(
       `SELECT status, content_type, content_id, quantity, event_date,
               customer_email, customer_name, customer_phone, ticket_details, amount, currency, origen,

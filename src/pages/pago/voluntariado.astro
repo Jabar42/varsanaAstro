@@ -1,0 +1,119 @@
+---
+import Layout from '@/src/layouts/Layout.astro';
+import VoluntariadoPagoButton from '@/src/components/VoluntariadoPagoButton';
+import { getLocale, localizePath, formatCOP } from '@/src/i18n/utils';
+import { es as pagoEs, en as pagoEn } from '@/src/i18n/dictionaries/voluntariadoPago';
+import { CheckCircle, Search, ArrowLeft } from 'lucide-react';
+import { env } from 'cloudflare:workers';
+import { getDB } from '@/src/lib/d1';
+import { todayInBogota } from '@/src/lib/form-guard';
+import { aportePorNoche } from '@/src/lib/volunteer';
+import { esTokenDePago, estadoDePago } from '@/src/lib/voluntariado-pago';
+
+/**
+ * Pago del aporte de manutención del voluntariado. Se llega con el enlace del correo de aceptación
+ * (?t=<pago_token>). El monto sale de la postulación guardada en D1: la persona no lo elige.
+ * Bajo /pago: el middleware la deja fuera de los buscadores y sin caché (muestra el nombre).
+ */
+const locale = getLocale(Astro);
+const l = (p: string) => localizePath(locale, p);
+const tx = locale === 'en' ? pagoEn : pagoEs;
+
+interface Postulacion {
+  nombre: string;
+  llegada: string;
+  salida: string;
+  noches: number;
+  aporte: number | null;
+  pago_estado: string | null;
+}
+
+const token = Astro.url.searchParams.get('t');
+let p: Postulacion | null = null;
+if (esTokenDePago(token)) {
+  try {
+    p = await getDB(env)
+      .prepare('SELECT nombre, llegada, salida, noches, aporte, pago_estado FROM volunteer_applications WHERE pago_token = ?')
+      .bind(token)
+      .first<Postulacion>();
+  } catch {
+    console.error('[voluntariado-pago] Page lookup failed');
+  }
+}
+const valida = !!p && Number.isSafeInteger(p.aporte) && (p.aporte as number) > 0;
+const estado = valida && p ? estadoDePago(p, todayInBogota()) : 'unknown';
+
+// Fechas de calendario (AAAA-MM-DD): se formatean en UTC para que no se corran un día.
+const fecha = (iso: string) => new Intl.DateTimeFormat(locale === 'en' ? 'en-US' : 'es-CO', {
+  day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
+}).format(new Date(`${iso}T12:00:00Z`));
+const monto = valida && p ? formatCOP(p.aporte as number, locale) : '';
+const noches = p ? `${p.noches} ${p.noches === 1 ? tx.nights.one : tx.nights.other}` : '';
+
+const aviso = {
+  paid: { icon: CheckCircle, title: tx.paidTitle, message: tx.paidMessage, color: 'text-green-700', box: 'border-green-200 bg-green-50' },
+  closed: { icon: Search, title: tx.closedTitle, message: tx.closedMessage, color: 'text-gray-500', box: 'border-gray-200 bg-gray-50' },
+  unknown: { icon: Search, title: tx.unknownTitle, message: tx.unknownMessage, color: 'text-gray-500', box: 'border-gray-200 bg-gray-50' },
+}[estado as 'paid' | 'closed' | 'unknown'];
+const Icon = aviso?.icon;
+---
+
+<Layout title={tx.metaTitle} description={tx.metaDescription} noindex>
+  <div class="min-h-[70vh] flex items-center justify-center px-4 py-16">
+    {estado === 'pending' && p && token ? (
+      <div class="w-full max-w-lg rounded-[24px] border border-near-black/10 bg-lotus-white p-6 sm:p-8 shadow-airbnb space-y-6" data-no-grabar>
+        <div>
+          <p class="text-sm font-semibold uppercase tracking-wide text-rausch">{tx.eyebrow}</p>
+          <h1 class="mt-2 text-3xl font-bold font-display text-near-black">{tx.heading}</h1>
+          <p class="mt-4 text-near-black">{tx.greeting.replace('{nombre}', p.nombre)}</p>
+          <p class="mt-2 text-secondary-gray leading-relaxed">{tx.intro}</p>
+        </div>
+
+        <dl class="rounded-2xl bg-sacred-sand/60 ring-1 ring-near-black/5 divide-y divide-near-black/10">
+          <div class="px-5 py-4">
+            <dt class="text-sm font-semibold text-near-black">{tx.stay}</dt>
+            <dd class="mt-1 text-sm text-secondary-gray">
+              <span class="block">{fecha(p.llegada)} → {fecha(p.salida)}</span>
+              <span class="block">{noches} · {formatCOP(aportePorNoche(p.noches), locale)} {tx.perNight}</span>
+            </dd>
+          </div>
+          <div class="flex items-center justify-between gap-4 px-5 py-4">
+            <dt class="text-sm font-semibold text-near-black">{tx.total}</dt>
+            <dd class="font-display text-xl sm:text-2xl font-bold text-forest-deep whitespace-nowrap">{monto}</dd>
+          </div>
+        </dl>
+
+        <VoluntariadoPagoButton client:load token={token} locale={locale} nombre={p.nombre} monto={monto} texts={{ pay: tx.pay, opening: tx.opening, errors: tx.errors }} />
+
+        <div class="space-y-3 text-sm text-secondary-gray leading-relaxed">
+          <p>{tx.note}</p>
+          <p>{tx.changes}</p>
+          <p>
+            {tx.policy}
+            <a href={l('/politica-de-pagos-y-reservaciones')} class="text-rausch underline underline-offset-4">{tx.policyLink}</a>
+          </p>
+        </div>
+      </div>
+    ) : (
+      aviso && Icon && (
+        <div class={`w-full max-w-md rounded-[24px] border ${aviso.box} p-8 shadow-airbnb text-center space-y-6`} data-no-grabar>
+          <div class="flex justify-center">
+            <Icon size={56} className={aviso.color} strokeWidth={1.5} aria-hidden="true" />
+          </div>
+          <h1 class={`text-2xl font-bold font-display ${aviso.color}`}>{aviso.title}</h1>
+          <p class="text-gray-600 text-sm leading-relaxed">{aviso.message}</p>
+          <div class="space-y-3 pt-2">
+            {estado !== 'paid' && <a href={l('/voluntariado')} class="btn btn-lg w-full justify-center">{tx.apply}</a>}
+            <a
+              href={l('/')}
+              class="flex items-center justify-center gap-2 w-full rounded-xl border border-sacred-sand px-4 py-3 font-medium text-sacred-900 transition-colors hover:bg-sacred-sand/50"
+            >
+              <ArrowLeft size={16} aria-hidden="true" />
+              {tx.backHome}
+            </a>
+          </div>
+        </div>
+      )
+    )}
+  </div>
+</Layout>

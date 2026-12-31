@@ -34,6 +34,7 @@ export function programa(locale: 'es' | 'en') {
       calculo: locale === 'en'
         ? 'Total = nights × the per-night amount of the range the stay falls in. The application form calculates it.'
         : 'Total = noches × el valor por noche del tramo de la estancia. El formulario de postulación lo calcula.',
+      pago: `${p.aporte.secureTitle}: ${p.aporte.secureText}`,
       ingreso: `${p.aporte.checkinTitle}: ${p.aporte.checkinText}`,
     },
     requisitos: {

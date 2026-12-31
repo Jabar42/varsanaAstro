@@ -12,7 +12,8 @@ export const es = {
   asideSteps: [
     'Nos cuentas tus fechas y lo que traes.',
     'El equipo de voluntariado lee tu postulación.',
-    'Te escribimos por WhatsApp o correo para confirmar.',
+    'Si es aceptada, te llega por correo un enlace de pago.',
+    'Aseguras tu cupo pagando el 100 % del aporte antes de llegar.',
   ],
   asideResponse: 'Respondemos en pocos días hábiles.',
   asideBack: 'Volver a la información del voluntariado',
@@ -130,7 +131,7 @@ export const es = {
   },
   success: {
     heading: '¡Recibimos tu postulación!',
-    text: 'Gracias, {nombre}. El equipo de voluntariado la leerá y te escribirá por WhatsApp o correo en los próximos días hábiles.',
+    text: 'Gracias, {nombre}. El equipo de voluntariado la leerá. Si es aceptada, te llegará por correo un enlace de pago: tu cupo queda asegurado cuando pagas el 100 % del aporte antes de llegar.',
     meanwhile: 'Mientras tanto, revisa qué traer y las preguntas frecuentes.',
     cta: 'Ver la información del voluntariado',
     whatsapp: 'Escribir por WhatsApp',
@@ -151,7 +152,8 @@ export const en = {
   asideSteps: [
     'You tell us your dates and what you bring.',
     'The volunteer team reads your application.',
-    'We write to you on WhatsApp or by email to confirm.',
+    'If it is accepted, you receive a payment link by email.',
+    'You secure your place by paying 100% of the contribution before you arrive.',
   ],
   asideResponse: 'We reply within a few business days.',
   asideBack: 'Back to the volunteer program',
@@ -269,7 +271,7 @@ export const en = {
   },
   success: {
     heading: 'We received your application!',
-    text: 'Thank you, {nombre}. The volunteer team will read it and write to you on WhatsApp or by email within the next few business days.',
+    text: 'Thank you, {nombre}. The volunteer team will read it. If it is accepted, you will receive a payment link by email: your place is secured once you pay 100% of the contribution before you arrive.',
     meanwhile: 'Meanwhile, check what to bring and the frequently asked questions.',
     cta: 'See the volunteer program',
     whatsapp: 'Write on WhatsApp',

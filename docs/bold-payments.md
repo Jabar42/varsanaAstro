@@ -23,6 +23,17 @@ Mismo botón, mismas llaves y mismo webhook, con otra tabla. `POST /api/aportes`
 - Los aportes `pending` abandonados no expiran: no retienen nada.
 - `/donar/gracias` muestra el estado de D1 y consulta `GET /api/aportes?ref=` mientras siga pendiente.
 
+## Aporte de manutención del voluntariado (`/pago/voluntariado`)
+
+Mismo botón, mismas llaves y mismo webhook, con otra tabla. La persona llega con el enlace de su aceptación (`?t=<pago_token>`). `POST /api/voluntariado-pago` no recibe monto: toma el `aporte` guardado en `volunteer_applications`, abre un intento `pending` en `volunteer_payments` con referencia `voluntariado-<UUID>` y firma ese monto. El webhook reconoce la referencia y delega en `src/lib/voluntariado-pago-bold.ts`, con las mismas reglas de autoridad: firma, referencia, importe y moneda contra D1.
+
+- Regla de negocio: el cupo solo se asegura con el pago del 100 % antes de llegar. Se puede pagar hasta el día de salida; después el enlace responde `closed`.
+- No hay cupos contados: un `SALE_APPROVED` posterior a un rechazo del mismo intento se acepta. Cada clic en «Pagar» abre un intento nuevo.
+- Una postulación se paga una sola vez: el primer intento aprobado la marca `paid`. Un segundo intento aprobado es dinero que entró dos veces: aviso de revisión por Telegram, sin segunda constancia.
+- Monto o moneda distintos a lo guardado: 409 y revisión manual, avisada una sola vez.
+- Aprobado: Telegram «Voluntariado pagado», constancia por correo (idempotente por postulación), y por la rama `voluntariado-pago` del flujo «Voluntariado del sitio» la persona pasa a Cliente con el pago como nota, sin tarea; evento `voluntariado-pagado` en Umami.
+- `GET /api/voluntariado-pago?t=` (`paid` | `pending` | `closed` | `not_found`) lo consulta el flujo «Voluntariado del sitio» antes del recordatorio de pago. `/pago/voluntariado/resultado` muestra el estado de D1 y consulta `?ref=` mientras siga pendiente.
+
 ## Defensas y validación del checkout (dic-2026)
 
 - Solo desde el sitio (`Origin`), `Content-Type: application/json` y límite `CHECKOUT_LIMITER` (10/min por IP): cada orden pendiente retiene cupos 2 h.

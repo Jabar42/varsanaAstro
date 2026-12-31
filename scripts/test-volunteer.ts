@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import * as volunteer from '../src/lib/volunteer';
+import * as pago from '../src/lib/voluntariado-pago';
 import * as textos from '../src/emails/textos-para-opsroom';
 import { es as volEs, en as volEn } from '../src/i18n/dictionaries/voluntariadoPage';
 import { es as formEs, en as formEn } from '../src/i18n/dictionaries/voluntariadoForm';
@@ -92,7 +93,7 @@ function harness({ d1Fails = false, limited = false, opsroomOk = true, ackFails 
     VOLUNTEER_LIMITER: { limit: async () => ({ success: !limited }) },
   };
   const guard = load('../src/lib/form-guard.ts', { 'cloudflare:workers': { env } });
-  const opsroomLib = load('../src/lib/opsroom.ts', { 'cloudflare:workers': { env }, '@/src/lib/volunteer': volunteer });
+  const opsroomLib = load('../src/lib/opsroom.ts', { 'cloudflare:workers': { env }, '@/src/lib/volunteer': volunteer, '@/src/lib/voluntariado-pago': pago });
   const api = load('../src/pages/api/volunteer.ts', {
     'cloudflare:workers': { env },
     '@/src/lib/form-guard': { ...guard, todayInBogota: () => HOY },
@@ -104,6 +105,7 @@ function harness({ d1Fails = false, limited = false, opsroomOk = true, ackFails 
       postToOpsroomFlow: async (flow: string, payload: Record<string, unknown>) => { opsroom.push({ flow, payload, acusesAntes: acks.length }); return opsroomOk; },
     },
     '@/src/lib/volunteer': volunteer,
+    '@/src/lib/voluntariado-pago': pago,
     '@/src/emails/textos-para-opsroom': textos,
     '@/src/lib/email': {
       sendAcknowledgementEmail: async (to: string, props: Record<string, unknown>, id: number | null) => {
@@ -280,29 +282,46 @@ test('the volunteer page links to the form, and the form validates with the shar
   assert.match(wrangler, /"VOLUNTEER_LIMITER"/);
 });
 
-test('Opsroom gets the acceptance email (sent by the flow 12 h later) and the health text it checks first', async () => {
+test('Opsroom gets the acceptance email with the payment link and the rule (place secured only by paying 100% before arriving)', async () => {
   const h = harness();
   await h.send({ ...valid, locale: 'es' });
   const p = h.opsroom[0].payload as Record<string, string>;
-  assert.equal(p.aceptacion_asunto, 'Tu voluntariado en Varsana está confirmado');
+  assert.equal(p.aceptacion_asunto, 'Tu postulación al voluntariado de Varsana fue aceptada: asegura tu cupo');
+  assert.doesNotMatch(p.aceptacion_asunto + p.aceptacion_texto, /confirmad/i, 'accepted is not confirmed: only the payment secures the place');
+  const token = String(h.inserts[0][13]);
+  assert.match(token, /^[0-9a-f]{32}$/, 'each saved application gets its own payment link');
+  assert.equal(h.inserts[0][14], 15 * 38000, 'the amount charged is the one the form calculated');
+  assert.equal(p.pago_url, `https://varsana.com/pago/voluntariado?t=${token}`);
+  assert.equal(p.pago_estado_url, `https://varsana.com/api/voluntariado-pago?t=${token}`);
+  assert.ok(p.aceptacion_texto.includes(`Paga en línea aquí: ${p.pago_url}`));
+  assert.match(p.aceptacion_texto, /Tu cupo queda asegurado cuando pagas el 100 % de tu aporte de manutención antes de llegar: \$570\.000 COP \(\$38\.000 COP por noche, 15 noches\)/);
+  assert.match(p.aceptacion_texto, /Mientras no recibamos el pago, tu cupo no está reservado/);
+  assert.doesNotMatch(p.aceptacion_texto, /cada persona que venga contigo/, 'comes alone');
+  assert.ok(String(p.nota).includes(`Enlace de pago del aporte: ${p.pago_url}`), 'the team has the link in the lead');
   assert.match(p.aceptacion_texto, /^Hola .+,\n\n¡Te damos la bienvenida al voluntariado de Varsana! Tu postulación quedó aceptada/);
   assert.match(p.aceptacion_texto, /El ingreso es de 8:00 a\. m\. a 5:00 p\. m\./);
-  assert.match(p.aceptacion_texto, /aporte de manutención estimado es de \$[\d.]+ COP/);
   assert.equal(p.salud, (valid as any).salud ?? '', 'the flow reads health to decide; it never goes into the acceptance');
   if ((valid as any).salud) assert.ok(!p.aceptacion_texto.includes((valid as any).salud));
   assert.ok(!Number.isNaN(Date.parse(p.aceptacion_hasta)), 'the flow waits until this time')
   for (const r of volEs.recommendations.items) assert.ok(p.aceptacion_texto.includes(`- ${r}`), `recommendation: ${r}`);
   assert.match(p.aceptacion_texto, /puente peatonal de Granada/);
   assert.match(p.aceptacion_texto, /líder de voluntariado/);
-  assert.ok(!/bold|pago|pagar/i.test(p.aceptacion_texto), 'no payment link for now');
   const en = harness();
   await en.send({ ...valid, locale: 'en' });
-  assert.equal((en.opsroom[0].payload as any).aceptacion_asunto, 'Your volunteer stay at Varsana is confirmed');
+  const pe = en.opsroom[0].payload as Record<string, string>;
+  assert.equal(pe.aceptacion_asunto, 'Your Varsana volunteer application was accepted: secure your place');
+  assert.match(pe.pago_url, /^https:\/\/varsana\.com\/en\/pago\/voluntariado\?t=[0-9a-f]{32}$/);
+  assert.ok(pe.aceptacion_texto.includes(`Pay online here: ${pe.pago_url}`));
+  assert.match(pe.aceptacion_texto, /secured once you pay 100% of your maintenance contribution before you arrive/);
+  const pareja = harness();
+  await pareja.send({ ...valid, compania: 'pareja', acompanantes: '1' });
+  assert.match(String(pareja.opsroom[0].payload.aceptacion_texto), /El aporte es por persona: cada persona que venga contigo debe postularse y pagar su propio aporte\./);
+  assert.equal(pareja.inserts[0][14], 15 * 38000, 'the link charges one person, never the group');
   for (const r of volEn.recommendations.items) assert.ok((en.opsroom[0].payload as any).aceptacion_texto.includes(`- ${r}`), `recommendation: ${r}`);
 });
 
 test('the acceptance goes out 12 hours later, but in daytime in Colombia (8 a.m. to 7 p.m.)', () => {
-  const { aceptacionHasta } = load('../src/lib/opsroom.ts', { 'cloudflare:workers': { env: {} }, '@/src/lib/volunteer': volunteer }) as { aceptacionHasta: (ahora: Date) => string };
+  const { aceptacionHasta } = load('../src/lib/opsroom.ts', { 'cloudflare:workers': { env: {} }, '@/src/lib/volunteer': volunteer, '@/src/lib/voluntariado-pago': pago }) as { aceptacionHasta: (ahora: Date, llegada?: string) => string };
   // 2:09 p. m. en Bogotá → a las 12 h son las 2:09 a. m.: sale a las 8:00 a. m. de ese día
   assert.equal(aceptacionHasta(new Date('2026-12-19T19:09:06Z')), '2026-12-20T13:00:00.000Z');
   // 3:00 a. m. → 3:00 p. m., de día: a las 12 h exactas
@@ -313,4 +332,67 @@ test('the acceptance goes out 12 hours later, but in daytime in Colombia (8 a.m.
   assert.equal(aceptacionHasta(new Date('2026-12-19T12:00:00Z')), '2026-12-20T13:00:00.000Z');
   // 8:00 p. m. → 8:00 a. m. siguiente, justo cuando abre
   assert.equal(aceptacionHasta(new Date('2026-12-20T01:00:00Z')), '2026-12-20T13:00:00.000Z');
+});
+
+test('someone arriving in less than 48 hours is accepted right away (in daytime), so the payment link arrives before they do', () => {
+  const { aceptacionHasta } = load('../src/lib/opsroom.ts', { 'cloudflare:workers': { env: {} }, '@/src/lib/volunteer': volunteer, '@/src/lib/voluntariado-pago': pago }) as { aceptacionHasta: (ahora: Date, llegada?: string) => string };
+  // 10:00 a. m. del 19 en Bogotá
+  const ahora = new Date('2026-12-19T15:00:00Z');
+  assert.equal(aceptacionHasta(ahora, '2026-12-19'), '2026-12-19T15:00:00.000Z', 'llega hoy: de una vez');
+  assert.equal(aceptacionHasta(ahora, '2026-12-20'), '2026-12-19T15:00:00.000Z', 'llega mañana: de una vez');
+  assert.equal(aceptacionHasta(ahora, '2026-12-21'), '2026-12-19T15:00:00.000Z', 'ingreso en 46 horas: de una vez');
+  assert.equal(aceptacionHasta(ahora, '2026-12-22'), '2026-12-20T13:00:00.000Z', 'ingreso en 70 horas: las 12 horas de siempre, de día');
+  // 9:00 p. m. en Bogotá y llega mañana: sale a las 8:00 a. m., cuando abre el ingreso
+  assert.equal(aceptacionHasta(new Date('2026-12-20T02:00:00Z'), '2026-12-20'), '2026-12-20T13:00:00.000Z');
+  assert.equal(pago.llegaPronto('2026-12-21', ahora), true);
+  assert.equal(pago.llegaPronto('2026-12-22', ahora), false);
+});
+
+test('the payment reminder goes three days before arrival at 8 a.m., and only if the acceptance is at least a day old by then', () => {
+  assert.equal(pago.recordatorioHasta('2027-01-10', '2026-12-20T13:00:00.000Z'), '2027-01-07T13:00:00.000Z');
+  assert.equal(pago.recordatorioHasta('2027-01-10', '2027-01-06T13:00:00.000Z'), '2027-01-07T13:00:00.000Z', 'justo un día después');
+  assert.equal(pago.recordatorioHasta('2027-01-10', '2027-01-06T13:00:01.000Z'), null, 'el correo con el enlace acaba de llegar');
+  assert.equal(pago.recordatorioHasta('2027-01-10', '2027-01-09T15:00:00.000Z'), null, 'llega pronto: no hay recordatorio');
+  const { buildVolunteerTask } = load('../src/lib/opsroom.ts', { 'cloudflare:workers': { env: {} }, '@/src/lib/volunteer': volunteer, '@/src/lib/voluntariado-pago': pago }) as { buildVolunteerTask: (...a: any[]) => Record<string, any> };
+  const { data } = volunteer.checkApplication(valid, HOY);
+  const url = pago.urlDePago('0123456789abcdef0123456789abcdef', 'es');
+  const meta = {
+    locale: 'es', id: 7, ahora: new Date('2026-12-19T15:00:00Z'),
+    aceptacion: { asunto: 'a', texto: 't' },
+    pago: { url, estadoUrl: pago.urlDeEstadoDePago('0123456789abcdef0123456789abcdef') },
+    recordatorio: textos.recordatorioDePagoDeVoluntariado({ nombre: data.nombre, locale: 'es', llegada: data.llegada, aporteEstimado: data.aporteEstimado, pagoUrl: url }),
+  };
+  const p = buildVolunteerTask(data, meta);
+  assert.equal(p.recordatorio_hasta, '2027-01-07T13:00:00.000Z');
+  assert.equal(p.recordatorio_asunto, 'Recordatorio: asegura tu cupo en el voluntariado de Varsana');
+  assert.match(p.recordatorio_texto, /empieza el 10 de enero de 2027 y todavía no hemos recibido tu aporte de manutención de \$570\.000 COP/);
+  assert.ok(p.recordatorio_texto.includes(`Paga en línea aquí: ${url}`));
+  assert.doesNotMatch(p.recordatorio_texto, /cancel/i, 'the reminder never cancels anything');
+  // quien llega pasado mañana recibe la aceptación ya y ningún recordatorio
+  const pronto = buildVolunteerTask({ ...data, llegada: '2026-12-21', salida: '2026-12-24' }, meta);
+  assert.equal(pronto.aceptacion_hasta, '2026-12-19T15:00:00.000Z');
+  assert.equal('recordatorio_hasta' in pronto, false);
+  const en = textos.recordatorioDePagoDeVoluntariado({ nombre: 'Ann', locale: 'en', llegada: '2027-01-10', aporteEstimado: 570000, pagoUrl: url });
+  assert.match(en.texto, /starts on January 10, 2027 and we have not received your maintenance contribution of \$570\.000 COP yet/);
+});
+
+test('without a saved application there is no payment link: the acceptance and Telegram say so, and no task is created for it', async () => {
+  const h = harness({ d1Fails: true });
+  assert.equal((await h.send(valid)).status, 200);
+  const p = h.opsroom[0].payload as Record<string, string>;
+  assert.equal('pago_url' in p, false); assert.equal('recordatorio_hasta' in p, false);
+  assert.match(p.aceptacion_texto, /Te enviaremos el enlace de pago en otro mensaje\./);
+  assert.equal('urgente' in p, false, 'nothing forces a task in the flow');
+  assert.doesNotMatch(p.tarea, /enlace de pago/);
+  assert.match(p.nota, /No se pudo generar el enlace de pago: el aporte hay que cobrarlo a mano\./);
+  assert.match(h.telegram[0], /No tiene enlace de pago: hay que cobrarle el aporte a mano\./);
+});
+
+test('the page, the form and the acknowledgement tell the rule before anyone applies', () => {
+  for (const d of [volEs, volEn]) assert.match(d.aporte.secureText, /100 ?%/);
+  assert.match(volEs.aporte.secureText, /antes de llegar/); assert.match(volEn.aporte.secureText, /before you arrive/);
+  const info = readFileSync(new URL('../src/pages/voluntariado.astro', import.meta.url), 'utf8');
+  assert.match(info, /voluntariadoPage\.aporte\.secureText/);
+  assert.match(formEs.asideSteps.join(' '), /enlace de pago.*100 %/); assert.match(formEn.asideSteps.join(' '), /payment link.*100%/);
+  assert.match(formEs.success.text, /enlace de pago/); assert.match(formEn.success.text, /payment link/);
 });

@@ -403,6 +403,8 @@ test('el retorno de Bold muestra solo lo guardado en D1 y no se indexa', () => {
 });
 
 test('la migración y el esquema declaran la misma tabla de aportes', () => {
-  const tabla = (s: string) => s.slice(s.indexOf('CREATE TABLE IF NOT EXISTS donations'));
+  // Hasta su último índice: después del bloque de aportes el esquema puede seguir (índice de pago del voluntariado).
+  const FIN = 'ON donations(created_at);';
+  const tabla = (s: string) => s.slice(s.indexOf('CREATE TABLE IF NOT EXISTS donations'), s.indexOf(FIN) + FIN.length);
   assert.equal(tabla(read('db/schema.sql')).trim(), tabla(read('db/migrations/0008_donations.sql')).trim());
 });
