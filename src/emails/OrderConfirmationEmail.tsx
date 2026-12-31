@@ -8,6 +8,7 @@ import {
   Row,
   Column,
   Heading,
+  Img,
   Text,
   Hr,
   Tailwind,
@@ -106,9 +107,14 @@ export default function OrderConfirmationEmail({
           <Container className="max-w-xl mx-auto py-8 px-4">
             {/* Header */}
             <Section className="text-center mb-8">
-              <Heading className="text-2xl text-rausch m-0 font-bold tracking-wide">
-                VARSANA
-              </Heading>
+              {/* PNG: Gmail y Outlook no muestran SVG. El alt deja «Varsana» si el buzón bloquea imágenes. */}
+              <Img
+                src="https://varsana.com/logo/logo-correo.png"
+                alt="Varsana"
+                width="156"
+                height="101"
+                className="mx-auto"
+              />
               <Text className="text-sm text-gray-500 m-0 mt-1">
                 Eco Yoga Aldea
               </Text>

@@ -34,6 +34,17 @@ const ACK_FAILURE = 'Acknowledgement email unavailable';
 /** Las respuestas a cualquier correo del sitio llegan al buzón contacto@ de Opsroom (reservas@ no tiene buzón). */
 export const REPLY_TO = 'contacto@varsana.com';
 
+/**
+ * El remitente como lo ve la persona en su buzón: siempre «Varsana», nunca la parte local de la
+ * dirección («reservas»). `RESEND_FROM_EMAIL` puede traer solo la dirección o ya un nombre; el nombre
+ * que manda es este. Jaime, 31-dic-2026: «debería ser Varsana, como hacen todos».
+ */
+export const NOMBRE_DEL_REMITENTE = 'Varsana';
+export function remitente(configurado: string): string {
+  const direccion = (configurado.match(/<([^<>]+)>/)?.[1] ?? configurado).trim();
+  return `${NOMBRE_DEL_REMITENTE} <${direccion}>`;
+}
+
 // Resend's send options do not expose AbortSignal. Its public fetchRequest
 // method is the transport hook: keep cancellation local to this client/request.
 class RequestBoundResend extends Resend {
@@ -96,7 +107,7 @@ async function deliver(mail: Delivery, failure: string, label: string): Promise<
         // A slow renderer must not initiate delivery after our deadline.
         if (controller.signal.aborted) throw new Error(failure);
         const { data, error } = await resend.emails.send({
-          from,
+          from: remitente(from),
           to: [mail.to],
           subject: mail.subject,
           html,
