@@ -142,7 +142,10 @@ test('email reads changed runtime bindings per call without stale client cache',
   h.env.RESEND_API_KEY = 'dummy-rotated-key'; h.env.RESEND_FROM_EMAIL = 'rotated@example.invalid';
   await h.email.sendOrderConfirmationEmail(order);
   assert.deepEqual(h.keys, [dummy.RESEND_API_KEY, 'dummy-rotated-key']);
-  assert.equal(h.sends[1].payload.from, 'rotated@example.invalid'); h.safe();
+  assert.equal(h.sends[1].payload.from, 'Varsana <rotated@example.invalid>', 'el buzón muestra «Varsana», no la parte local de la dirección');
+  h.env.RESEND_FROM_EMAIL = 'Reservas <reservas@example.invalid>';
+  await h.email.sendOrderConfirmationEmail(order);
+  assert.equal(h.sends[2].payload.from, 'Varsana <reservas@example.invalid>'); h.safe();
 });
 test('email preserves pasadia subject and Reserva fallback for invalid/empty ticket details', async () => {
   for (const ticket_details of [null, '[]', []]) {
