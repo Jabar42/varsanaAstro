@@ -8,7 +8,7 @@ Pedido de Jaime (30-dic): cambiar la portada del Festival de Harijan Maharaj por
 - Tarifa: General $108.000 COP por persona.
 - Cupo: 600 entradas (confirmado por Jaime el 30-dic; el mensaje no lo traía).
 - Programa: 9:00 yoga Inbound; 10:30 peregrinaje cultural (samadhi de Srila Harijan Swami y Yoga Planetario); 2:00 p. m. almuerzo buffet; actividades culturales y concierto de mantras sin hora.
-- Ceremonia de purificación: el mensaje la ponía a las 10:30, a la misma hora del peregrinaje. Jaime decidió publicarla sin hora hasta que el equipo la confirme.
+- Ceremonia de fuego de purificación: 11:30 a. m. (confirmado por Jaime el 30-dic). El mensaje la ponía a las 10:30, a la misma hora del peregrinaje; se publicó primero sin hora.
 - Incluye: entrada y parqueadero, además de las actividades del programa.
 - Visibilidad: abierto a todo público. `destacado: true`, `orden: 1`, listado (sin `listado: false`).
 - Reserva y pago únicamente por el checkout Bold de la página; el celular del mensaje no se publica.

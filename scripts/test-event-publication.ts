@@ -165,7 +165,7 @@ for (const lang of ['es', 'en']) {
 
   test(`Festival hindú: el Santo Sanador (${lang}): horarios, reserva web y limpieza editorial`, () => {
     const { data, body } = load(`${lang === 'en' ? 'en/' : ''}${santo}.mdoc`);
-    for (const time of ['8:00', '9:00', '10:30', '2:00', '6:00']) assert.ok(body.includes(time), time);
+    for (const time of ['8:00', '9:00', '10:30', '11:30', '2:00', '6:00']) assert.ok(body.includes(time), time);
     assert.ok(body.includes(lang === 'es' ? '$108.000' : '$108,000'));
     assert.doesNotMatch(body, manualPayment);
     assert.doesNotMatch(body, /321|4538242/);
