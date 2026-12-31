@@ -113,7 +113,7 @@ const ESQUEMAS: Record<string, Esquema> = {
       aporte: {
         type: 'object',
         required: ['tarifas_texto'],
-        properties: { tarifas_texto: texto('Aporte por noche según la duración de la estancia'), calculo: texto('Cómo se calcula el total') },
+        properties: { tarifas_texto: texto('Aporte por noche según la duración de la estancia'), calculo: texto('Cómo se calcula el total'), pago: texto('Cómo se asegura el cupo: enlace de pago en el correo de aceptación y pago del 100 % antes de llegar') },
       },
       requisitos: {
         type: 'object',
@@ -174,7 +174,7 @@ export const FUENTES: Fuente[] = [
   },
   {
     id: 'voluntariado', ruta: '/api/voluntariado', nombre: 'Programa de voluntariado',
-    descripcion: 'Cómo es el voluntariado en la aldea: qué labores se hacen (unas 4 horas al día), qué incluye la estancia, el aporte por noche según la duración (tarifas_texto), requisitos (edad mínima, estancia máxima, acuerdos de convivencia), preguntas frecuentes y el enlace del formulario para postularse (postular.url). Con locale=en, en inglés.',
+    descripcion: 'Cómo es el voluntariado en la aldea: qué labores se hacen (unas 4 horas al día), qué incluye la estancia, el aporte por noche según la duración (tarifas_texto) y cómo se asegura el cupo (aporte.pago: se paga el 100 % antes de llegar, con el enlace del correo de aceptación), requisitos (edad mínima, estancia máxima, acuerdos de convivencia), preguntas frecuentes y el enlace del formulario para postularse (postular.url). Con locale=en, en inglés.',
     parametros: [{ nombre: 'locale', descripcion: 'Idioma de los textos: es (por defecto) o en', patron: '^(es|en)$', ejemplo: 'en' }],
     respuesta: { $ref: '#/components/schemas/Voluntariado' },
   },

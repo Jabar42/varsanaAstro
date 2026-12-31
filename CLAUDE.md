@@ -63,11 +63,12 @@ Tres colecciones en `src/content/` (Zod + Markdoc):
 | `/api/aportes` | POST/GET | Aportes voluntarios de `/donar`: POST guarda en D1 (`donations`) y firma el monto para Bold; GET `?ref=` consulta el estado |
 | `/api/contact` | POST | Formulario de contacto → D1 (`contacts`) + Telegram. Honeypot `website`, escape HTML |
 | `/api/volunteer` | POST | Postulación al voluntariado (`/voluntariado/postular`) → D1 (`volunteer_applications`) + Telegram + Opsroom. JSON, honeypot `website` |
+| `/api/voluntariado-pago` | POST/GET | Pago del aporte del voluntariado (`/pago/voluntariado?t=`): POST abre un intento en `volunteer_payments` y firma el monto guardado en la postulación; GET `?t=` dice si la postulación está `paid`/`pending`/`closed` (lo consulta el flujo de Opsroom antes del recordatorio) y GET `?ref=` el estado de un intento |
 | `/sitemap.xml` | GET | Sitemap dinámico (ambos idiomas) |
 
 ### Database (D1)
 
-**D1** (`varsana-db`) con binding `DB`. Tablas: `inventory` (stock_max, stock_reserved), `orders` (bold_order_id, status, ticket_details), `donations` (aportes voluntarios de `/donar`), `contacts` (formulario) y `volunteer_applications` (postulaciones al voluntariado: columnas para filtrar + `datos` JSON completo). Esquema en `db/schema.sql`, idempotente (todo `IF NOT EXISTS`: se puede aplicar entero las veces que haga falta); aplicar con `wrangler d1 execute varsana-db --remote --file db/schema.sql`. `change_requests` y sus cambios viven aparte, en `db/migrations/`.
+**D1** (`varsana-db`) con binding `DB`. Tablas: `inventory` (stock_max, stock_reserved), `orders` (bold_order_id, status, ticket_details), `donations` (aportes voluntarios de `/donar`), `contacts` (formulario), `volunteer_applications` (postulaciones al voluntariado: columnas para filtrar + `datos` JSON completo; desde la migración `0009`, su enlace de pago `pago_token`, el `aporte` y si quedó pagada) y `volunteer_payments` (un intento de pago del aporte por fila). En una base creada antes de la `0009`, aplicar esa migración antes de `db/schema.sql`. Esquema en `db/schema.sql`, idempotente (todo `IF NOT EXISTS`: se puede aplicar entero las veces que haga falta); aplicar con `wrangler d1 execute varsana-db --remote --file db/schema.sql`. `change_requests` y sus cambios viven aparte, en `db/migrations/`.
 
 
 El acceso se hace via `import { env } from "cloudflare:workers"` → `env.DB` (D1Database). El wrapper está en `src/lib/d1.ts`. Las operaciones de inventario atómico en `src/lib/db-d1.ts`.
@@ -97,6 +98,17 @@ Etapa 2 (26-dic): invitación al aporte en `/pago/exito` (solo con el pago confi
 ### Postulación al voluntariado → Opsroom
 
 `/voluntariado/postular` (ES/EN) es un formulario de 5 pasos (fechas · quién eres · qué traes · por qué Varsana · redes y envío) con borrador en `localStorage` (sin datos de salud) y revisión final. La validación vive en `src/lib/volunteer.ts` (`checkApplication`, sin dependencias del Worker) y la usan igual la página y `POST /api/volunteer`; los errores son códigos por campo (`fields`) que traduce `i18n/dictionaries/voluntariadoForm.ts`. El aporte estimado usa `APORTE_TIERS`, que una prueba compara con las tarifas publicadas en `/voluntariado`. El endpoint guarda en D1, avisa por Telegram (sin datos de salud) y crea una tarea en Opsroom por el flujo «Voluntariado del sitio» (`OPSROOM_VOLUNTARIADO_URL` + secret `OPSROOM_VOLUNTARIADO_CLAVE`; en el VPS `/root/vs-op/flujo-voluntariado.py`): tarea `Voluntariado · nombre · fechas` y lead NUEVO/WEB con cargo «Postulante a voluntariado» y el país como ciudad. Si D1 falla, se responde éxito solo si Opsroom la recibió.
+
+### Pago del aporte del voluntariado (regla de Varsana del 31-dic-2026)
+
+Aceptar una postulación no reserva: **el cupo solo se asegura con el pago del 100 % del aporte antes de llegar**. Lo dicen `/voluntariado`, el formulario, el acuse y la aceptación.
+
+- Cada postulación guardada lleva un enlace propio (`pago_token`, `src/lib/voluntariado-pago.ts`) a `/pago/voluntariado?t=…`. Va en la aceptación que manda el flujo (`aceptacion_texto`), en la nota del lead y en `pago_url`. Si D1 falló no hay enlace: la aceptación lo dice y `urgente: 'sin enlace de pago'` fuerza la tarea para cobrar a mano.
+- El monto es el `aporte` que calculó el formulario; el navegador no lo manda. Es por persona: quien viene acompañado no paga por los demás, cada uno se postula.
+- Quien llega en menos de 48 horas no espera las 12 de la aceptación (`aceptacionHasta(ahora, llegada)`): sale de una vez, de día.
+- Recordatorio: el sitio manda `recordatorio_hasta` (8:00 a. m. de Colombia, tres días antes de llegar; no se manda si la aceptación tendría menos de un día), su asunto y su texto. El flujo espera, consulta `pago_estado_url` y solo lo envía si responde `pending`. Nada se cancela solo.
+- El webhook de Bold reconoce `voluntariado-<UUID>` y lo pasa a `src/lib/voluntariado-pago-bold.ts`: marca el intento y la postulación, Telegram, constancia por Resend (`kind: 'voluntariadoPago'`), y por el flujo «Ventas del sitio (Bold)» la persona pasa a Cliente con la tarea de preparar su llegada. Un segundo intento aprobado de la misma postulación va a revisión (el dinero entró dos veces). Retorno de Bold: `/pago/voluntariado/resultado`.
+- Si cambian las fechas, el enlace sigue cobrando el monto original: hoy lo resuelve el equipo (nueva postulación o ajuste a mano).
 
 ### Solicitudes de cambio → Opsroom
 

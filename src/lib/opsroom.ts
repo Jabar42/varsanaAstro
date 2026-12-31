@@ -16,6 +16,7 @@ import {
   ACUERDOS, CANALES, FLEXIBILIDAD, areaLines, companyLine, copCOP, formatStay, languagesLine,
   type VolunteerApplication,
 } from '@/src/lib/volunteer';
+import { llegaPronto, recordatorioHasta } from '@/src/lib/voluntariado-pago';
 
 export type OpsroomFlow = 'SOLICITUDES' | 'VENTAS' | 'CONTACTOS' | 'VOLUNTARIADO' | 'APORTES';
 
@@ -232,13 +233,53 @@ export function buildContactTask(c: {
 }
 
 /**
+ * Aporte del voluntariado pagado (flujo «Ventas del sitio (Bold)»: quien paga pasa a Cliente). La nota deja en su
+ * ficha que el cupo quedó asegurado; la tarea es preparar su llegada.
+ */
+export function buildVolunteerPaymentTask(p: {
+  bold_order_id: string; id: number; nombre: string; email: string; telefono?: string | null;
+  llegada: string; salida: string; noches: number; amount: number; locale: string;
+}, constancia?: Acuse) {
+  const estancia = `${formatStay(p.llegada, p.salida)} (${p.noches} noche${p.noches === 1 ? '' : 's'})`;
+  const cuerpo = [
+    'Aporte de manutención del voluntariado aprobado por Bold (webhook autenticado). Su cupo quedó asegurado.',
+    '',
+    `Estancia: ${estancia}`,
+    `Llegada ${p.llegada} · salida ${p.salida}`,
+    `Aporte pagado: ${cop(p.amount)} (100 %)`,
+    '',
+    `Voluntario: ${p.nombre}`,
+    `Correo: ${p.email}`,
+    p.telefono ? `WhatsApp: ${p.telefono}` : '',
+    '',
+    `Orden: ${p.bold_order_id}`,
+    `Postulación #${p.id} en D1 (volunteer_applications).`,
+    !constancia ? ''
+      : constancia.enviado ? `Constancia enviada desde el sitio: «${constancia.asunto}».`
+        : 'No se pudo enviar la constancia del pago: la persona no la tiene.',
+  ];
+  return {
+    tipo: 'venta',
+    titulo: `Voluntariado pagado · ${p.nombre} · ${estancia}`.slice(0, 300),
+    cuerpo: cuerpo.filter((l, i) => l !== '' || cuerpo[i - 1] !== '').join('\n').slice(0, 8000),
+    nota: cuerpo.filter((l, i) => l !== '' || cuerpo[i - 1] !== '').join('\n').slice(0, 8000),
+    tarea: `Preparar la llegada de ${p.nombre} al voluntariado: ${estancia}. Ya pagó su aporte completo y su cupo está asegurado. El detalle está en su ficha del CRM.${constancia && !constancia.enviado ? ' No le llegó la constancia del pago: escríbele tú.' : ''}${p.locale === 'en' ? ' Escríbele en inglés.' : ''}`.slice(0, 8000),
+    nombre: p.nombre.slice(0, 120),
+    correo: p.email.slice(0, 160),
+    telefono: (p.telefono ?? '').slice(0, 40),
+  };
+}
+
+/**
  * Cuándo sale la aceptación del voluntariado: 12 horas después de postularse, pero de día en
  * Colombia (8:00 a. m. a 7:00 p. m., UTC−5 todo el año). Si a las 12 horas es de noche, sale a las
  * 8:00 a. m. siguientes. El flujo espera hasta esta hora (`aceptacion_hasta`, ISO en UTC).
+ * Quien llega en menos de 48 horas no espera las 12 (31-dic): la aceptación trae el enlace de pago
+ * y el cupo se asegura pagando antes de llegar, así que sale de una vez, también de día.
  */
-export function aceptacionHasta(ahora: Date): string {
+export function aceptacionHasta(ahora: Date, llegada?: string): string {
   const BOGOTA = -5 * 3600_000, HORA = 3600_000;
-  const t = ahora.getTime() + 12 * HORA;
+  const t = ahora.getTime() + (llegada && llegaPronto(llegada, ahora) ? 0 : 12 * HORA);
   const local = new Date(t + BOGOTA);
   const h = local.getUTCHours() + local.getUTCMinutes() / 60;
   if (h >= 8 && h < 19) return new Date(t).toISOString();
@@ -251,7 +292,22 @@ export function aceptacionHasta(ahora: Date): string {
  * existe, lead NUEVO (WEB) con cargo «Postulante a voluntariado» y el país como ciudad
  * (flujo «Voluntariado del sitio»).
  */
-export function buildVolunteerTask(a: VolunteerApplication, meta: { locale: string; id?: number | null; llegaHoy?: boolean; origen?: string; acuse?: Acuse; aceptacion?: { asunto: string; texto: string }; ahora?: Date }) {
+export function buildVolunteerTask(a: VolunteerApplication, meta: {
+  locale: string; id?: number | null; llegaHoy?: boolean; origen?: string; acuse?: Acuse;
+  aceptacion?: { asunto: string; texto: string }; ahora?: Date;
+  /** El enlace de pago de la postulación y dónde consulta el flujo si ya pagó. Falta si no quedó en D1. */
+  pago?: { url: string; estadoUrl: string };
+  /** El recordatorio de pago que el flujo manda tres días antes de llegar, solo si no ha pagado. */
+  recordatorio?: { asunto: string; texto: string };
+}) {
+  const ahora = meta.ahora ?? new Date();
+  const hasta = meta.aceptacion ? aceptacionHasta(ahora, a.llegada) : '';
+  const recordar = meta.pago && meta.recordatorio && hasta ? recordatorioHasta(a.llegada, hasta) : null;
+  // Sin enlace de pago la aceptación sale igual, pero alguien tiene que cobrar: eso fuerza la tarea.
+  const sinEnlace = !!meta.aceptacion && !meta.pago;
+  const lineasPago = meta.pago
+    ? [`Enlace de pago del aporte: ${meta.pago.url}`, 'El cupo se asegura con el pago del 100 % antes de llegar. El aporte es por persona.']
+    : sinEnlace ? ['No se pudo generar el enlace de pago: el aporte hay que cobrarlo a mano.'] : [];
   const bloque = (titulo: string, lineas: string[]) => {
     const l = lineas.filter(Boolean);
     return l.length ? ['', `## ${titulo}`, ...l] : [];
@@ -264,7 +320,8 @@ export function buildVolunteerTask(a: VolunteerApplication, meta: { locale: stri
       `Estancia: ${formatStay(a.llegada, a.salida)} · ${a.noches} noche${a.noches === 1 ? '' : 's'} · ${FLEXIBILIDAD[a.flexibilidad]}`,
       `Llegada ${a.llegada} · salida ${a.salida}`,
       companyLine(a),
-      `Aporte estimado: ${copCOP(a.aporteEstimado)}`,
+      `Aporte: ${copCOP(a.aporteEstimado)}`,
+      ...lineasPago,
     ]),
     ...bloque('Persona', [
       `Nombre: ${a.nombre}`,
@@ -299,6 +356,7 @@ export function buildVolunteerTask(a: VolunteerApplication, meta: { locale: stri
   const tarea = [
     ...(meta.llegaHoy ? ['URGENTE: la persona quiere llegar HOY. Responder cuanto antes por WhatsApp.', ''] : []),
     `Revisar la postulación de ${a.nombre} y responderle por WhatsApp (${a.telefono}) o correo (${a.email})${meta.locale === 'en' ? ', en inglés' : ''}. La postulación completa está en su ficha del CRM.${tareaSinAcuse(meta.acuse)}`,
+    ...(sinEnlace ? ['', `No se pudo generar su enlace de pago: cóbrale tú el aporte (${copCOP(a.aporteEstimado)}). El cupo se asegura con el pago del 100 % antes de llegar.`] : []),
     ...(a.salud ? ['', '## Salud y alimentación (confidencial)', a.salud] : []),
   ].join('\n').slice(0, 8000);
   return {
@@ -312,10 +370,15 @@ export function buildVolunteerTask(a: VolunteerApplication, meta: { locale: stri
     telefono: a.telefono.slice(0, 40),
     pais: a.pais.slice(0, 80),
     // la plantilla «Formulario del sitio» de Opsroom crea la tarea si es urgente, aunque el acuse haya salido
-    ...(meta.llegaHoy ? { urgente: 'llega hoy' } : {}),
-    // la aceptación que el flujo manda a las 12 horas (de día: aceptacion_hasta), salvo que «salud» diga algo de salud mental (lo revisa Ernesto)
+    ...(meta.llegaHoy ? { urgente: 'llega hoy' } : sinEnlace ? { urgente: 'sin enlace de pago' } : {}),
+    // la aceptación que el flujo manda a las 12 horas (de día: aceptacion_hasta; de una vez si llega en menos de 48 horas),
+    // salvo que «salud» diga algo de salud mental (lo revisa Ernesto)
     salud: (a.salud ?? '').slice(0, 2000),
-    ...(meta.aceptacion ? { aceptacion_asunto: meta.aceptacion.asunto, aceptacion_texto: meta.aceptacion.texto, aceptacion_hasta: aceptacionHasta(meta.ahora ?? new Date()) } : {}),
+    ...(meta.aceptacion ? { aceptacion_asunto: meta.aceptacion.asunto, aceptacion_texto: meta.aceptacion.texto, aceptacion_hasta: hasta } : {}),
+    // el enlace de pago (también para la tarea de Ernesto cuando acepta a mano) y, si hay tiempo, el recordatorio:
+    // el flujo espera hasta `recordatorio_hasta`, consulta `pago_estado_url` y solo lo manda si sigue `pending`
+    ...(meta.pago ? { pago_url: meta.pago.url, pago_estado_url: meta.pago.estadoUrl } : {}),
+    ...(recordar && meta.recordatorio ? { recordatorio_hasta: recordar, recordatorio_asunto: meta.recordatorio.asunto, recordatorio_texto: meta.recordatorio.texto } : {}),
     ...etapaPorAcuse(meta.acuse),
   };
 }

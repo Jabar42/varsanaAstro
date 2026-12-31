@@ -18,7 +18,7 @@ import {
  * mensaje libre (el formulario no debe servir para mandar texto ajeno desde
  * varsana.com) ni datos de salud.
  */
-export type AcknowledgementKind = 'contacto' | 'voluntariado' | 'aporte';
+export type AcknowledgementKind = 'contacto' | 'voluntariado' | 'aporte' | 'voluntariadoPago';
 export type AcknowledgementLocale = 'es' | 'en';
 
 export interface AcknowledgementEmailProps {
@@ -30,7 +30,7 @@ export interface AcknowledgementEmailProps {
   salida?: string;
   noches?: number;
   llegaHoy?: boolean;
-  /** Solo aporte: pesos recibidos y, si es un múltiplo exacto, cuántos tés. */
+  /** Aporte y pago del voluntariado: pesos recibidos. Solo aporte: si es un múltiplo exacto, cuántos tés. */
   monto?: number;
   tes?: number | null;
 }
@@ -96,6 +96,35 @@ export function acknowledgementCopy(p: AcknowledgementEmailProps): { subject: st
         pie: 'Este es un correo automático porque hiciste un aporte desde varsana.com.',
       };
   }
+  if (p.kind === 'voluntariadoPago') {
+    // La constancia del pago del aporte de manutención: desde aquí el cupo sí está asegurado.
+    const monto = '$' + (p.monto ?? 0).toLocaleString('es-CO') + ' COP';
+    const noches = p.noches ? (en ? ` (${p.noches} night${p.noches === 1 ? '' : 's'})` : ` (${p.noches} noche${p.noches === 1 ? '' : 's'})`) : '';
+    const fechas = p.llegada && p.salida
+      ? en ? ` from ${formatDate(p.llegada, 'en')} to ${formatDate(p.salida, 'en')}${noches}` : ` del ${formatDate(p.llegada, 'es')} al ${formatDate(p.salida, 'es')}${noches}`
+      : '';
+    return en
+      ? {
+        subject: 'We received your contribution: your volunteer place is secured — Varsana',
+        preview: 'Your place in the Varsana volunteer program is secured',
+        parrafos: [
+          `We received your maintenance contribution of ${monto}. Your place in the volunteer program is secured${fechas}.`,
+          'Check-in is from 8:00 a.m. to 5:00 p.m. There is no reception at night, so please plan to arrive within those hours.',
+          'This email is the receipt of your payment. If you need to change your dates or have any question, just reply to this email.',
+        ],
+        pie: 'This is an automatic email sent because you paid your volunteer contribution through varsana.com.',
+      }
+      : {
+        subject: 'Recibimos tu aporte: tu cupo en el voluntariado está asegurado — Varsana',
+        preview: 'Tu cupo en el voluntariado de Varsana está asegurado',
+        parrafos: [
+          `Recibimos tu aporte de manutención de ${monto}. Tu cupo en el voluntariado quedó asegurado${fechas}.`,
+          'El ingreso es de 8:00 a. m. a 5:00 p. m. No hay recepción durante la noche, así que planea llegar en ese horario.',
+          'Este correo es la constancia de tu pago. Si necesitas cambiar tus fechas o tienes alguna pregunta, solo responde a este correo.',
+        ],
+        pie: 'Este es un correo automático porque pagaste tu aporte de voluntariado desde varsana.com.',
+      };
+  }
   const estancia = p.llegada && p.salida
     ? en
       ? ` from ${formatDate(p.llegada, 'en')} to ${formatDate(p.salida, 'en')}${p.noches ? ` (${p.noches} night${p.noches === 1 ? '' : 's'})` : ''}`
@@ -109,8 +138,8 @@ export function acknowledgementCopy(p: AcknowledgementEmailProps): { subject: st
         `Thank you for applying to volunteer at Varsana. We received your application${estancia}.`,
         p.llegaHoy
           ? 'Since you are arriving today, we will contact you on WhatsApp as soon as possible.'
-          : 'We will review it and contact you on WhatsApp or by email to confirm the details.',
-        'This email does not confirm your place yet. If you want to add something, just reply to this email.',
+          : 'We will review it and write to you by email.',
+        'This email does not confirm your place yet: if your application is accepted, you will receive a payment link, and your place is secured once the full maintenance contribution is paid before you arrive. If you want to add something, just reply to this email.',
       ],
       pie: 'This is an automatic email sent because you applied through varsana.com.',
     }
@@ -121,8 +150,8 @@ export function acknowledgementCopy(p: AcknowledgementEmailProps): { subject: st
         `Gracias por postularte al voluntariado en Varsana. Recibimos tu postulación${estancia}.`,
         p.llegaHoy
           ? 'Como llegas hoy, te contactaremos por WhatsApp lo antes posible.'
-          : 'La revisaremos y te escribiremos por WhatsApp o por correo para confirmar los detalles.',
-        'Este correo todavía no confirma tu cupo. Si quieres agregar algo, solo responde a este correo.',
+          : 'La revisaremos y te escribiremos por correo.',
+        'Este correo todavía no confirma tu cupo: si tu postulación es aceptada, recibirás un enlace de pago, y el cupo se asegura con el pago completo del aporte de manutención antes de llegar. Si quieres agregar algo, solo responde a este correo.',
       ],
       pie: 'Este es un correo automático porque te postulaste desde varsana.com.',
     };
