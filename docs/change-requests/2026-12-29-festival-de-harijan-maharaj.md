@@ -8,7 +8,7 @@ Evento cargado a partir del mensaje del equipo entregado por Jaime y de la últi
 - Cupo máximo: 100 personas (confirmado por Jaime el 29-dic; el mensaje no lo traía).
 - Aporte por persona y por día: ashram de madres o de devotos $35.000 COP; cabaña $65.000 COP.
 - Modelo de tarifas (corrección de Jaime, 29-dic: las cuatro entradas «un día / dos días» confundían): dos entradas por día, `Ashram · por día` 35000 y `Cabaña · por día` 65000. No hay descuento por dos días (el doble exacto), así que la cantidad es personas × días. Traducción de etiquetas en `src/i18n/price-labels.ts`.
-- El cupo de 100 se cuenta ahora en entradas (persona-día), no en personas: 100 entradas equivalen a 50 personas los dos días. Pendiente de confirmar si debe subir a 200.
+- El cupo de 100 se cuenta ahora en entradas (persona-día), no en personas: 100 entradas equivalen a 50 personas los dos días. Jaime lo subió a 200 entradas el 30-dic (100 personas los dos días); no había reservas ni fila de inventario en D1, así que basta el cambio en el contenido.
 - Incluye: hospedaje, prasadam, parqueadero, conferencias y seminarios, ceremonias de purificación, programas espirituales, actividades culturales y concierto de mantras.
 - Visibilidad (instrucción de Jaime, 29-dic): convocatoria para devotos, no para el público general. `destacado: false` y `listado: false` (campo nuevo de eventos): no aparece en el carrusel, en «Próximos eventos», en `/events`, en Experiencias, en el sitemap ni en las listas de la API ni en el conocimiento del agente; la ficha lleva `noindex` y un aviso «Encuentro para devotos». Se llega por enlace directo; `/api/events?slug=` sigue respondiendo.
 - Reserva y pago únicamente por el checkout Bold de la página.

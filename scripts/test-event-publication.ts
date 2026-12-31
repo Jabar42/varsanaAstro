@@ -112,7 +112,7 @@ for (const lang of ['es', 'en']) {
 
 for (const lang of ['es', 'en']) {
   const harijan = 'festival-de-harijan-maharaj';
-  test(`Festival de Harijan Maharaj (${lang}): fechas, 100 cupos, foto y aportes confirmados`, () => {
+  test(`Festival de Harijan Maharaj (${lang}): fechas, 200 cupos, foto y aportes confirmados`, () => {
     const { data } = load(`${lang === 'en' ? 'en/' : ''}${harijan}.mdoc`);
     assert.equal(String(data.event_start), '2027-01-16');
     assert.equal(String(data.event_end), '2027-01-17');
@@ -120,7 +120,7 @@ for (const lang of ['es', 'en']) {
     assert.equal(data.destacado, false);
     // Ni en «Próximos eventos», ni en la lista, ni en el sitemap: solo por enlace directo.
     assert.equal(data.listado, false);
-    assert.equal(data.stock_max, 100);
+    assert.equal(data.stock_max, 200);
     // Aporte por persona y por día: dos entradas (ashram o cabaña); la cantidad es personas × días.
     assert.deepEqual(data.prices, [
       { label: 'Ashram · por día', amount: 35000 },
