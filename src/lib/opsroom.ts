@@ -16,7 +16,7 @@ import {
   ACUERDOS, CANALES, FLEXIBILIDAD, areaLines, companyLine, copCOP, formatStay, languagesLine,
   type VolunteerApplication,
 } from '@/src/lib/volunteer';
-import { llegaPronto, recordatorioHasta } from '@/src/lib/voluntariado-pago';
+import { llegaPronto, recordatorioHasta, visperaHasta } from '@/src/lib/voluntariado-pago';
 
 export type OpsroomFlow = 'SOLICITUDES' | 'VENTAS' | 'CONTACTOS' | 'VOLUNTARIADO' | 'APORTES';
 
@@ -294,10 +294,13 @@ export function buildVolunteerTask(a: VolunteerApplication, meta: {
   pago?: { url: string; estadoUrl: string };
   /** El recordatorio de pago que el flujo manda tres días antes de llegar, solo si no ha pagado. */
   recordatorio?: { asunto: string; texto: string };
+  /** Los dos correos de la víspera de la llegada: el flujo manda uno solo, según si ya pagó. */
+  vispera?: { bienvenida: { asunto: string; texto: string }; ultimoAviso: { asunto: string; texto: string } };
 }) {
   const ahora = meta.ahora ?? new Date();
   const hasta = meta.aceptacion ? aceptacionHasta(ahora, a.llegada) : '';
   const recordar = meta.pago && meta.recordatorio && hasta ? recordatorioHasta(a.llegada, hasta) : null;
+  const vispera = meta.pago && meta.vispera && hasta ? visperaHasta(a.llegada, hasta) : null;
   // Sin enlace de pago la aceptación sale igual: queda dicho en la nota del lead y en Telegram. No se crea tarea.
   const sinEnlace = !!meta.aceptacion && !meta.pago;
   const lineasPago = meta.pago
@@ -373,6 +376,12 @@ export function buildVolunteerTask(a: VolunteerApplication, meta: {
     // el flujo espera hasta `recordatorio_hasta`, consulta `pago_estado_url` y solo lo manda si sigue `pending`
     ...(meta.pago ? { pago_url: meta.pago.url, pago_estado_url: meta.pago.estadoUrl } : {}),
     ...(recordar && meta.recordatorio ? { recordatorio_hasta: recordar, recordatorio_asunto: meta.recordatorio.asunto, recordatorio_texto: meta.recordatorio.texto } : {}),
+    // la víspera (8:00 a. m. del día anterior) el flujo consulta otra vez: bienvenida si `paid`, último aviso si `pending`
+    ...(vispera && meta.vispera ? {
+      vispera_hasta: vispera,
+      bienvenida_asunto: meta.vispera.bienvenida.asunto, bienvenida_texto: meta.vispera.bienvenida.texto,
+      ultimo_aviso_asunto: meta.vispera.ultimoAviso.asunto, ultimo_aviso_texto: meta.vispera.ultimoAviso.texto,
+    } : {}),
     ...etapaPorAcuse(meta.acuse),
   };
 }

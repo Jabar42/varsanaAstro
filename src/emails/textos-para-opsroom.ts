@@ -49,6 +49,20 @@ export interface AceptacionVoluntariado {
   acompanado?: boolean;
 }
 
+/** Cómo y a qué hora llegar: lo dicen igual la aceptación y la bienvenida de la víspera. */
+const LLEGADA_ES = [
+  'El ingreso es de 8:00 a. m. a 5:00 p. m. No hay recepción durante la noche, así que planea llegar en ese horario.',
+  'Estamos a 40 minutos de Bogotá, en el kilómetro 28 vía a Girardot (Granada, Cundinamarca), frente al puente peatonal de Granada.',
+  'En bus: desde los terminales Salitre o Sur de Bogotá, toma un bus hacia Fusagasugá y pídele al conductor que te deje en el puente peatonal de Granada. Justo ahí verás nuestra entrada en piedra.',
+  'En carro: el parqueadero está antes del puente peatonal; sigue la señal hacia la vía destapada.',
+];
+const LLEGADA_EN = [
+  'Check-in is from 8:00 a.m. to 5:00 p.m. There is no reception at night, so please plan to arrive within those hours.',
+  'We are 40 minutes from Bogotá, at Kilometer 28 on the road to Girardot (Granada, Cundinamarca), across from the Granada pedestrian bridge.',
+  'By bus: from the Salitre or Sur terminals in Bogotá, take a bus towards Fusagasugá and ask the driver to drop you off at the Granada pedestrian bridge. Right there you will see our stone entrance.',
+  'By car: the parking lot is before the pedestrian bridge; follow the sign to the unpaved road.',
+];
+
 /**
  * La confirmación de que la postulación quedó aceptada. Solo dice lo que el sitio publica: /voluntariado (ingreso,
  * lo que incluye la estancia, el aporte, las recomendaciones de qué traer, la cabaña, el líder de voluntariado, el
@@ -74,12 +88,7 @@ export function aceptacionDeVoluntariado(a: AceptacionVoluntariado): { asunto: s
           'Until we receive the payment your place is not reserved. When we receive it, the receipt arrives at this email address.',
           ...(a.acompanado ? ['The contribution is per person: each person coming with you must apply and pay their own contribution.'] : []),
         ]),
-        lista('Your arrival:', [
-          'Check-in is from 8:00 a.m. to 5:00 p.m. There is no reception at night, so please plan to arrive within those hours.',
-          'We are 40 minutes from Bogotá, at Kilometer 28 on the road to Girardot (Granada, Cundinamarca), across from the Granada pedestrian bridge.',
-          'By bus: from the Salitre or Sur terminals in Bogotá, take a bus towards Fusagasugá and ask the driver to drop you off at the Granada pedestrian bridge. Right there you will see our stone entrance.',
-          'By car: the parking lot is before the pedestrian bridge; follow the sign to the unpaved road.',
-        ]),
+        lista('Your arrival:', LLEGADA_EN),
         lista('Your stay:', [
           'It includes shared lodging in the volunteer cabin (separate areas for men and women, and a common room with a fireplace), three vegetarian meals a day, yoga classes, workshops, hot water, a washing machine and WiFi.',
           'About 4 hours of service a day, according to the needs of Varsana: the organic garden, gardening, vegetarian cooking, common areas or the restaurant. Classes and workshops are voluntary.',
@@ -112,12 +121,7 @@ export function aceptacionDeVoluntariado(a: AceptacionVoluntariado): { asunto: s
         'Mientras no recibamos el pago, tu cupo no está reservado. Cuando lo recibamos, te llega la constancia a este correo.',
         ...(a.acompanado ? ['El aporte es por persona: cada persona que venga contigo debe postularse y pagar su propio aporte.'] : []),
       ]),
-      lista('Tu llegada:', [
-        'El ingreso es de 8:00 a. m. a 5:00 p. m. No hay recepción durante la noche, así que planea llegar en ese horario.',
-        'Estamos a 40 minutos de Bogotá, en el kilómetro 28 vía a Girardot (Granada, Cundinamarca), frente al puente peatonal de Granada.',
-        'En bus: desde los terminales Salitre o Sur de Bogotá, toma un bus hacia Fusagasugá y pídele al conductor que te deje en el puente peatonal de Granada. Justo ahí verás nuestra entrada en piedra.',
-        'En carro: el parqueadero está antes del puente peatonal; sigue la señal hacia la vía destapada.',
-      ]),
+      lista('Tu llegada:', LLEGADA_ES),
       lista('Tu estancia:', [
         'Incluye hospedaje compartido en la cabaña de voluntarios (con zonas separadas para hombres y mujeres y un espacio común con chimenea), tres comidas vegetarianas al día, clases de yoga, talleres, agua caliente, lavadora y WiFi.',
         'Unas 4 horas diarias de servicio, según las necesidades de Varsana: huerta, jardinería, cocina vegetariana, espacios comunes o restaurante. Las clases y los talleres son voluntarios.',
@@ -168,6 +172,69 @@ export function recordatorioDePagoDeVoluntariado(a: Pick<AceptacionVoluntariado,
       `Paga en línea aquí: ${a.pagoUrl}`,
       'Si cambiaron tus planes o tienes alguna pregunta, responde a este correo.',
       '¡Te esperamos!',
+      firma('es'),
+    ].join('\n\n'),
+  };
+}
+
+/**
+ * Los dos correos de la víspera de la llegada (8:00 a. m. del día anterior). El flujo le pregunta al sitio y manda
+ * uno solo: la bienvenida si ya pagó, o el último aviso si no. Ninguno cancela nada (Jaime, 31-dic-2026: quien llega
+ * sin pagar depende de la disponibilidad).
+ */
+type Vispera = Pick<AceptacionVoluntariado, 'nombre' | 'locale' | 'llegada' | 'aporteEstimado'> & { pagoUrl: string };
+export function bienvenidaDeVoluntariado(a: Omit<Vispera, 'aporteEstimado' | 'pagoUrl'>): { asunto: string; texto: string } {
+  const lista = (titulo: string, items: readonly string[]) => [titulo, ...items.map((i) => `- ${i}`)].join('\n');
+  if (a.locale === 'en') {
+    return {
+      asunto: 'Your volunteer stay at Varsana starts tomorrow',
+      texto: [
+        `Hello ${nombreDePila(a.nombre)},`,
+        `Tomorrow, ${fecha(a.llegada, 'en')}, your volunteer stay at Varsana begins. Your contribution is paid and your place is secured.`,
+        lista('Your arrival:', LLEGADA_EN),
+        lista('What to bring (Varsana is in the mountains, so it can be cold and rainy):', [...volEn.recommendations.items]),
+        'If something comes up and you cannot make it, let us know by replying to this email.',
+        'See you tomorrow,',
+        firma('en'),
+      ].join('\n\n'),
+    };
+  }
+  return {
+    asunto: 'Mañana empieza tu voluntariado en Varsana',
+    texto: [
+      `Hola ${nombreDePila(a.nombre)},`,
+      `Mañana, ${fecha(a.llegada, 'es')}, empieza tu voluntariado en Varsana. Tu aporte ya está pagado y tu cupo está asegurado.`,
+      lista('Tu llegada:', LLEGADA_ES),
+      lista('Qué traer (Varsana está en la montaña: puede hacer frío y llover):', [...volEs.recommendations.items]),
+      'Si surge algo y no puedes llegar, avísanos respondiendo a este correo.',
+      '¡Te esperamos mañana!',
+      firma('es'),
+    ].join('\n\n'),
+  };
+}
+
+export function ultimoAvisoDePagoDeVoluntariado(a: Vispera): { asunto: string; texto: string } {
+  if (a.locale === 'en') {
+    return {
+      asunto: 'Last notice: your place in the Varsana volunteer program is not secured',
+      texto: [
+        `Hello ${nombreDePila(a.nombre)},`,
+        `Tomorrow, ${fecha(a.llegada, 'en')}, your volunteer stay at Varsana begins and we have not received your maintenance contribution of ${cop(a.aporteEstimado)} yet.`,
+        'Without the payment your place is not secured. If you arrive without having paid, your place depends on the availability we have that day.',
+        `Pay online here: ${a.pagoUrl}`,
+        'Once we receive the payment, the confirmation arrives at this email. If your plans changed or you are no longer coming, let us know by replying to this email.',
+        firma('en'),
+      ].join('\n\n'),
+    };
+  }
+  return {
+    asunto: 'Último aviso: tu cupo en el voluntariado de Varsana no está asegurado',
+    texto: [
+      `Hola ${nombreDePila(a.nombre)},`,
+      `Mañana, ${fecha(a.llegada, 'es')}, empieza tu voluntariado en Varsana y todavía no hemos recibido tu aporte de manutención de ${cop(a.aporteEstimado)}.`,
+      'Sin el pago tu cupo no está asegurado. Si llegas sin haber pagado, tu lugar depende de la disponibilidad que haya ese día.',
+      `Paga en línea aquí: ${a.pagoUrl}`,
+      'Cuando recibamos el pago, te llega la constancia a este correo. Si cambiaron tus planes o ya no vienes, avísanos respondiendo a este correo.',
       firma('es'),
     ].join('\n\n'),
   };

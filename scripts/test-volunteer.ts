@@ -376,6 +376,44 @@ test('the payment reminder goes three days before arrival at 8 a.m., and only if
   assert.match(en.texto, /starts on January 10, 2027 and we have not received your maintenance contribution of \$570\.000 COP yet/);
 });
 
+test('the day before arrival at 8 a.m. the flow gets a welcome and a last notice, and no day-before email right after the acceptance', () => {
+  assert.equal(pago.visperaHasta('2027-01-10', '2026-12-20T13:00:00.000Z'), '2027-01-09T13:00:00.000Z');
+  assert.equal(pago.visperaHasta('2027-01-10', '2027-01-09T01:00:00.000Z'), '2027-01-09T13:00:00.000Z', 'justo 12 horas después de la aceptación');
+  assert.equal(pago.visperaHasta('2027-01-10', '2027-01-09T01:00:01.000Z'), null, 'serían dos correos seguidos');
+  assert.equal(pago.visperaHasta('2027-01-10', '2027-01-10T13:00:00.000Z'), null, 'llega hoy');
+  const { buildVolunteerTask } = load('../src/lib/opsroom.ts', { 'cloudflare:workers': { env: {} }, '@/src/lib/volunteer': volunteer, '@/src/lib/voluntariado-pago': pago }) as { buildVolunteerTask: (...a: any[]) => Record<string, string> };
+  const { data } = volunteer.checkApplication(valid, HOY);
+  const url = pago.urlDePago('0123456789abcdef0123456789abcdef', 'es');
+  const quien = { nombre: 'valeria PRUEBA gómez', locale: 'es' as const, llegada: data.llegada };
+  const meta = {
+    locale: 'es', id: 7, ahora: new Date('2026-12-19T15:00:00Z'),
+    aceptacion: { asunto: 'a', texto: 't' },
+    pago: { url, estadoUrl: pago.urlDeEstadoDePago('0123456789abcdef0123456789abcdef') },
+    vispera: {
+      bienvenida: textos.bienvenidaDeVoluntariado(quien),
+      ultimoAviso: textos.ultimoAvisoDePagoDeVoluntariado({ ...quien, aporteEstimado: data.aporteEstimado, pagoUrl: url }),
+    },
+  };
+  const p = buildVolunteerTask(data, meta);
+  assert.equal(p.vispera_hasta, '2027-01-09T13:00:00.000Z');
+  assert.equal(p.bienvenida_asunto, 'Mañana empieza tu voluntariado en Varsana');
+  assert.match(p.bienvenida_texto, /^Hola Valeria,\n\nMañana, 10 de enero de 2027, empieza tu voluntariado en Varsana\. Tu aporte ya está pagado y tu cupo está asegurado\./);
+  assert.match(p.bienvenida_texto, /El ingreso es de 8:00 a\. m\. a 5:00 p\. m\./);
+  assert.doesNotMatch(p.bienvenida_texto, /Paga en línea/, 'quien ya pagó no vuelve a ver el enlace');
+  assert.equal(p.ultimo_aviso_asunto, 'Último aviso: tu cupo en el voluntariado de Varsana no está asegurado');
+  assert.match(p.ultimo_aviso_texto, /todavía no hemos recibido tu aporte de manutención de \$570\.000 COP/);
+  assert.match(p.ultimo_aviso_texto, /Si llegas sin haber pagado, tu lugar depende de la disponibilidad que haya ese día\./);
+  assert.ok(p.ultimo_aviso_texto.includes(`Paga en línea aquí: ${url}`));
+  assert.doesNotMatch(p.ultimo_aviso_texto, /cancel/i, 'el último aviso tampoco cancela nada');
+  // sin enlace de pago no hay con qué preguntar si pagó: no se programa la víspera
+  assert.equal('vispera_hasta' in buildVolunteerTask(data, { ...meta, pago: undefined }), false);
+  // quien llega mañana ya tiene todo en la aceptación
+  assert.equal('vispera_hasta' in buildVolunteerTask({ ...data, llegada: '2026-12-20', salida: '2026-12-24' }, meta), false);
+  const en = textos.ultimoAvisoDePagoDeVoluntariado({ nombre: 'ann lee', locale: 'en', llegada: '2027-01-10', aporteEstimado: 570000, pagoUrl: url });
+  assert.match(en.texto, /^Hello Ann,/); assert.match(en.texto, /your place depends on the availability we have that day/);
+  assert.match(textos.bienvenidaDeVoluntariado({ nombre: 'Ann', locale: 'en', llegada: '2027-01-10' }).texto, /Tomorrow, January 10, 2027, your volunteer stay at Varsana begins/);
+});
+
 test('without a saved application there is no payment link: the acceptance and Telegram say so, and no task is created for it', async () => {
   const h = harness({ d1Fails: true });
   assert.equal((await h.send(valid)).status, 200);
