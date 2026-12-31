@@ -24,7 +24,7 @@ import { escapeHTML, sendTelegramMessage } from '@/src/lib/telegram';
 import { acuseDe, buildVolunteerTask, origenSano, postToOpsroomFlow } from '@/src/lib/opsroom';
 import { sendAcknowledgementEmail } from '@/src/lib/email';
 import { aceptacionDeVoluntariado, recordatorioDePagoDeVoluntariado, bienvenidaDeVoluntariado, ultimoAvisoDePagoDeVoluntariado } from '@/src/emails/textos-para-opsroom';
-import { nuevoTokenDePago, urlDeEstadoDePago, urlDePago } from '@/src/lib/voluntariado-pago';
+import { nuevoTokenDePago, urlDeEstadoDePago, urlDePago, POSTULACION_REEMPLAZADA } from '@/src/lib/voluntariado-pago';
 import {
   FLEXIBILIDAD, areaLines, checkApplication, companyLine, copCOP, formatStay, languagesLine,
   type VolunteerApplication,
@@ -102,6 +102,20 @@ export const POST: APIRoute = async ({ request }) => {
     id = Number(res?.meta?.last_row_id ?? 0) || null;
   } catch {
     console.error('[volunteer] D1 insert failed');
+  }
+  // Quien se postula otra vez (cambió de fechas) deja de recibir los correos y el cobro de la postulación anterior:
+  // sus enlaces sin pagar se cierran y el flujo, al preguntar, ya no escribe. Mismo correo y mismo nombre: dos
+  // personas que comparten correo (una pareja) no se cierran entre sí. Lo ya pagado no se toca.
+  if (id !== null) {
+    try {
+      await env.DB.prepare(
+        `UPDATE volunteer_applications SET pago_estado = '${POSTULACION_REEMPLAZADA}'
+         WHERE id <> ? AND pago_estado IS NULL AND salida >= ?
+           AND lower(trim(email)) = lower(trim(?)) AND lower(trim(nombre)) = lower(trim(?))`,
+      ).bind(id, hoy, data.email, data.nombre).run();
+    } catch {
+      console.error('[volunteer] Closing earlier applications failed');
+    }
   }
   const guardado = id !== null;
   // El enlace solo sirve si la postulación quedó guardada: la página de pago la busca en D1.

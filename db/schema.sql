@@ -75,7 +75,7 @@ CREATE TABLE IF NOT EXISTS volunteer_applications (
   locale TEXT,
   pago_token TEXT,           -- enlace de pago del aporte: 32 hex al azar (migración 0009)
   aporte INTEGER,            -- pesos: lo que calculó el formulario (migración 0009)
-  pago_estado TEXT,          -- NULL | paid (migración 0009)
+  pago_estado TEXT,          -- NULL | paid | replaced: la persona envió después otra postulación (migración 0009)
   pagado_en TEXT,            -- ISO 8601 (migración 0009)
   created_at TEXT DEFAULT (datetime('now'))
 );
