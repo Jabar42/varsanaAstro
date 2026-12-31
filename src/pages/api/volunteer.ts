@@ -23,7 +23,7 @@ import { errorJSON, isAllowedOrigin, todayInBogota, withinRateLimit } from '@/sr
 import { escapeHTML, sendTelegramMessage } from '@/src/lib/telegram';
 import { acuseDe, buildVolunteerTask, origenSano, postToOpsroomFlow } from '@/src/lib/opsroom';
 import { sendAcknowledgementEmail } from '@/src/lib/email';
-import { aceptacionDeVoluntariado, recordatorioDePagoDeVoluntariado } from '@/src/emails/textos-para-opsroom';
+import { aceptacionDeVoluntariado, recordatorioDePagoDeVoluntariado, bienvenidaDeVoluntariado, ultimoAvisoDePagoDeVoluntariado } from '@/src/emails/textos-para-opsroom';
 import { nuevoTokenDePago, urlDeEstadoDePago, urlDePago } from '@/src/lib/voluntariado-pago';
 import {
   FLEXIBILIDAD, areaLines, checkApplication, companyLine, copCOP, formatStay, languagesLine,
@@ -123,6 +123,10 @@ export const POST: APIRoute = async ({ request }) => {
       ...(pagoUrl ? {
         pago: { url: pagoUrl, estadoUrl: urlDeEstadoDePago(token) },
         recordatorio: recordatorioDePagoDeVoluntariado({ nombre: data.nombre, locale, llegada: data.llegada, aporteEstimado: data.aporteEstimado, pagoUrl }),
+        vispera: {
+          bienvenida: bienvenidaDeVoluntariado({ nombre: data.nombre, locale, llegada: data.llegada }),
+          ultimoAviso: ultimoAvisoDePagoDeVoluntariado({ nombre: data.nombre, locale, llegada: data.llegada, aporteEstimado: data.aporteEstimado, pagoUrl }),
+        },
       } : {}),
     }))),
   ]);

@@ -53,6 +53,19 @@ export function recordatorioHasta(llegada: string, aceptacionISO: string): strin
   return new Date(t).toISOString();
 }
 
+/** Con menos de estas horas entre la aceptación y la víspera, el correo de la víspera no sale: serían dos seguidos. */
+export const HORAS_ANTES_DE_LA_VISPERA = 12;
+/**
+ * Cuándo escribir la víspera: a las 8:00 a. m. de Colombia del día anterior a la llegada. `null` si para entonces
+ * no han pasado 12 horas desde la aceptación (quien llega hoy o mañana ya tiene todo en ese correo).
+ */
+export function visperaHasta(llegada: string, aceptacionISO: string): string | null {
+  const t = ochoDeLaManana(llegada) - 24 * HORA;
+  const aceptacion = Date.parse(aceptacionISO);
+  if (!Number.isFinite(t) || !Number.isFinite(aceptacion) || t < aceptacion + HORAS_ANTES_DE_LA_VISPERA * HORA) return null;
+  return new Date(t).toISOString();
+}
+
 /**
  * Qué puede hacer hoy la persona con su enlace:
  * `paid` ya pagó · `pending` puede pagar · `closed` la estancia ya terminó y no se cobra por aquí.
