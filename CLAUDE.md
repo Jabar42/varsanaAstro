@@ -103,11 +103,11 @@ Etapa 2 (26-dic): invitación al aporte en `/pago/exito` (solo con el pago confi
 
 Aceptar una postulación no reserva: **el cupo solo se asegura con el pago del 100 % del aporte antes de llegar**. Lo dicen `/voluntariado`, el formulario, el acuse y la aceptación.
 
-- Cada postulación guardada lleva un enlace propio (`pago_token`, `src/lib/voluntariado-pago.ts`) a `/pago/voluntariado?t=…`. Va en la aceptación que manda el flujo (`aceptacion_texto`), en la nota del lead y en `pago_url`. Si D1 falló no hay enlace: la aceptación lo dice y `urgente: 'sin enlace de pago'` fuerza la tarea para cobrar a mano.
+- Cada postulación guardada lleva un enlace propio (`pago_token`, `src/lib/voluntariado-pago.ts`) a `/pago/voluntariado?t=…`. Va en la aceptación que manda el flujo (`aceptacion_texto`), en la nota del lead y en `pago_url`. Si D1 falló no hay enlace: la aceptación, la nota del lead y Telegram lo dicen.
 - El monto es el `aporte` que calculó el formulario; el navegador no lo manda. Es por persona: quien viene acompañado no paga por los demás, cada uno se postula.
 - Quien llega en menos de 48 horas no espera las 12 de la aceptación (`aceptacionHasta(ahora, llegada)`): sale de una vez, de día.
 - Recordatorio: el sitio manda `recordatorio_hasta` (8:00 a. m. de Colombia, tres días antes de llegar; no se manda si la aceptación tendría menos de un día), su asunto y su texto. El flujo espera, consulta `pago_estado_url` y solo lo envía si responde `pending`. Nada se cancela solo.
-- El webhook de Bold reconoce `voluntariado-<UUID>` y lo pasa a `src/lib/voluntariado-pago-bold.ts`: marca el intento y la postulación, Telegram, constancia por Resend (`kind: 'voluntariadoPago'`), y por el flujo «Ventas del sitio (Bold)» la persona pasa a Cliente con la tarea de preparar su llegada. Un segundo intento aprobado de la misma postulación va a revisión (el dinero entró dos veces). Retorno de Bold: `/pago/voluntariado/resultado`.
+- El webhook de Bold reconoce `voluntariado-<UUID>` y lo pasa a `src/lib/voluntariado-pago-bold.ts`: marca el intento y la postulación, Telegram, constancia por Resend (`kind: 'voluntariadoPago'`), y por la rama `voluntariado-pago` del flujo «Voluntariado del sitio» la persona pasa a Cliente con el pago como nota. **No se crean tareas** (Jaime, 31-dic): los avisos al equipo van por Telegram. Un segundo intento aprobado de la misma postulación se avisa para revisión (el dinero entró dos veces). Retorno de Bold: `/pago/voluntariado/resultado`.
 - Si cambian las fechas, el enlace sigue cobrando el monto original: hoy lo resuelve el equipo (nueva postulación o ajuste a mano).
 
 ### Solicitudes de cambio → Opsroom

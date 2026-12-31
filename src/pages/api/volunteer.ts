@@ -15,7 +15,7 @@
  *
  * Cada postulación guardada lleva su enlace de pago (`pago_token`, src/lib/voluntariado-pago.ts): va en la
  * aceptación que manda el flujo, porque el cupo solo se asegura con el pago del 100 % del aporte antes de llegar.
- * Si D1 falla no hay enlace: la aceptación lo dice y la tarea le pide al equipo cobrar a mano.
+ * Si D1 falla no hay enlace: la aceptación lo dice y el aviso de Telegram pide cobrar a mano (no se crea tarea).
  */
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
@@ -53,7 +53,7 @@ function telegramMessage(a: VolunteerApplication, locale: string, guardado: bool
     '',
     `<i>${escapeHTML(a.motivacion.slice(0, 600))}${a.motivacion.length > 600 ? '…' : ''}</i>`,
     a.salud ? '\n⚕️ Indicó información de salud o alimentación (ver la tarea en Opsroom).' : '',
-    guardado ? '' : '\n⚠️ No se guardó en la base de datos: la tarea de Opsroom es la copia.',
+    guardado ? '' : '\n⚠️ No se guardó en la base de datos: la ficha de Opsroom es la copia. No tiene enlace de pago: hay que cobrarle el aporte a mano.',
   ];
   return lines.filter((l, i, arr) => l !== '' || arr[i - 1] !== '').join('\n');
 }

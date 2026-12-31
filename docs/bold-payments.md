@@ -29,9 +29,9 @@ Mismo botón, mismas llaves y mismo webhook, con otra tabla. La persona llega co
 
 - Regla de negocio: el cupo solo se asegura con el pago del 100 % antes de llegar. Se puede pagar hasta el día de salida; después el enlace responde `closed`.
 - No hay cupos contados: un `SALE_APPROVED` posterior a un rechazo del mismo intento se acepta. Cada clic en «Pagar» abre un intento nuevo.
-- Una postulación se paga una sola vez: el primer intento aprobado la marca `paid`. Un segundo intento aprobado es dinero que entró dos veces: revisión manual (Telegram + tarea por el flujo de ventas), sin segunda constancia.
+- Una postulación se paga una sola vez: el primer intento aprobado la marca `paid`. Un segundo intento aprobado es dinero que entró dos veces: aviso de revisión por Telegram, sin segunda constancia.
 - Monto o moneda distintos a lo guardado: 409 y revisión manual, avisada una sola vez.
-- Aprobado: Telegram «Voluntariado pagado», constancia por correo (idempotente por postulación), y por el flujo «Ventas del sitio (Bold)» la persona pasa a Cliente con la tarea de preparar su llegada; evento `voluntariado-pagado` en Umami.
+- Aprobado: Telegram «Voluntariado pagado», constancia por correo (idempotente por postulación), y por la rama `voluntariado-pago` del flujo «Voluntariado del sitio» la persona pasa a Cliente con el pago como nota, sin tarea; evento `voluntariado-pagado` en Umami.
 - `GET /api/voluntariado-pago?t=` (`paid` | `pending` | `closed` | `not_found`) lo consulta el flujo «Voluntariado del sitio» antes del recordatorio de pago. `/pago/voluntariado/resultado` muestra el estado de D1 y consulta `?ref=` mientras siga pendiente.
 
 ## Defensas y validación del checkout (dic-2026)

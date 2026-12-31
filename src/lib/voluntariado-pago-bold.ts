@@ -6,11 +6,12 @@
  * Como en los aportes de /donar, no hay cupos contados que devolver: un aprobado que llega después
  * de un rechazo del mismo intento se acepta. Lo propio de aquí es que una postulación solo se paga
  * una vez: si llega un segundo intento aprobado, el dinero entró dos veces y lo revisa el equipo.
+ * Nada de esto crea tareas en Opsroom: los avisos al equipo van por Telegram.
  */
 import { boldJSON, type BoldSale } from '@/src/lib/bold';
 import { sendAcknowledgementEmail } from '@/src/lib/email';
 import { escapeHTML, sendTelegramMessage, buildPaymentReviewMessage } from '@/src/lib/telegram';
-import { postToOpsroomFlow, buildVolunteerPaymentTask, buildReviewTask, acuseDe } from '@/src/lib/opsroom';
+import { postToOpsroomFlow, buildVolunteerPaymentNote, acuseDe } from '@/src/lib/opsroom';
 import { enviarEventoServidor } from '@/src/lib/medicion';
 import { copCOP, formatStay } from '@/src/lib/volunteer';
 
@@ -36,24 +37,27 @@ const skipped = (reason: string) => boldJSON({ ok: true, skipped: true, reason }
 /** Solo quien ganó el paso a `paid` avisa: un duplicado de Bold no confirma dos veces. */
 async function avisarPago(ref: string, i: Intento): Promise<void> {
   const locale = i.locale === 'en' ? 'en' : 'es';
+  // La constancia sale primero para que Telegram y la ficha digan si llegó.
+  const constancia = await acuseDe(sendAcknowledgementEmail(
+    i.email, { kind: 'voluntariadoPago', locale, nombre: i.nombre, llegada: i.llegada, salida: i.salida, noches: i.noches, monto: i.amount }, i.application_id,
+  ));
+  // El aviso al equipo es este: no se crea ninguna tarea (Jaime, 31-dic).
   try {
     await sendTelegramMessage(
       `✅ <b>Voluntariado pagado: cupo asegurado</b>\n` +
-      `<b>${escapeHTML(i.nombre)}</b> (${escapeHTML(i.email)})\n` +
+      `<b>${escapeHTML(i.nombre)}</b> (${escapeHTML(i.email)})${locale === 'en' ? ' · EN' : ''}\n` +
       `📅 ${escapeHTML(formatStay(i.llegada, i.salida))} · ${i.noches} noche${i.noches === 1 ? '' : 's'}\n` +
       `💰 ${escapeHTML(copCOP(i.amount))}\n` +
-      `<b>Orden:</b> <code>${escapeHTML(ref)}</code>`,
+      `<b>Orden:</b> <code>${escapeHTML(ref)}</code>` +
+      (constancia.enviado ? '' : '\n⚠️ No le llegó la constancia del pago: hay que escribirle.'),
     );
   } catch {
     console.error('[voluntariado-pago] Telegram notification failed');
   }
-  const constancia = await acuseDe(sendAcknowledgementEmail(
-    i.email, { kind: 'voluntariadoPago', locale, nombre: i.nombre, llegada: i.llegada, salida: i.salida, noches: i.noches, monto: i.amount }, i.application_id,
-  ));
-  // Opsroom Varsana: quien paga pasa a Cliente y el equipo recibe la tarea de preparar su llegada. Nunca lanza.
-  await postToOpsroomFlow('VENTAS', buildVolunteerPaymentTask({
+  // Opsroom Varsana: la persona pasa a Cliente y el pago queda como nota en su ficha. Sin tarea. Nunca lanza.
+  await postToOpsroomFlow('VOLUNTARIADO', buildVolunteerPaymentNote({
     bold_order_id: ref, id: i.application_id, nombre: i.nombre, email: i.email, telefono: i.telefono,
-    llegada: i.llegada, salida: i.salida, noches: i.noches, amount: i.amount, locale,
+    llegada: i.llegada, salida: i.salida, noches: i.noches, amount: i.amount,
   }, constancia));
   // Umami: el pago cuenta aunque la persona no vuelva al sitio. Nunca lanza.
   await enviarEventoServidor({
@@ -62,7 +66,7 @@ async function avisarPago(ref: string, i: Intento): Promise<void> {
   });
 }
 
-/** Un aprobado que no se puede aplicar tal cual: avisa una sola vez por intento. */
+/** Un aprobado que no se puede aplicar tal cual: avisa una sola vez por intento, por Telegram (sin tarea). */
 async function revisar(db: D1Database, ref: string, motivo: string, detalle: Record<string, unknown>): Promise<void> {
   try {
     const r = await db.prepare(
@@ -74,10 +78,12 @@ async function revisar(db: D1Database, ref: string, motivo: string, detalle: Rec
     console.error('[voluntariado-pago] Review flag failed');
     return;
   }
-  await Promise.allSettled([
-    sendTelegramMessage(buildPaymentReviewMessage(ref, motivo)),
-    postToOpsroomFlow('VENTAS', buildReviewTask(ref, motivo, detalle)),
-  ]);
+  const lineas = Object.entries(detalle).map(([k, v]) => `<b>${escapeHTML(k)}:</b> ${escapeHTML(String(v))}`).join('\n');
+  try {
+    await sendTelegramMessage(`${buildPaymentReviewMessage(ref, motivo)}\n${lineas}`);
+  } catch {
+    console.error('[voluntariado-pago] Review notification failed');
+  }
 }
 
 export async function procesarPagoDeVoluntariado(db: D1Database, payload: BoldSale): Promise<Response> {

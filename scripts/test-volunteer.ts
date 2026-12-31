@@ -376,17 +376,16 @@ test('the payment reminder goes three days before arrival at 8 a.m., and only if
   assert.match(en.texto, /starts on January 10, 2027 and we have not received your maintenance contribution of \$570\.000 COP yet/);
 });
 
-test('without a saved application there is no payment link: the acceptance says so and the team gets a task to charge by hand', async () => {
+test('without a saved application there is no payment link: the acceptance and Telegram say so, and no task is created for it', async () => {
   const h = harness({ d1Fails: true });
   assert.equal((await h.send(valid)).status, 200);
   const p = h.opsroom[0].payload as Record<string, string>;
   assert.equal('pago_url' in p, false); assert.equal('recordatorio_hasta' in p, false);
   assert.match(p.aceptacion_texto, /Te enviaremos el enlace de pago en otro mensaje\./);
-  assert.equal(p.urgente, 'sin enlace de pago', 'forces the task in the flow');
-  assert.match(p.tarea, /No se pudo generar su enlace de pago: cóbrale tú el aporte \(\$570\.000 COP\)/);
-  const hoy = harness({ d1Fails: true });
-  await hoy.send({ ...valid, llegada: HOY, salida: '2026-12-13' });
-  assert.equal(hoy.opsroom[0].payload.urgente, 'llega hoy', 'arriving today stays the first reason');
+  assert.equal('urgente' in p, false, 'nothing forces a task in the flow');
+  assert.doesNotMatch(p.tarea, /enlace de pago/);
+  assert.match(p.nota, /No se pudo generar el enlace de pago: el aporte hay que cobrarlo a mano\./);
+  assert.match(h.telegram[0], /No tiene enlace de pago: hay que cobrarle el aporte a mano\./);
 });
 
 test('the page, the form and the acknowledgement tell the rule before anyone applies', () => {

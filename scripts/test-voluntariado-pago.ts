@@ -209,7 +209,7 @@ test('solo desde el sitio, en JSON, con un enlace que exista y una estancia que 
 
 // --- El aviso de Bold ---
 
-test('pago aprobado: cupo asegurado, constancia, Telegram, y en Opsroom la persona pasa a Cliente por el flujo de ventas', async () => {
+test('pago aprobado: cupo asegurado, constancia, Telegram, y en Opsroom nota y paso a Cliente, sin ninguna tarea', async () => {
   const h = harness();
   h.postular();
   const {orderId} = await json(await h.abrir({token: TOKEN, sesion: 'aaa.bbb.ccc'}));
@@ -219,16 +219,16 @@ test('pago aprobado: cupo asegurado, constancia, Telegram, y en Opsroom la perso
   assert.equal(h.db.rows()[0].status, 'paid');
   const a = h.postulacion();
   assert.equal(a.pago_estado, 'paid'); assert.ok(!Number.isNaN(Date.parse(a.pagado_en)));
-  assert.deepEqual(h.canales(), ['telegram', 'correo', 'opsroom:VENTAS:venta', 'umami']);
-  const [telegram, correo, opsroom, umami] = h.sent;
+  assert.deepEqual(h.canales(), ['correo', 'telegram', 'opsroom:VOLUNTARIADO:voluntariado-pago', 'umami']);
+  const [correo, telegram, opsroom, umami] = h.sent;
   assert.match(telegram.text, /Voluntariado pagado: cupo asegurado/); assert.match(telegram.text, /\$570\.000 COP/);
   assert.equal(correo.to, 'valeria@example.invalid');
   assert.deepEqual(JSON.parse(JSON.stringify(correo.props)), {kind: 'voluntariadoPago', locale: 'es', nombre: 'Valeria Prueba', llegada: '2027-01-10', salida: '2027-01-25', noches: 15, monto: APORTE});
   assert.equal(opsroom.p.correo, 'valeria@example.invalid');
-  assert.match(opsroom.p.titulo, /^Voluntariado pagado · Valeria Prueba · /);
+  assert.match(opsroom.p.titulo, /^Voluntariado pagado · /);
+  assert.equal('tarea' in opsroom.p, false, 'el sitio no pide ninguna tarea'); assert.equal('cuerpo' in opsroom.p, false);
   assert.match(opsroom.p.nota, /Su cupo quedó asegurado\./); assert.match(opsroom.p.nota, /Aporte pagado: \$570\.000 COP \(100 %\)/);
   assert.match(opsroom.p.nota, /Constancia enviada desde el sitio: «Recibimos tu aporte: tu cupo en el voluntariado está asegurado — Varsana»\./);
-  assert.match(opsroom.p.tarea, /^Preparar la llegada de Valeria Prueba al voluntariado/);
   assert.equal(umami.nombre, 'voluntariado-pagado'); assert.equal(umami.sesion, 'aaa.bbb.ccc');
   // lo que consulta el flujo antes del recordatorio y lo que ve la persona
   assert.equal((await json(await h.estado(`t=${TOKEN}`))).status, 'paid');
@@ -268,7 +268,8 @@ test('monto distinto, firma inválida o referencia desconocida: no se asegura ni
   assert.equal((await h.bold(orderId, 'SALE_APPROVED', APORTE, 'COP', 'f'.repeat(64))).status, 401);
   assert.equal((await h.bold(orderId, 'SALE_APPROVED', APORTE - 1)).status, 409);
   assert.equal((await h.bold(orderId, 'SALE_APPROVED', APORTE - 1)).status, 409);
-  assert.deepEqual(h.canales(), ['telegram', 'opsroom:VENTAS:revision'], 'la revisión se avisa una sola vez');
+  assert.deepEqual(h.canales(), ['telegram'], 'la revisión se avisa una sola vez, por Telegram y sin tarea');
+  assert.match(h.sent[0].text, /En el sitio:<\/b> 570000 COP/);
   assert.equal((await json(await h.bold('voluntariado-99999999-2222-4333-8444-555555555555'))).reason, 'order_not_found');
   assert.equal(h.postulacion().pago_estado, null); assert.equal(h.db.rows()[0].status, 'pending');
 });
@@ -281,12 +282,12 @@ test('dos intentos aprobados de la misma postulación: el primero asegura el cup
   await h.bold(a.orderId);
   const r = await json(await h.bold(b.orderId));
   assert.equal(r.review, true);
-  assert.deepEqual(h.canales(), ['telegram', 'correo', 'opsroom:VENTAS:venta', 'umami', 'telegram', 'opsroom:VENTAS:revision']);
+  assert.deepEqual(h.canales(), ['correo', 'telegram', 'opsroom:VOLUNTARIADO:voluntariado-pago', 'umami', 'telegram']);
   assert.match(h.sent[4].text, /segundo pago aprobado/);
   assert.equal(h.sent.filter((s) => s.canal === 'correo').length, 1, 'una sola constancia');
 });
 
-test('si la constancia no sale, el pago vale igual y la tarea le pide al equipo escribirle', async () => {
+test('si la constancia no sale, el pago vale igual y Telegram le pide al equipo escribirle', async () => {
   const h = harness();
   h.postular({locale: 'en'});
   h.setEmailFailure();
@@ -295,7 +296,8 @@ test('si la constancia no sale, el pago vale igual y la tarea le pide al equipo 
   assert.equal(h.postulacion().pago_estado, 'paid');
   const opsroom = h.sent.find((s) => s.canal === 'opsroom');
   assert.match(opsroom.p.nota, /No se pudo enviar la constancia del pago/);
-  assert.match(opsroom.p.tarea, /No le llegó la constancia del pago: escríbele tú\. Escríbele en inglés\.$/);
+  const telegram = h.sent.find((s) => s.canal === 'telegram');
+  assert.match(telegram.text, /· EN/); assert.match(telegram.text, /No le llegó la constancia del pago: hay que escribirle\.$/);
 });
 
 // --- Las páginas ---
