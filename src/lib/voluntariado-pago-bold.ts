@@ -119,7 +119,7 @@ export async function procesarPagoDeVoluntariado(db: D1Database, payload: BoldSa
       `UPDATE volunteer_applications SET pago_estado = 'paid', pagado_en = ? WHERE id = ? AND pago_estado IS NULL`,
     ).bind(new Date().toISOString(), i.application_id).run();
     if (a.meta.changes !== 1) {
-      await revisar(db, ref, 'segundo pago aprobado del mismo aporte de voluntariado: revisar si hay que devolverlo', {
+      await revisar(db, ref, 'pago aprobado de una postulación de voluntariado que ya estaba pagada o que la persona reemplazó por otra más reciente: revisar si hay que devolverlo', {
         ...detalle, Monto: `${total} ${currency}`,
       });
       return boldJSON({ ok: true, review: true });

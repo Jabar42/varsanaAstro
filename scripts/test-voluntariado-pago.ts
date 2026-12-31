@@ -283,7 +283,7 @@ test('dos intentos aprobados de la misma postulación: el primero asegura el cup
   const r = await json(await h.bold(b.orderId));
   assert.equal(r.review, true);
   assert.deepEqual(h.canales(), ['correo', 'telegram', 'opsroom:VOLUNTARIADO:voluntariado-pago', 'umami', 'telegram']);
-  assert.match(h.sent[4].text, /segundo pago aprobado/);
+  assert.match(h.sent[4].text, /ya estaba pagada o que la persona reemplazó/);
   assert.equal(h.sent.filter((s) => s.canal === 'correo').length, 1, 'una sola constancia');
 });
 

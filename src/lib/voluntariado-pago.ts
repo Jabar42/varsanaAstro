@@ -68,10 +68,13 @@ export function visperaHasta(llegada: string, aceptacionISO: string): string | n
 
 /**
  * Qué puede hacer hoy la persona con su enlace:
- * `paid` ya pagó · `pending` puede pagar · `closed` la estancia ya terminó y no se cobra por aquí.
+ * `paid` ya pagó · `pending` puede pagar · `closed` no se cobra por aquí: la estancia ya terminó, o la
+ * persona envió después otra postulación (`replaced`) y la vigente es esa.
  */
+export const POSTULACION_REEMPLAZADA = 'replaced';
 export type EstadoDePago = 'paid' | 'pending' | 'closed';
 export function estadoDePago(p: { pago_estado: string | null; salida: string }, hoy: string): EstadoDePago {
   if (p.pago_estado === 'paid') return 'paid';
+  if (p.pago_estado === POSTULACION_REEMPLAZADA) return 'closed';
   return p.salida < hoy ? 'closed' : 'pending';
 }

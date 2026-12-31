@@ -85,11 +85,16 @@ test('every field of every step has a translated error and every option a label 
 
 function harness({ d1Fails = false, limited = false, opsroomOk = true, ackFails = false } = {}) {
   const inserts: unknown[][] = [];
+  const cierres: { sql: string; v: unknown[] }[] = [];
   const telegram: string[] = [];
   const acks: { to: string; props: Record<string, unknown>; id: number | null }[] = [];
   const opsroom: { flow: string; payload: Record<string, unknown>; acusesAntes: number }[] = [];
   const env = {
-    DB: { prepare: () => ({ bind: (...v: unknown[]) => ({ run: async () => { if (d1Fails) throw new Error('D1 down'); inserts.push(v); return { meta: { last_row_id: 7 } }; } }) }) },
+    DB: { prepare: (sql: string) => ({ bind: (...v: unknown[]) => ({ run: async () => {
+      if (d1Fails) throw new Error('D1 down');
+      if (/^\s*UPDATE/.test(sql)) { cierres.push({ sql, v }); return { meta: { changes: 0 } }; }
+      inserts.push(v); return { meta: { last_row_id: 7 } };
+    } }) }) },
     VOLUNTEER_LIMITER: { limit: async () => ({ success: !limited }) },
   };
   const guard = load('../src/lib/form-guard.ts', { 'cloudflare:workers': { env } });
@@ -120,7 +125,7 @@ function harness({ d1Fails = false, limited = false, opsroomOk = true, ackFails 
     const res = await api.POST({ request: new Request('https://varsana.com/api/volunteer', { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body), headers }) });
     return { status: res.status, body: await res.json() as Record<string, any> };
   };
-  return { send, inserts, telegram, opsroom, acks };
+  return { send, inserts, cierres, telegram, opsroom, acks };
 }
 
 test('a valid application goes to D1, Telegram and the Opsroom volunteer flow', async () => {
@@ -374,6 +379,21 @@ test('the payment reminder goes three days before arrival at 8 a.m., and only if
   assert.equal('recordatorio_hasta' in pronto, false);
   const en = textos.recordatorioDePagoDeVoluntariado({ nombre: 'Ann', locale: 'en', llegada: '2027-01-10', aporteEstimado: 570000, pagoUrl: url });
   assert.match(en.texto, /starts on January 10, 2027 and we have not received your maintenance contribution of \$570\.000 COP yet/);
+});
+
+test('applying again closes the earlier unpaid applications of the same person, and a closed one is never charged or reminded', async () => {
+  const h = harness();
+  assert.equal((await h.send(valid)).status, 200);
+  assert.equal(h.inserts.length, 1); assert.equal(h.cierres.length, 1);
+  const { sql, v } = h.cierres[0];
+  assert.match(sql, /SET pago_estado = 'replaced'/);
+  assert.match(sql, /id <> \? AND pago_estado IS NULL AND salida >= \?/, 'ni la nueva, ni las pagadas, ni las que ya pasaron');
+  assert.match(sql, /lower\(trim\(email\)\) = lower\(trim\(\?\)\) AND lower\(trim\(nombre\)\) = lower\(trim\(\?\)\)/, 'una pareja con el mismo correo no se cierra entre sí');
+  assert.equal(v[0], 7); assert.equal(v[2], valid.email); assert.equal(v[3], valid.nombre);
+  assert.equal(pago.estadoDePago({ pago_estado: 'replaced', salida: '2099-01-01' }, '2026-12-31'), 'closed');
+  assert.equal(pago.estadoDePago({ pago_estado: 'paid', salida: '2020-01-01' }, '2026-12-31'), 'paid');
+  // si la postulación nueva no se guardó, no se cierra nada
+  const caido = harness({ d1Fails: true }); await caido.send(valid); assert.equal(caido.cierres.length, 0);
 });
 
 test('the day before arrival at 8 a.m. the flow gets a welcome and a last notice, and no day-before email right after the acceptance', () => {
