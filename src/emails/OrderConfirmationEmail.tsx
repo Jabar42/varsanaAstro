@@ -14,6 +14,7 @@ import {
   Tailwind,
   pixelBasedPreset,
 } from 'react-email';
+import { nombreDePila } from '@/src/emails/AcknowledgementEmail';
 
 interface TicketDetail {
   label: string;
@@ -124,7 +125,7 @@ export default function OrderConfirmationEmail({
 
             {/* Greeting */}
             <Text className="text-lg text-gray-800 m-0 mb-2">
-              Hola {customerName},
+              Hola {nombreDePila(customerName)},
             </Text>
             <Text className="text-base text-gray-600 m-0 mb-8">
               Tu reserva ha sido confirmada. Aquí están los detalles:
