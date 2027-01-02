@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { SITIO_UMAMI, UMAMI, enviarEventoServidor, motivoDeDescarte, reenviarEvento, reenviarGrabacion, reescribirGrabador, reescribirScript, servirScript, sesionSana } from '../src/lib/medicion';
+import { SITIO_UMAMI, UMAMI, enviarEventoServidor, motivoDeDescarte, pantallaDeBot, reenviarEvento, reenviarGrabacion, reescribirGrabador, reescribirScript, servirScript, sesionSana } from '../src/lib/medicion';
 
 const script = 'x;const e=`${(t||u.src.split("/").slice(0,-1).join("/")).replace(/\\/$/,"")}/api/send`,P=1;';
 const evento = (payload: Record<string, unknown>, cab: Record<string, string> = {}) =>
@@ -79,6 +79,22 @@ test('desde un centro de datos o un navegador sin interfaz no cuenta, y no se ll
   assert.equal(motivoDeDescarte(headless), 'navegador automatizado');
   assert.equal(motivoDeDescarte(conCf(evento({ website: SITIO_UMAMI }), { asn: 10620 })), null, 'Claro Colombia cuenta');
   assert.equal(motivoDeDescarte(evento({ website: SITIO_UMAMI }, { 'user-agent': 'Mozilla/5.0 (Linux; Android 13; CUBOT KINGKONG) Chrome/131' })), null, 'un celular CUBOT no es un bot');
+});
+
+test('un escritorio con pantalla 1280x1200 o cuadrada no cuenta; un monitor real y un celular sí', async () => {
+  const WINDOWS = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+  const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+  assert.equal(pantallaDeBot('1280x1200', WINDOWS), true);
+  assert.equal(pantallaDeBot('2000x2000', WINDOWS), true);
+  for (const real of ['1920x1080', '1366x768', '1536x864', '1280x720', '1280x1024', '2560x1440', undefined, '', 'x']) assert.equal(pantallaDeBot(real, WINDOWS), false, String(real));
+  assert.equal(pantallaDeBot('1280x1200', IPHONE), false, 'en un celular no se mira la pantalla');
+  let llamadas = 0;
+  const pedir = (async () => { llamadas++; return new Response('{}'); }) as typeof fetch;
+  const bot = await reenviarEvento(evento({ website: SITIO_UMAMI, screen: '1280x1200' }, { 'user-agent': WINDOWS }), pedir);
+  assert.deepEqual(await bot.json(), { disabled: true });
+  assert.equal(llamadas, 0, 'no llega a Umami');
+  await reenviarEvento(evento({ website: SITIO_UMAMI, screen: '1920x1080' }, { 'user-agent': WINDOWS }), pedir);
+  assert.equal(llamadas, 1, 'un monitor real sí cuenta');
 });
 
 test('grabaciones: el grabador envía a /api/v/r y los trozos se reenvían a /api/record', async () => {
