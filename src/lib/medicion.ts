@@ -16,7 +16,8 @@
  * Solo acepta eventos del sitio de Varsana: no es un relé abierto hacia Umami.
  *
  * Bots: Umami ya descarta los user-agent de bots conocidos. Aquí se descartan además las visitas desde centros de datos
- * (nubes y hostings: ahí no navegan personas) y los navegadores sin interfaz. Se responde como si se hubiera contado,
+ * (nubes y hostings: ahí no navegan personas), los navegadores sin interfaz y los de escritorio con una pantalla que
+ * no es de un monitor (ver `pantallaDeBot`). Se responde como si se hubiera contado,
  * con `disabled`, para que el script deje de enviar en esa página. Cada descarte queda en los registros del Worker.
  *
  * `enviarEventoServidor` manda un evento desde el servidor (el pago aprobado, desde el webhook de Bold), en la sesión
@@ -55,13 +56,27 @@ export const ASN_DE_CENTROS_DE_DATOS = new Set([
 ]);
 const UA_AUTOMATIZADO = /HeadlessChrome|PhantomJS|Puppeteer|Playwright|Selenium|Chrome-Lighthouse|GTmetrix/i;   // los bots conocidos ya los descarta Umami (isbot)
 
-/** Por qué no cuenta esta visita, o null si cuenta. */
-export function motivoDeDescarte(request: Request): string | null {
+/**
+ * Pantalla que declara un navegador de escritorio y que ningún monitor tiene: 1280x1200 o cuadrada. Es la ventana por
+ * defecto de navegadores manejados por programa que sí ejecutan JavaScript, salen por IP de hogares (no los ve la
+ * lista de centros de datos) y no se anuncian como automatizados. El 1 y 2-ene-2027 fueron 85 de las 104 visitas de
+ * Windows a /en, todas de una página. En celulares y tabletas no se mira: ahí la pantalla sí puede ser cualquiera.
+ */
+const UA_MOVIL = /Mobi|Android|iPhone|iPad|iPod/i;
+export function pantallaDeBot(pantalla: unknown, ua: string): boolean {
+  if (typeof pantalla !== 'string' || UA_MOVIL.test(ua)) return false;
+  const m = /^(\d+)x(\d+)$/.exec(pantalla);
+  return !!m && (pantalla === '1280x1200' || m[1] === m[2]);
+}
+
+/** Por qué no cuenta esta visita, o null si cuenta. `pantalla` es la que manda el contador («1920x1080»). */
+export function motivoDeDescarte(request: Request, pantalla?: unknown): string | null {
   const cf = (request as Request & { cf?: { asn?: number } }).cf;
   if (cf?.asn && ASN_DE_CENTROS_DE_DATOS.has(cf.asn)) return `centro de datos (AS${cf.asn})`;
   const ua = request.headers.get('user-agent') || '';
   if (!ua) return 'sin user-agent';
   if (UA_AUTOMATIZADO.test(ua)) return 'navegador automatizado';
+  if (pantallaDeBot(pantalla, ua)) return `pantalla de bot (${pantalla})`;
   return null;
 }
 
@@ -124,14 +139,14 @@ async function reenviar(request: Request, destino: { ruta: string; max: number; 
   const cuerpo = await request.text();
   if (cuerpo.length > destino.max) return rechazo(413);
 
-  let datos: { type?: unknown; payload?: { website?: unknown } };
+  let datos: { type?: unknown; payload?: { website?: unknown; screen?: unknown } };
   try {
     datos = JSON.parse(cuerpo);
   } catch {
     return rechazo(400);
   }
   if (!destino.tipos.has(String(datos?.type)) || datos?.payload?.website !== SITIO_UMAMI) return rechazo(403);
-  const motivo = motivoDeDescarte(request);
+  const motivo = motivoDeDescarte(request, datos.payload?.screen);
   if (motivo) return descartada(motivo, destino.ruta);
 
   const cabeceras = new Headers({
